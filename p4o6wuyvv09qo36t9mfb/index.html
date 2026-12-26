@@ -256,13 +256,13 @@ function render(){
  const unSoon=entries().filter(x=>unappliedReason(x)&&days(procOf(x))!==null&&days(procOf(x))<=90).length;
  const danger=e30>0||p30>0;
  $('catch').textContent=danger
-  ?`期限30日以内：使う期限 ${e30}件（うち未使用 ${u30}件）・申込期限 ${p30}件`
-  :`今月届く ${br.cur}件 ・ 未申込 ${count('unapplied')}件`+(e90?` ・ 使う期限90日以内 ${e90}件`:'');
+  ?`期限30日以内：使う期限 ${e30}件（うち未使用 ${u30}件）・申込期限 ${p30}件 ／ ${cur}月に届く ${br.cur}件`
+  :`${cur}月に届く ${br.cur}件 ・ 未申込 ${count('unapplied')}件`+(e90?` ・ 使う期限90日以内 ${e90}件`:'');
  $('sum').innerHTML=
   (e30?`<button class="chip danger wide" onclick="go('expiry30')">使う期限30日以内（${e30}件）<small>うち未使用${u30}件・到着待ち表示${wait30}件。未使用を先に表示します</small></button>`:'')+
   (p30?`<button class="chip danger wide" onclick="go('proc30')">申込期限30日以内（${p30}件）<small>申し込み忘れると権利が消えるものがあります</small></button>`:'')+
-  `<button class="chip wide" onclick="go('soon')">もうすぐ届く（${count('soon')}件）<small>内訳：${cur}月到着${br.cur}・${nxt}月到着${br.nxt}・使う期限/申込期限が近い${br.near}（件）</small></button>`+
-  `<button class="chip${!danger&&unSoon?' warn':''} wide" onclick="go('unapplied')">未申込（${count('unapplied')}件）<small>内訳：保留中${entries().filter(x=>unappliedReason(x)==='保留中').length}・未選択${entries().filter(x=>unappliedReason(x)==='未選択').length}・申込待ち${entries().filter(x=>unappliedReason(x)==='申込待ち').length}（件）</small></button>`+
+  `<button class="chip wide" onclick="go('soon')">もうすぐ届く（${count('soon')}件）<small>${cur}月に届く${br.cur}件＋${nxt}月に届く${br.nxt}件＋使う・申込期限が近い${br.near}件</small></button>`+
+  `<button class="chip${!danger&&unSoon?' warn':''} wide" onclick="go('unapplied')">未申込（${count('unapplied')}件）<small>保留中${entries().filter(x=>unappliedReason(x)==='保留中').length}件・未選択${entries().filter(x=>unappliedReason(x)==='未選択').length}件・申込待ち${entries().filter(x=>unappliedReason(x)==='申込待ち').length}件</small></button>`+
   `<button class="chip${!e30&&e90?' warn':''}" onclick="go('expiry90')">使う期限90日以内（${e90}件）</button>`+
   `<button class="chip${!p30&&p90?' warn':''}" onclick="go('proc90')">申込期限90日以内（${p90}件）</button>`+
   (count('hold')?`<button class="chip${danger?'':' warn'}" onclick="go('hold')">保留中（${count('hold')}件）</button>`:'')+
