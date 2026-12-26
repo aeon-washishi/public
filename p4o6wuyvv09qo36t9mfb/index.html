@@ -1049,11 +1049,22 @@ function typeTotalsHtml(){
     if(bal!==null){a.total+=bal;a.entered++;if(x.owner==='杏珠')a.anju+=bal;else a.miki+=bal}else a.missing++;
     if(cnt!==null){a.cnt+=cnt;a.cntN++}}
   const items=Object.entries(g).sort((a,b)=>b[1].total-a[1].total);
-  return'<div class="tt-head">種別ごとの残高</div><div class="tt-grid">'+items.map(([k,a])=>{
-    const unit=/ポイント|pt|Wallet|PayPay|QOLism/.test(k)?'pt':'円';
+  const unitOfK=k=>/ポイント|pt|Wallet|PayPay|QOLism/.test(k)?'pt':'円';
+  // 残高が入力済みで合計が0でない種別だけ大きく表示。未入力だけ・合計0の種別は1行にまとめる
+  const main=items.filter(([,a])=>a.entered>0&&a.total>0);
+  const rest=items.filter(([,a])=>!(a.entered>0&&a.total>0));
+  let h='<div class="tt-head">種別ごとの残高</div>';
+  if(main.length)h+='<div class="tt-grid">'+main.map(([k,a])=>{
+    const unit=unitOfK(k);
     const own=(a.miki&&a.anju)?`美樹 ${yen(a.miki)}${unit}・杏珠 ${yen(a.anju)}${unit}`:'';
     const sub=[own,a.cntN?`残り ${a.cnt}枚`:'',a.missing?`残高未入力${a.missing}件`:''].filter(Boolean).join('／');
-    return`<div class="tt">${esc(k)} 合計 <b>${yen(a.total)}${unit}</b>（入力済み${a.entered}件）${sub?`<small>${sub}</small>`:''}</div>`}).join('')+'</div>';
+    return`<div class="tt">${esc(k)} 合計 <b>${yen(a.total)}${unit}</b>${sub?`<small>${sub}</small>`:''}</div>`}).join('')+'</div>';
+  if(rest.length){
+    const missN=rest.reduce((s,[,a])=>s+a.missing,0);
+    const list=rest.map(([k,a])=>esc(k)+(a.missing?` 未入力${a.missing}件`:'')+(a.entered?` 入力済み合計0${unitOfK(k)}`:'')).join('・');
+    h+=`<details style="margin-top:6px;font-size:12px;color:#5a6b84"><summary style="cursor:pointer;padding:2px 4px">残高未入力の種別 ${rest.length}種（${missN}件）</summary><div style="padding:4px;line-height:1.6">${list}</div></details>`;
+  }
+  return h;
 }
 
 // ===== 表示 =====
