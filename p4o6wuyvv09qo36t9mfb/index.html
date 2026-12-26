@@ -1,9 +1,16 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>株主優待 台帳</title>
+<title>優待生活</title>
+<meta name="apple-mobile-web-app-title" content="優待生活">
+<meta name="application-name" content="優待生活">
+<meta name="theme-color" content="#16294d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="manifest" href="manifest.json">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Hiragino Sans",sans-serif;background:#f4f6f9;color:#16233a}
-header{background:#16294d;color:#fff;padding:14px 16px}h1{font-size:20px;margin:0}
+header{background:#16294d;color:#fff;padding:14px 16px}h1{font-size:24px;margin:0;letter-spacing:.08em}#catch{font-size:14px;color:#e8c476;margin-top:4px;font-weight:700}
 .sum{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip{border:0;border-radius:999px;padding:8px 12px;background:#2c4066;color:#fff;font-size:14px;cursor:pointer}
 .chip.warn{background:#e8c476;color:#16233a;font-weight:700}.chip small{display:block;font-size:11px;opacity:.85}
@@ -35,7 +42,7 @@ a{color:#175cd3}.empty{text-align:center;color:#5a6b84;padding:30px}
 .qbtn:active{background:#c9d3e0}.qbtn.zero{background:#1a7f37;color:#fff;font-weight:700}
 .qbtn.undo{background:#fff;color:#5a6b84;border:1px solid #c9d3e0}
 </style></head><body>
-<header><h1>株主優待 台帳</h1><div class="sum" id="sum"></div></header>
+<header><h1>優待生活</h1><div id="catch">今日も優待が届くかも</div><div class="sum" id="sum"></div></header>
 <div id="upd">接続中…</div>
 <div class="search"><input id="q" placeholder="会社名・コードで検索（例：イオン、8267）"></div>
 <div class="tabs" id="tabs"></div>
@@ -204,6 +211,7 @@ function detail(x){const s=state[x.code]||{},e=expiryOf(x),p=procOf(x);
 function render(){
  const cur=today.getMonth()+1,nxt=cur%12+1;
  const br={cur:0,nxt:0,near:0};DATA.forEach(x=>{const r=soonReason(x);if(r)br[r]++});
+ $('catch').textContent=`今月届く ${br.cur}件 ・ 未申込 ${count('unapplied')}件`+(count('expiry90')?` ・ 使う期限90日以内 ${count('expiry90')}件`:'');
  $('sum').innerHTML=
   `<button class="chip" onclick="go('soon')">もうすぐ届く（${count('soon')}件）<small>内訳：${cur}月到着${br.cur}・${nxt}月到着${br.nxt}・使う期限/申込期限が近い${br.near}（件）</small></button>`+
   `<button class="chip warn" onclick="go('unapplied')">未申込（${count('unapplied')}件）<small>内訳：保留中${DATA.filter(x=>unappliedReason(x)==='保留中').length}・未選択${DATA.filter(x=>unappliedReason(x)==='未選択').length}・申込待ち${DATA.filter(x=>unappliedReason(x)==='申込待ち').length}（件）</small></button>`+
