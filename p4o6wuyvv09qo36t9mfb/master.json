@@ -21,10 +21,20 @@
    "items": [
     {
      "id": "main",
-     "label": null,
+     "label": "オリジナルQUOカード",
      "type": "QUOカード",
      "expiry": null,
      "isPrimary": true
+    },
+    {
+     "id": "tour",
+     "label": "施設見学会抽選（100株以上）",
+     "type": "抽選・招待",
+     "expiry": null,
+     "minShares": 100,
+     "reqExempt": true,
+     "amountNote": "金額換算なし（抽選）",
+     "note": "100株以上で応募資格。QUOカードの400株以上・1年以上の要件とは別。"
     }
    ],
    "amountTable": {
@@ -81,7 +91,7 @@
    "code": "1925",
    "name": "大和ハウス",
    "type": "その他（自社商品・選択制等）",
-   "benefit": "共通ご利用券12枚（12,000円分、年1回、3月末基準）",
+   "benefit": "共通ご利用券（100株以上2,000円分、3年以上4,000円分。年1回3月末基準）",
    "record_months": [
     3
    ],
@@ -198,7 +208,75 @@
       }
      }
     ],
-    "note": "2026年9月30日基準の株式分割に伴う拡充後基準（2027年3月末基準分から適用）。3年以上は3月末・9月末名簿に同一株主番号で7回以上連続記載。2026年3月末基準分までは分割前基準（100株2,000円/4,000円、300株6,000円/12,000円、500株10,000円/20,000円等）のため、過去分の金額は券面で確認。",
+    "note": "2026年9月30日基準の株式分割に伴う拡充後基準（2027年3月末基準分から適用）。3年以上は3月末・9月末名簿に同一株主番号で7回以上連続記載。",
+    "effectiveFromRecord": "2027-03",
+    "priorTable": {
+     "label": "共通ご利用券（分割前基準）",
+     "unit": "円",
+     "rows": [
+      {
+       "min": 100,
+       "byMonth": {
+        "*": [
+         [
+          0,
+          2000
+         ],
+         [
+          3,
+          4000
+         ]
+        ]
+       }
+      },
+      {
+       "min": 300,
+       "byMonth": {
+        "*": [
+         [
+          0,
+          6000
+         ],
+         [
+          3,
+          12000
+         ]
+        ]
+       }
+      },
+      {
+       "min": 500,
+       "byMonth": {
+        "*": [
+         [
+          0,
+          10000
+         ],
+         [
+          3,
+          20000
+         ]
+        ]
+       }
+      },
+      {
+       "min": 1000,
+       "byMonth": {
+        "*": [
+         [
+          0,
+          null
+         ],
+         [
+          3,
+          null
+         ]
+        ]
+       }
+      }
+     ],
+     "note": "2026年3月末基準分までの分割前基準。1,000株以上の旧区分は未確認のため金額未確認とする。"
+    },
     "source": "https://www.daiwahouse.co.jp/ir/yutai/"
    },
    "eligibility": {
@@ -222,6 +300,12 @@
    "holding_condition": "2026年9月末初回は分割前100株以上、2027年9月末以降は分割後200株以上。Vポイントは継続保有1年以上＋エントリー・Oliveアカウント契約・基準日翌年2月末時点でOlive口座残高15万円以上（2,000株以上・5年以上は30,000円相当、初回は1,000株以上）。円定期預金金利上乗せクーポン・イベント抽選は保有期間条件なし（残高条件なし）",
    "source": "https://www.smfg.co.jp/investor/benefits/",
    "note": "円定期預金金利上乗せクーポンとイベント抽選招待の利用期限は公式ページで確認できなかった（未確認）。",
+   "split": {
+    "effectiveDate": "2026-10-01",
+    "ratio": 2,
+    "fromRecord": "2027-09",
+    "note": "2026年10月1日1株→2株分割。2026年9月末分は分割前株数（100株以上）、2027年9月末以降は分割後株数（200株以上）で判定する。現在100株は分割前50株相当のため2026年9月末分は対象外。"
+   },
    "procedureYearOffset": 1,
    "shares": 466,
    "items": [
@@ -378,7 +462,9 @@
      }
     ],
     "source": "https://www.smfg.co.jp/investor/benefits/",
-    "unit": "円相当"
+    "unit": "円相当",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "systemChanges": [
     {
@@ -485,7 +571,7 @@
      "type": "ポイント",
      "program": "コロワイド優待ポイント",
      "expiry": {
-      "rel": 12
+      "relMonthEnd": 12
      },
      "arrivalOffsetMonths": 0,
      "isPrimary": true
@@ -496,7 +582,7 @@
      "type": "ポイント",
      "program": "コロワイド優待ポイント",
      "expiry": {
-      "rel": 12
+      "relMonthEnd": 12
      },
      "arrivalOffsetMonths": 3,
      "amountTable": {
@@ -537,7 +623,9 @@
      }
     ],
     "note": "500株以上が対象（100〜499株は対象外、上限区分なし）。1回の基準日（3月末・9月末）につき合計20,000ポイント（1ポイント=1円）を10,000ポイントずつ2回に分けて発行する。本表は第1回発行分10,000ポイント。第2回発行分も同額（itemAmountTables参照）。年間では40,000ポイント。",
-    "source": "https://www.colowide.co.jp/ir/stock_info/stockholder/"
+    "source": "https://www.colowide.co.jp/ir/stock_info/stockholder/",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 500,
@@ -662,7 +750,9 @@
      }
     ],
     "source": "https://www.tokiomarinehd.com/newsroom/release/pdf/20261209.pdf",
-    "unit": "円相当"
+    "unit": "円相当",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -962,7 +1052,10 @@
      }
     ],
     "source": "https://www.abist.co.jp/ir/timely_disclosure/",
-    "unit": "円"
+    "unit": "円",
+    "status": "partial",
+    "verifiedAt": "2026-12-26",
+    "unverifiedReason": "公式適時開示一覧で2026年11月11日付「2027年9月期の株主優待制度（予定）に関するお知らせ」の掲載は確認できたが、公式PDF本文を取得できず（取得時に429）、株数区分の詳細は野村證券等二次情報によるためpartial。"
    },
    "eligibility": {
     "minShares": 100,
@@ -1038,7 +1131,9 @@
      }
     ],
     "note": "年1回（3月末基準）。300株以上500株未満はブロンズ4,000円相当、500株以上1,000株未満はシルバー8,000円相当、1,000株以上1年以上はゴールド16,000円相当、1,000株以上3年以上はプラチナ20,000円相当。1年以上は3月31日名簿に同一株主番号で連続2回、3年以上は連続4回記載。",
-    "source": "https://www.alconix.com/ir/stock/benefit/"
+    "source": "https://www.alconix.com/ir/stock/benefit/",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 300,
@@ -1105,7 +1200,7 @@
    "code": "3387",
    "name": "クリエイト・レストランツHD",
    "type": "食事券",
-   "benefit": "1,000株：グループ店舗で使える株主様ご優待券（お食事券）8,000円分を年2回（2月末・8月末）＋継続保有優待2,000円分を年2回",
+   "benefit": "株主様ご優待券（100株以上1,500円分〜、年2回2月末・8月末）＋継続保有優待分（800株以上・1年以上で年2回各2,000円分）",
    "record_months": [
     2,
     8
@@ -1313,7 +1408,7 @@
    "code": "7084",
    "name": "SmileHD",
    "type": "デジタルギフト",
-   "benefit": "300株以上一律：デジタルギフト年間最低30,000円分（通常7,500円×年2回＋特別株主優待7,500円×2回、3月末・9月末基準）",
+   "benefit": "デジタルギフト通常分7,500円分×年2回（3月末・9月末基準）＋特別株主優待分7,500円分×2回（2026年9月末・2027年3月末基準）。次期以降は通常優待として年間最低30,000円分の方針（2026年6月12日発表）",
    "record_months": [
     3,
     9
@@ -1523,6 +1618,7 @@
        2
       ]
      },
+     "noApply": true,
      "amountNote": "金額換算なし",
      "note": "100株以上を3年以上継続保有（3月末・9月末名簿に同一株主番号で連続7回以上記載）で毎年12月に1枚追加。2026年12月配布分の有効期限は2028年1月31日。保有開始日未入力の場合は判定不能とし、到着予定には出さない。",
      "isPrimary": true,
@@ -1560,6 +1656,7 @@
        1
       ]
      },
+     "noApply": true,
      "amountNote": "金額換算なし",
      "reqExempt": true,
      "note": "2026年9月30日基準で100株以上保有の株主に通常分へ追加して1枚。2026年12月8日発送、有効期限2027年8月31日。今回限り。",
@@ -1596,6 +1693,7 @@
       "9": 2000
      },
      "expiry": null,
+     "noApply": true,
      "amountNote": "金額換算なし",
      "reqExempt": true,
      "note": "通常優待は3月末500株以上で1枚、9月末2,000株以上で1枚から（100株では通常分の配布なし）。有効期限は約1年間（2026年12月配布分は2028年1月31日）。",
@@ -1745,7 +1843,9 @@
      }
     ],
     "note": "100株以上を3年以上継続保有（3月末・9月末名簿に同一株主番号で連続7回以上記載）で毎年12月に通常分へ追加して1枚。株数が増えても1枚。9月末時点で株主名簿に掲載されていない場合は配布なし。",
-    "source": "https://www.olc.co.jp/ja/ir/benefit.html"
+    "source": "https://www.olc.co.jp/ja/ir/benefit.html",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "systemChanges": [
     {
@@ -1941,7 +2041,9 @@
      }
     ],
     "note": "年1回3月末基準、1ポイント≒1円相当。繰越は翌年3月末名簿に同一株主番号で連続2回記載され300株以上保有の場合に1回のみ。",
-    "source": "https://www.nisso-hd.com/en/ir/stock-bond/benefits.html"
+    "source": "https://www.nisso-hd.com/en/ir/stock-bond/benefits.html",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 300,
@@ -2123,7 +2225,9 @@
      }
     ],
     "source": "https://tatemono.com/ir/stock/pdf/benefit_250808_ja.pdf",
-    "unit": "円相当"
+    "unit": "円相当",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 200,
@@ -2253,7 +2357,9 @@
      }
     ],
     "note": "3月末・9月末の各基準日ごとに同額を進呈（1ポイント≒1円相当）。保有期間条件なし。繰越は同一株主番号で連続2回以上記載かつ300株以上継続保有の場合のみ、最大直近4回分まで。",
-    "source": "https://monex-open-disclose.ifis.co.jp/5c9/140120251219522948.pdf"
+    "source": "https://monex-open-disclose.ifis.co.jp/5c9/140120251219522948.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 300,
@@ -2330,7 +2436,9 @@
      }
     ],
     "source": "https://www.kabutec.jp/pdf/202603/140120260306577062.pdf",
-    "unit": "円相当"
+    "unit": "円相当",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -2406,7 +2514,9 @@
      }
     ],
     "source": "https://group.ntt/jp/ir/private_investor/benefit/",
-    "unit": "円"
+    "unit": "円",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -2490,7 +2600,9 @@
      }
     ],
     "note": "年1回（3月末基準）。100株以上1,000株未満／1,000株以上2,000株未満／2,000株以上の区分。3年以上は3月末・9月末名簿に同一株主番号で7回以上連続記載。",
-    "source": "https://www.globeride.co.jp/ir/shareholders_special_benefit/#s1"
+    "source": "https://www.globeride.co.jp/ir/shareholders_special_benefit/#s1",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -2566,7 +2678,9 @@
      }
     ],
     "note": "年1回（6月末基準）。1年以上継続保有が必須（前年6月末・9月末・12月末・当年3月末・6月末の名簿に同一株主番号で200株以上が5回以上連続記載）。2,000株以上の5年以上は当年含む過去6回の6月末名簿すべてに200株以上（2025年9月末以前は100株以上）記載かつ当年2,000株以上が条件。2025年10月1日付1:2分割後の区分で2026年6月末基準分から適用。",
-    "source": "https://monex-open-disclose.ifis.co.jp/0ef/140120250820545022.pdf"
+    "source": "https://monex-open-disclose.ifis.co.jp/0ef/140120250820545022.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 200,
@@ -2625,7 +2739,9 @@
      }
     ],
     "note": "12月末基準・年1回。3,000円相当のグルメカタログギフトまたは3,000円分のヒューリックホテルグループ施設ご利用券から2点選択（計6,000円相当）。300株以上は株数が増えても同額。保有期間は保有開始年の年末を起算日とする。",
-    "source": "https://www.hulic.co.jp/ir/stock/compliments.html"
+    "source": "https://www.hulic.co.jp/ir/stock/compliments.html",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 300,
@@ -2733,7 +2849,10 @@
      }
     ],
     "note": "3月末基準：100株以上300株未満はQUOカード500円、300株以上はカタログギフト（または同額寄附）3,000円相当／500株以上5,000円相当／1,000株以上5,000円相当×2冊。8月末基準は100株以上一律オリジナルQUOカード2,000円（2026年8月末分から新設、継続実施と発表）。",
-    "source": "https://monex-open-disclose.ifis.co.jp/1b1/140120260126538826.pdf"
+    "source": "https://monex-open-disclose.ifis.co.jp/1b1/140120260126538826.pdf",
+    "status": "partial",
+    "verifiedAt": "2026-12-26",
+    "unverifiedReason": "3月末分は公式適時開示（2026年1月30日）で確認。8月末分2,000円は2026年5月8日付適時開示の転載およびQUICK／野村證券の優待情報（2026年7月31日発表分）で確認したが、公式サイト上の原典PDFのURLは取得できなかったためpartial。"
    },
    "eligibility": {
     "minShares": 100,
@@ -2783,7 +2902,9 @@
      }
     ],
     "source": "https://www.exedy.com/ja/ir/information/gift.html",
-    "unit": "円相当"
+    "unit": "円相当",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -2910,7 +3031,10 @@
      }
     ],
     "note": "2027年3月31日基準分から開始、年1回（3月末基準）。区分1（500株以上・2年以上継続保有＝同一株主番号で基準日名簿に連続3回以上）はホテル7,500円券1枚＋飲食1,000円券3枚＝10,500円。区分2（1,000株以上・3年以上＝連続4回以上）は各2倍＝21,000円（1,000株以上でも2年以上3年未満は区分1の10,500円）。表の金額にスポーツクラブ「メガロス」1日利用優待券（区分1は1枚、区分2は2枚）は含まない。対象施設・利用条件は確定次第公表予定で未公表。",
-    "source": "https://www.release.tdnet.info/inbs/140120261218599344.pdf"
+    "source": "https://www.release.tdnet.info/inbs/140120261218599344.pdf",
+    "status": "partial",
+    "verifiedAt": "2026-12-26",
+    "unverifiedReason": "メガロス1日利用優待券は金額換算できないため表の金額に含めていない。対象施設・利用条件（有効期限含む）は公式に未公表。"
    },
    "eligibility": {
     "minShares": 500,
@@ -2979,7 +3103,9 @@
      }
     ],
     "source": "https://www.sbigroup.co.jp/news/pdf/2026/0204_a.pdf",
-    "unit": "円相当"
+    "unit": "円相当",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -3196,7 +3322,9 @@
      }
     ],
     "source": "https://www.duskin.co.jp/ir/investor/yutai/pdf/20260318_01.pdf",
-    "unit": "円"
+    "unit": "円",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "systemChanges": [
     {
@@ -3266,7 +3394,9 @@
      }
     ],
     "note": "年1回（3月31日基準）、100株以上一律3,000円相当。株数・保有期間による増額区分は公式ページにない。",
-    "source": "https://www.eslead.co.jp/ir/stockholder/"
+    "source": "https://www.eslead.co.jp/ir/stockholder/",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -3350,7 +3480,10 @@
      }
     ],
     "note": "年1回（3月31日基準）、金額は製品詰め合わせの円相当額。継続保有3年以上（3月末・9月末名簿に同一株主番号で100株以上が7回以上連続記載）で金額未公表の「長期保有感謝BOX」が追加されるため、3年以上の合計相当額は未確認（null）。2026年度分から長期保有優待を導入。",
-    "source": "https://www.meiji.com/pdf/news/2025/251205_01.pdf"
+    "source": "https://www.meiji.com/pdf/news/2025/251205_01.pdf",
+    "status": "partial",
+    "verifiedAt": "2026-12-26",
+    "unverifiedReason": "長期保有感謝BOXの相当額が公式に公表されていないため、3年以上の合計額は未確認。"
    },
    "eligibility": {
     "minShares": 100,
@@ -3449,7 +3582,9 @@
      }
     ],
     "note": "2026年9月末基準から適用。3月末の増額は継続保有1年超（同一株主番号で9月末・3月末名簿に連続3回以上記載し、各基準日で必要株数を維持）が条件で、表の年数1は「1年超」を表す。条件を満たさない場合は3月末も500円分。",
-    "source": "https://www.bbs.co.jp/ir/stock/benefit/"
+    "source": "https://www.bbs.co.jp/ir/stock/benefit/",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -3613,7 +3748,9 @@
      }
     ],
     "note": "年1回12月末基準、1ポイント≒1円相当。2026年12月末基準分から新制度（従来のQUOカード年2回は廃止）。繰越は同一株主番号で連続2回以上記載され400株以上継続保有の場合のみ、最大2回分まで。",
-    "source": "https://kabuyoho-sls-disclose.ifis.co.jp/4c7/140120261023555198.pdf"
+    "source": "https://kabuyoho-sls-disclose.ifis.co.jp/4c7/140120261023555198.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 400,
@@ -3678,7 +3815,9 @@
      }
     ],
     "source": "https://takamatsu-cg.co.jp/upload/docs/d6dc225f8d85b73a6f2c8a998ea55ea960e6a896.pdf",
-    "unit": "円分"
+    "unit": "円分",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -3816,7 +3955,9 @@
      }
     ],
     "note": "年1回（11月末基準）。100株以上かつ2年以上継続保有（5月末・11月末名簿に同一株主番号で連続5回以上記載）で一律3,000ポイント（1ポイント≒1円相当、株数による増額なし）。繰越は11月末名簿に同一株主番号で連続2回以上記載かつ100株以上継続保有の場合のみ、最大2回分まで。",
-    "source": "https://www.kabutec.jp/pdf/202608/140120260825525841.pdf"
+    "source": "https://www.kabutec.jp/pdf/202608/140120260825525841.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -4027,7 +4168,10 @@
      }
     ],
     "source": "https://www.kao.com/jp/investor-relations/stock-information/shareholder-benefits/",
-    "unit": "円相当"
+    "unit": "円相当",
+    "status": "partial",
+    "verifiedAt": "2026-12-26",
+    "unverifiedReason": "100〜399株の抽選制優待の製品内容・金額相当・当選人数が公式ページで未公表（後日案内予定）のため金額はnull"
    },
    "eligibility": {
     "minShares": 100,
@@ -4084,7 +4228,9 @@
      }
     ],
     "source": "https://www.sundrug.co.jp/wp-content/uploads/Notice-Regarding-Changes-to-Shareholder-Benefits.pdf",
-    "unit": "円"
+    "unit": "円",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -4306,7 +4452,9 @@
      }
     ],
     "note": "年1回（2月末基準）。100円券×25/50/100/150/200枚。1,000円（税込）以上の精算で1,000円毎に1枚利用可。",
-    "source": "https://www.aeon-hokkaido.jp/corporation/ir/stock_04/"
+    "source": "https://www.aeon-hokkaido.jp/corporation/ir/stock_04/",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -4389,7 +4537,9 @@
      }
     ],
     "note": "3月末・9月末基準の年2回、各1,000円分（年間2,000円分）。300株以上は株数が増えても同額。継続保有条件なし。2026年3月末基準分からQUOカードに代えてデジタルギフト。",
-    "source": "https://www.comture.com/ir/stockinfo/kangen.html#kangen"
+    "source": "https://www.comture.com/ir/stockinfo/kangen.html#kangen",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 300,
@@ -4489,7 +4639,9 @@
      }
     ],
     "note": "年2回（3月末・9月末基準）、金額は1回あたり。保有期間3年以上は3月末・9月末名簿に同一株主番号で7回以上連続記載。",
-    "source": "https://www.rikenvitamin.jp/corporate/ir/topics/news_file/file/251204_1.pdf"
+    "source": "https://www.rikenvitamin.jp/corporate/ir/topics/news_file/file/251204_1.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -4562,7 +4714,9 @@
      }
     ],
     "source": "https://www.wacoalholdings.jp/ir/welcome/",
-    "unit": "%割引"
+    "unit": "%割引",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -4573,9 +4727,10 @@
    "code": "9201",
    "name": "日本航空",
    "type": "割引券",
-   "benefit": "株主割引券（国内線50%割引）年間1枚（3月末基準のみ発行、9月末基準の発行なし）。加えてJALグループ指定旅行商品の割引（海外パッケージツアー8%OFF、海外・国内ダイナミックパッケージ3%OFF）",
+   "benefit": "株主割引券（国内線50%割引）：3月末基準は100株以上で1枚から、9月末基準は200株以上で1枚から（株数・継続保有で増枚）。JALグループ指定旅行商品の割引もあり",
    "record_months": [
-    3
+    3,
+    9
    ],
    "arrival": "5月（発行）",
    "expiry_rule": "3月31日基準分は6月1日〜翌年11月30日まで有効（1年半）",
@@ -4835,7 +4990,10 @@
      }
     ],
     "note": "3月31日・9月30日の各基準日ごとに発行（100〜199株は9月末基準分の発行なし）。3年（7基準日）連続で同一株主番号で保有する株主には基準日ごとに、300〜999株は1枚、1,000〜9,999株は2枚、10,000株以上は3枚を追加発行（表の3年区分に反映、ただし1,000株超の基本枚数は下記算式）。1,100〜99,999株は基本5枚＋1,000株超過分500株ごとに1枚、100,000株以上は203枚＋100,000株超過分1,000株ごとに1枚（3月・9月とも同算式）。このほかJALグループ指定旅行商品の割引（海外パッケージツアー8%OFF、海外・国内ダイナミックパッケージ3%OFF）等があるが表には含まない。",
-    "source": "https://www.jal.com/sites/ja/investor/stakeholder/pdf_sites/202605_02.pdf"
+    "source": "https://www.jal.com/sites/ja/investor/stakeholder/pdf_sites/202605_02.pdf",
+    "status": "partial",
+    "verifiedAt": "2026-12-26",
+    "unverifiedReason": "1,100株以上の基本枚数は算式（500株ごと・1,000株ごとに1枚追加）のため表の行には収録せず注記に記載した。旅行商品割引等の率型特典も表に含めていない。"
    },
    "eligibility": {
     "minShares": 100,
@@ -4898,7 +5056,9 @@
      }
     ],
     "source": "http://www.dkkaraoke.co.jp/stockinfo/shareholdercoupon.html",
-    "unit": "円分"
+    "unit": "円分",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 200,
@@ -4992,7 +5152,9 @@
      }
     ],
     "source": "https://www.rix.co.jp/ir/dividend/gift/",
-    "unit": "円"
+    "unit": "円",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -5140,7 +5302,10 @@
      }
     ],
     "note": "年1回（3月31日基準、100株以上・国内居住）。金額は年間に獲得可能な最大値で、実際の獲得は健康増進活動実績次第。100株以上400株未満最大2,000円相当、400株以上800株未満最大3,500円相当、800株以上最大5,500円相当。",
-    "source": "https://www.daiichilife-group.com/investor/share/benefit.html"
+    "source": "https://www.daiichilife-group.com/investor/share/benefit.html",
+    "status": "partial",
+    "verifiedAt": "2026-12-26",
+    "unverifiedReason": "QOLismのベースポイント（入力の1,000円相当を毎年進呈）は公式IRページで確認できず、金額表は公式の年間最大値のみ。実際の獲得額は活動実績次第で確定額ではない。"
    },
    "eligibility": {
     "minShares": 100,
@@ -5502,7 +5667,9 @@
      }
     ],
     "note": "半年ごと（2月末・8月末権利確定、2026年2月末以降の区分）。対象買物は家族カード分と合わせて半期100万円までが返金対象。対象店舗・支払方法・対象外商品あり。別途、長期保有株主優待（3年以上・1,500株以上、2月末基準のイオンギフトカード）あり（itemAmountTables参照）。",
-    "source": "https://www.aeon.info/ir/stock/benefit/"
+    "source": "https://www.aeon.info/ir/stock/benefit/",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -5563,7 +5730,9 @@
      }
     ],
     "note": "3月末基準・年1回。100株以上1,000株未満は2,000円相当、1,000株以上は3,000円相当の自社オリジナル商品。継続保有条件なし。",
-    "source": "https://www.doshisha.co.jp/ir/calendar/"
+    "source": "https://www.doshisha.co.jp/ir/calendar/",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -5574,7 +5743,7 @@
    "code": "8043",
    "name": "スターゼン",
    "type": "その他（自社商品・選択制等）",
-   "benefit": "マックカード1,000円分（3月末基準、200～599株、WEB申込限定）",
+   "benefit": "2026年3月末基準分まではマックカード（200〜599株1,000円分、WEB申込）。2027年3月末基準分からはポイント制＋長期保有優待（進呈ポイント数等は2027年2月中旬公表予定で金額未確認）",
    "record_months": [
     3
    ],
@@ -5585,7 +5754,8 @@
    "procedure_month_day": "07-31",
    "holding_condition": null,
    "source": "https://mamorukokoro.com/starzen-yutai-2026-mac-card-arrival/",
-   "note": "申込期限をexpiryとして扱った。2027年3月末基準分からポイント制（最大2年間有効・繰越可）・長期保有優待へ拡充予定で、詳細は2027年2月中旬頃公表予定。",
+   "note": "旧制度の申込期限（7月31日）・マックカード期限なしは2026年3月末基準分までの情報で、2027年分には適用しない。新制度分は2027年2月中旬の公表後に更新する。",
+   "procedureUntilRecord": "2026-03",
    "shares": 200,
    "items": [
     {
@@ -5900,7 +6070,9 @@
      }
     ],
     "note": "年1回3月末基準、1ポイント=1円相当。通常進呈は100株以上1,200株まで100株毎に1,000ポイント、1,200株超は12,000ポイント（表は1,200株行が上限）。対象は継続1年以上保有（3月末・9月末名簿に同一株主番号で連続3回以上記録）。長期保有者優待として通常進呈ポイント受領要件を3回連続で満たすと100株毎に1,000ポイント追加（上限12,000）、5回連続で100株毎に2,000ポイント追加（上限24,000）。表の3年・5年はこの連続受領回数に対応する目安で、判定は連続受領回数による。",
-    "source": "https://www.mitsuifudosan.co.jp/corporate/ir/library/news/2024/pdf/news_240301_01.pdf"
+    "source": "https://www.mitsuifudosan.co.jp/corporate/ir/library/news/2024/pdf/news_240301_01.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -5989,7 +6161,10 @@
      }
     ],
     "source": "https://advance.quote.nomura.co.jp/meigara/nomura2/users/kabunushi/yutai_d.asp?RCODE=8198",
-    "unit": "円分"
+    "unit": "円分",
+    "status": "partial",
+    "verifiedAt": "2026-12-26",
+    "unverifiedReason": "公式ページで対象・選択方法・利用条件は確認できたが、株数区分表が画像表示でテキスト取得できず、金額区分は二次情報（野村證券）によるためpartial。"
    },
    "eligibility": {
     "minShares": 100,
@@ -6067,7 +6242,9 @@
      }
     ],
     "note": "2月末・8月末の各基準日に100株以上で一律1,000円チャージ。長期保有追加は2月末基準のみ：300株以上かつ3年以上継続保有（株主名簿に同一株主番号で7回以上継続記載）で追加1,000円（合計2,000円）。8月末基準分に長期追加はない。",
-    "source": "http://www.komeda-holdings.co.jp/ir/pdf/komeca_faq.pdf"
+    "source": "http://www.komeda-holdings.co.jp/ir/pdf/komeca_faq.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -6151,7 +6328,10 @@
      }
     ],
     "source": "https://www.kirinholdings.com/jp/investors/stock/benefit/",
-    "unit": "円相当"
+    "unit": "円相当",
+    "status": "partial",
+    "verifiedAt": "2026-12-26",
+    "unverifiedReason": "公式株主優待ページの直接取得がレート制限（429）で失敗し、区分は二次情報のみで確認したためpartial"
    },
    "eligibility": {
     "minShares": 100,
@@ -6279,7 +6459,9 @@
      }
     ],
     "source": "https://www.cando-web.co.jp/pdf/yutai.pdf",
-    "unit": "円"
+    "unit": "円",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -6292,7 +6474,8 @@
    "type": "QUOカード",
    "benefit": "100株以上・1年以上継続保有は年1回（3月末基準）、300株以上・1年以上継続保有は年2回（3月末・9月末基準）。各回、岩手県産銀河のしずく5kg／QUOカード2,000円相当／カタログギフト3,000円相当等（3月分は堺市世界遺産保全活用推進基金への寄附も選択可）のいずれか1点。300株以上・3年以上継続保有の9月分はQUOカードが3,000円相当に増額し抽選権利も付く。",
    "record_months": [
-    3
+    3,
+    9
    ],
    "arrival": "6月中旬頃発送",
    "expiry_rule": null,
@@ -6346,7 +6529,9 @@
      }
     ],
     "note": "各権利確定回あたり、岩手県産銀河のしずく5kg／QUOカード／カタログギフト3,000円相当等から1点選択（金額表はカタログギフト選択時）。QUOカード選択時は原則2,000円相当、ただし300株以上・3年以上継続保有の9月末分はQUOカード3,000円相当（カタログは3,000円相当のまま）で抽選権利も付く。100株以上1年以上は年1回（3月末）、300株以上1年以上は年2回（3月末・9月末）。1年以上は名簿に同一株主番号で規定株数以上3回以上連続、3年以上は7回以上連続記録。2026年3月末基準分から適用。",
-    "source": "https://www.hikkoshi-sakai.co.jp/ir/info.html"
+    "source": "https://www.hikkoshi-sakai.co.jp/ir/info.html",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -6400,7 +6585,9 @@
      }
     ],
     "note": "年1回（3月31日基準）、金額は自社製品詰め合わせの円相当額で株数区分は100株以上一律。保有期間3年以上（3月末・9月末名簿に同一株主番号で100株以上を7回以上継続記載）で2,000円相当。公式IR資料（中間期のご報告）で確認。",
-    "source": "https://ssl4.eir-parts.net/doc/2117/ir_material_for_fiscal_ym4/193139/00.pdf"
+    "source": "https://ssl4.eir-parts.net/doc/2117/ir_material_for_fiscal_ym4/193139/00.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -6483,7 +6670,9 @@
      }
     ],
     "note": "3月31日基準・年1回。100株以上1,000株未満はグループ製品（フルーツバーセット）1,500円相当、1,000株以上は株数区分に応じたカタログギフト（寄付コース選択可）。継続保有条件なし。",
-    "source": "https://www.awi.co.jp/ja/ir/stock/hospitality.html"
+    "source": "https://www.awi.co.jp/ja/ir/stock/hospitality.html",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -6537,7 +6726,9 @@
      }
     ],
     "note": "年1回9月末基準、300株以上に小売価格3,000円相当の自社企画商品。300株以上を3年以上同一株主番号で継続保有（9月30日名簿に連続4回以上記載）するとQUOカード1,000円分を追加（合計4,000円相当）。株数による増額区分はない。",
-    "source": "https://www.shobido-corp.co.jp/ir/benefit/"
+    "source": "https://www.shobido-corp.co.jp/ir/benefit/",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 300,
@@ -6652,7 +6843,9 @@
      }
     ],
     "source": "https://corp.world.co.jp/ir/stock/shareholder/",
-    "unit": "円分"
+    "unit": "円分",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -6730,7 +6923,9 @@
      }
     ],
     "note": "3月末・9月末の各基準日ごとに同額。同額の寄付（そらぷちキッズキャンプ）も選択可。1,000株以上の3年以上区分（10,000ポイント）は2026年9月30日基準分から開始で、3年以上とは3月末・9月末名簿に同一株主番号で連続7回以上、1,000株以上で記載されること。受取には申込みが必要。",
-    "source": "https://www.matsukiyococokara.com/ir/stockinfo/benefits/"
+    "source": "https://www.matsukiyococokara.com/ir/stockinfo/benefits/",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -6836,7 +7031,9 @@
      }
     ],
     "source": "https://www.aeon-kyushu.info/ir/stock/benefit",
-    "unit": "円相当"
+    "unit": "円相当",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -7185,7 +7382,9 @@
      }
     ],
     "note": "年1回（3月末基準）、1年以上継続保有が条件。100株以上1,000株未満3,000円相当、1,000株以上2,000株未満6,000円相当、2,000株以上8,000円相当。食品缶／お菓子缶／食品・お菓子缶セット、食料支援団体への寄付、自然保護団体への寄付の5コースから選択（寄付額も同額）。2026年3月31日基準分の公式開示（2026年5月11日）で確認。",
-    "source": "https://monex-open-disclose.ifis.co.jp/4d5/140120260511521396.pdf"
+    "source": "https://monex-open-disclose.ifis.co.jp/4d5/140120260511521396.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -7235,7 +7434,9 @@
      }
     ],
     "note": "年1回（3月31日基準）、100株以上で優待カード1枚、有効期間中（7月1日〜翌年6月30日）何度でも利用可。割引率は大半の業態で20%、一部業態（すし処函館市場、牛カツ京都勝牛、牛かつもと村、喫茶マドラグ等）は10%。2027年3月31日基準分から半年以上の継続保有（同日と前年9月30日の名簿に同一株主番号で連続記載）が要件。",
-    "source": "https://www.saint-marc-hd.com/hd/ir/investor"
+    "source": "https://www.saint-marc-hd.com/hd/ir/investor",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -7304,7 +7505,9 @@
      }
     ],
     "note": "9月末基準・年1回。2026年9月末基準分から継続保有1年以上が必須（1年以上3年未満は3月末・9月末名簿に同一株主番号で100株以上を連続3回以上、3年以上は連続7回以上記載）。",
-    "source": "https://www.gsi.co.jp/en/ir/news/auto_20250512543250/pdfFile.pdf"
+    "source": "https://www.gsi.co.jp/en/ir/news/auto_20250512543250/pdfFile.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -7481,7 +7684,9 @@
      }
     ],
     "note": "年1回3月末基準。長期保有加算は同一株主番号で3月末・9月末名簿に連続記載3回（1年以上2年未満）／5回（2年以上3年未満）／7回以上（3年以上）で判定。加算額は100〜499株で1,000／2,000／3,000円、500株以上で2,000／3,000／4,000円。",
-    "source": "https://www.edion.co.jp/ir/benefit"
+    "source": "https://www.edion.co.jp/ir/benefit",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -7633,7 +7838,10 @@
      }
     ],
     "source": "https://n-p-d.co.jp/ir/complimentary/",
-    "unit": "枚"
+    "unit": "枚",
+    "status": "partial",
+    "verifiedAt": "2026-12-26",
+    "unverifiedReason": "公式ページ掲載は2026年7月末分と2026年1月末分で、次回1月末分の確定内容は未掲載のため1月分の将来区分は未確認。other品目（温泉・レンタル・ゴルフ・学習・グループ施設10%割引等）は券種ごとに条件が異なり単一の金額・枚数表にできないため表化していない（7月末分1,000株以上で温泉1枚・レンタル3枚・ゴルフ無料1枚・個別指導50%割引1枚・10%割引1枚は公式確認済み）。"
    },
    "eligibility": {
     "minShares": 500,
@@ -7717,7 +7925,9 @@
      }
     ],
     "note": "年1回（3月末基準）、2026年3月末基準分から新制度。100〜499株は3年以上継続保有の場合のみ3,000円相当。500〜999株は3年未満3,000円相当・3年以上4,000円相当。1,000株以上は3年未満7,000円相当・3年以上8,000円相当のグループ会社製品、またはカタログギフト（3年未満5,000円相当・3年以上6,000円相当のポイントで1点選択）。3年以上とは3月末・9月末名簿に同一株主番号で7回連続記載され、各基準日で所定株数を満たすこと。申込みが必要。",
-    "source": "https://monex-open-disclose.ifis.co.jp/296/140120260227570845.pdf"
+    "source": "https://monex-open-disclose.ifis.co.jp/296/140120260227570845.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -7767,7 +7977,9 @@
      }
     ],
     "source": "https://minkabu.jp/news/media_content/2344556.pdf",
-    "unit": "円分"
+    "unit": "円分",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 200,
@@ -7885,7 +8097,9 @@
      }
     ],
     "source": "https://ssl4.eir-parts.net/doc/7811/tdnet/1929150/00.pdf",
-    "unit": "円"
+    "unit": "円",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -8065,7 +8279,9 @@
      }
     ],
     "note": "年1回（9月末基準）。100株以上500株未満／500株以上1,000株未満／1,000株以上の区分で、継続保有6ヶ月未満・6ヶ月以上・1年以上・2年以上に応じて増額。公式決算説明資料（2026年9月期第2四半期、2026年5月14日）の株主優待制度表で確認。",
-    "source": "https://www.stepnet.co.jp/company/data/RB/2026_company2.pdf"
+    "source": "https://www.stepnet.co.jp/company/data/RB/2026_company2.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "systemChanges": [
     {
@@ -8143,7 +8359,9 @@
      }
     ],
     "note": "年2回（4月末・10月末基準）、金額は1回あたり（年間額の半額：100株以上500株未満は年間1,000円／3年以上2,000円、500株以上は年間2,000円／3年以上3,000円）。継続保有は同一株主番号で4月末・10月末名簿に半年以上=2回以上、3年以上=7回以上連続記載。2026年10月31日基準分から年2回・デジタルギフト・最低半年保有に変更。",
-    "source": "https://pdf.irpocket.com/C7804/IuL7/c8DX/xdjz.pdf"
+    "source": "https://pdf.irpocket.com/C7804/IuL7/c8DX/xdjz.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -8377,7 +8595,9 @@
      "note": "2026年9月末基準分までは分割前株数の旧区分（100株以上500円分）。2027年1月1日効力発生の1株→2株分割により、保有100株は200株となり2027年3月末基準分は分割後区分の1,000円分。200株以上の旧区分金額は未確認のため推測しない。",
      "source": "https://www.softcreate-holdings.co.jp/cms/html/pdf/press/sof261207-1.pdf"
     },
-    "source": "https://www.softcreate-holdings.co.jp/cms/html/pdf/press/sof261207-1.pdf"
+    "source": "https://www.softcreate-holdings.co.jp/cms/html/pdf/press/sof261207-1.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "systemChanges": [
     {
@@ -8496,7 +8716,9 @@
      }
     ],
     "note": "年2回（3月末・9月末基準）、金額は1回あたり。拡充版は同一株主番号で権利確定日直前の名簿確認基準日（6月末・9月末・12月末・3月末の年4回）から2回連続して株主名簿に記載されることが条件（おおむね3か月以上の継続保有、表では0.25年）。2026年10月29日発表の改定で2026年12月末名簿分から適用。400株以上1,000株未満の区分は新設で、2027年9月末までは継続保有要件にかかわらず拡充版7,000円相当、それ以降は要件を満たさない場合3,300円相当。2028年10月以降は直前の名簿確認基準日でも同等以上の株数区分であることが条件に加わる。",
-    "source": "https://tdnet-pdf.kabutan.jp/20261029/140120261028557578.pdf"
+    "source": "https://tdnet-pdf.kabutan.jp/20261029/140120261028557578.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -8555,7 +8777,9 @@
      }
     ],
     "source": "https://tdnet-pdf.kabutan.jp/20251113/140120251113500626.pdf",
-    "unit": "円分"
+    "unit": "円分",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 300,
@@ -8638,7 +8862,10 @@
      }
     ],
     "note": "年1回（3月末基準）。100〜499株はギフトカード（QUOカード）500円券、500〜999株は1,000円券。1,000〜4,999株はカタログギフト5,000円相当または定期預金金利上乗せ（店頭表示金利+0.10%、上限500万円・1年）の選択、5,000株以上はカタログギフト15,000円相当または金利上乗せ+0.30%の選択（表はカタログギフト相当額）。このほか広島3大プロ観戦・鑑賞チケット抽選応募口数（100〜999株1口、1,000〜4,999株10口、5,000株以上50口）がある。ひろしま美術館招待券2枚は2027年3月31日基準分から一時休止し、2028年3月31日基準分から再開予定。",
-    "source": "https://www.release.tdnet.info/inbs/140120261218599136.pdf"
+    "source": "https://www.release.tdnet.info/inbs/140120261218599136.pdf",
+    "status": "partial",
+    "verifiedAt": "2026-12-26",
+    "unverifiedReason": "定期預金金利上乗せ（選択コース）、抽選応募口数、美術館招待券は金額換算できないため表の金額に含めていない。"
    },
    "eligibility": {
     "minShares": 100,
@@ -8688,7 +8915,10 @@
      }
     ],
     "source": "https://www.rakuten-sec.co.jp/web/market/search/hp2/hp_3771.T.html",
-    "unit": "円分"
+    "unit": "円分",
+    "status": "partial",
+    "verifiedAt": "2026-12-26",
+    "unverifiedReason": "公式サイトの株主優待記載を直接取得できず、楽天証券・株探等の二次情報のみで確認したためpartial"
    },
    "eligibility": {
     "minShares": 100,
@@ -8757,7 +8987,9 @@
      }
     ],
     "source": "https://www.central-auto.co.jp/ja/ir/news/auto_20251113500134/pdfFile.pdf",
-    "unit": "円"
+    "unit": "円",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -8910,7 +9142,10 @@
      }
     ],
     "note": "年1回（2月末基準）、A/B/Cコース選択制で金額表はAコース（優待券）選択時。Bコース（フジネットショップポイント）・Cコース（地域特産品）は100〜999株で3,000円分相当、1,000株以上で10,000円分相当。公式ページの区分表は画像のためテキスト取得できず、金額は二次情報（日経・証券会社優待情報等）で照合した。別途、8月末基準で300株以上・1年以上継続保有に新米（300株以上2kg、500株以上5kg）の長期保有優待がある（金額換算対象外）。",
-    "source": "https://www.the-fuji.com/company/ir/benefit/"
+    "source": "https://www.the-fuji.com/company/ir/benefit/",
+    "status": "partial",
+    "verifiedAt": "2026-12-26",
+    "unverifiedReason": "公式ページの株数区分表が画像形式でテキスト取得できなかったため、区分金額は二次情報（日経電子版・松井証券・楽天証券等の優待情報、複数一致）による照合。公式テキストでの直接確認は未了。"
    },
    "eligibility": {
     "minShares": 100,
@@ -8991,7 +9226,9 @@
      }
     ],
     "note": "年2回（3月末・9月末基準）、枚数は1回あたり。おこめ券は1枚440円分。1,000株以上の長期優待（+2枚）は2年以上継続保有（3月末・9月末名簿に同一株主番号で連続5回以上記載）が条件。200株区分に保有年数条件なし。",
-    "source": "https://www.kimura-unity.co.jp/ir/stock_info/benefits.html"
+    "source": "https://www.kimura-unity.co.jp/ir/stock_info/benefits.html",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 200,
@@ -9096,7 +9333,9 @@
      }
     ],
     "note": "年2回（2月末・8月末基準）、枚数は1回あたり。200株以上は各回コーヒーSサイズ無料券3枚も追加され、2月末基準でイオンラウンジ会員証（年1回）も進呈される。",
-    "source": "https://www.ministop.co.jp/corporate/ir/stock/benefit.html"
+    "source": "https://www.ministop.co.jp/corporate/ir/stock/benefit.html",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -9244,7 +9483,10 @@
      }
     ],
     "source": "https://advance.quote.nomura.co.jp/meigara/nomura2/users/kabunushi/yutai_d.asp?RCODE=9882",
-    "unit": "円分"
+    "unit": "円分",
+    "status": "partial",
+    "verifiedAt": "2026-12-26",
+    "unverifiedReason": "公式株主優待ページ（yellowhat.jp/corp/ir/benefit.html）で制度の存在は確認できたが区分表がテキスト取得できず、金額・枚数区分は二次情報（野村證券・松井証券）によるためpartial。"
    },
    "eligibility": {
     "minShares": 100,
@@ -9306,7 +9548,10 @@
      }
     ],
     "note": "3月末・9月末の各基準日ごとに電子チケットを発行。本表はAOKI・ORIHICA 20%割引の回数（100〜999株5回、1,000株以上10回）。このほか各回、快活CLUB・コート・ダジュール20%割引（100〜999株10回、1,000株以上30回）、アニヴェルセル披露宴10万円割引1回（100株以上）、アニヴェルセルカフェ10%割引（100〜999株5回、1,000株以上10回）がある。",
-    "source": "https://ir.aoki-hd.co.jp/ja/ir/stock/benefit.html"
+    "source": "https://ir.aoki-hd.co.jp/ja/ir/stock/benefit.html",
+    "status": "partial",
+    "verifiedAt": "2026-12-26",
+    "unverifiedReason": "割引率・回数・定額割引が混在する複数特典のため、単一の金額区分表にはAOKI・ORIHICA分のみ収録し、他特典は注記に記載した。"
    },
    "eligibility": {
     "minShares": 100,
@@ -9390,7 +9635,10 @@
      }
     ],
     "source": "https://www.dcm-hldgs.co.jp/grp/ir/stocks/shareholder-benefits.html",
-    "unit": "円分"
+    "unit": "円分",
+    "status": "partial",
+    "verifiedAt": "2026-12-26",
+    "unverifiedReason": "公式株主優待ページの直接取得がレート制限（429）で失敗し、区分は二次情報のみで確認したためpartial"
    },
    "eligibility": {
     "minShares": 100,
@@ -9462,7 +9710,9 @@
      }
     ],
     "source": "https://yamaura.co.jp/ir/shareholders/",
-    "unit": "円"
+    "unit": "円",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -9779,7 +10029,9 @@
      }
     ],
     "note": "12月末基準・年1回。2026年12月期分から前年12月末からの継続保有（前年12月末・当年6月末・当年12月末の名簿に同一株主番号で100株以上）が必須。ポイントは100〜399株15/35、400〜1,199株60/80、1,200〜1,999株80/100、2,000株以上100/120（3年未満/3年以上）で、1ポイント=100円相当として換算。加えて5年以上保有以降は5年の節目ごとに5ポイント（500円相当）がその年に限り追加されるが、節目の年だけの加算のため本表には含めていない。保有年数は毎年12月末の権利確定ごとに1年と数える。",
-    "source": "https://monex-open-disclose.ifis.co.jp/3fd/140120250618592567.pdf"
+    "source": "https://monex-open-disclose.ifis.co.jp/3fd/140120250618592567.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -9848,7 +10100,9 @@
      }
     ],
     "note": "年1回6月末基準。対象は前年12月末と当年6月末の株主名簿に同一株主番号で連続記載され両基準日で100株以上保有（継続保有半年以上）。3年以上は6月末・12月末名簿に同一株主番号で7回以上連続記載。2027年6月期分も同条件で実施と2026年11月16日に発表。",
-    "source": "https://www.release.tdnet.info/inbs/140120261113580326.pdf"
+    "source": "https://www.release.tdnet.info/inbs/140120261113580326.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -9987,7 +10241,10 @@
      }
     ],
     "source": "https://minkabu.jp/news/media_content/2220998.pdf",
-    "unit": "円相当"
+    "unit": "円相当",
+    "status": "partial",
+    "verifiedAt": "2026-12-26",
+    "unverifiedReason": "公式サイトで優待制度ページ・開示原文を確認できず、適時開示の写し（みんかぶ掲載PDF）と証券会社の二次情報によるためpartial。"
    },
    "eligibility": {
     "minShares": 1000,
@@ -10152,7 +10409,9 @@
      }
     ],
     "note": "3月末・9月末の各基準日ごとに、①通販割引特典／ベルーナネット優待ポイント／自社取扱商品（食品・ワイン・日本酒）から選択する特典（100〜499株1,000円分・相当、500〜999株3,000円分・相当、1,000株以上5,000円分・相当）と、②施設割引券1,000円券（同順に2枚・6枚・10枚）の両方。表は①＋②の合計。",
-    "source": "https://www.belluna.co.jp/irinfo/pdf/J/50KabunushiTsushin.pdf"
+    "source": "https://www.belluna.co.jp/irinfo/pdf/J/50KabunushiTsushin.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -10260,7 +10519,9 @@
      }
     ],
     "source": "https://www.yamada-holdings.jp/ir/yutai.html",
-    "unit": "円分"
+    "unit": "円分",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -10362,7 +10623,9 @@
      }
     ],
     "source": "https://corporate.wowow.co.jp/ir/stock/benefit/",
-    "unit": "円"
+    "unit": "円",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -10425,7 +10688,10 @@
      }
     ],
     "note": "年2回（3月末・9月末基準、各回あたり）。100株以上1,000株未満はAI研修1回分の割引券、1,000株以上は2回分の割引券。2027年3月31日基準分から開始。割引額・有効期限等の詳細は公式開示で「確定次第別途お知らせ」とされ未公表のため、金額換算はできない。",
-    "source": "https://www.release.tdnet.info/inbs/140120261214596392.pdf"
+    "source": "https://www.release.tdnet.info/inbs/140120261214596392.pdf",
+    "status": "partial",
+    "verifiedAt": "2026-12-26",
+    "unverifiedReason": "割引券の割引額・有効期限等の詳細が公式開示時点で未公表（確定次第別途お知らせ）のため、円換算は未確認。枚数区分のみ公式確認済み。"
    },
    "eligibility": {
     "minShares": 100,
@@ -10521,7 +10787,9 @@
      }
     ],
     "note": "100株以上を1年以上保有（同一株主番号で3月31日・9月30日の名簿に連続3回以上記載）で年1回1,000円分。保有期間は3月31日〜翌年3月31日または9月30日〜翌年9月30日のいずれか一方（先に到来する基準日が起点）で、年2回ではない。株数が増えても一律1,000円分。株主優待サイトでの申請が必要。",
-    "source": "https://www.softbank.jp/corp/ir/investor/benefit/"
+    "source": "https://www.softbank.jp/corp/ir/investor/benefit/",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "systemChanges": [
     {
@@ -10612,7 +10880,9 @@
      }
     ],
     "note": "年1回2月末基準、店内全商品対象、1回の買い物に1枚利用可。2027年2月末基準分から30%割引券に拡充（2026年4月9日発表の適時開示）。それ以前（2026年2月末基準分まで）は25%割引券で枚数は同じ。",
-    "source": "https://downshifters.net/wp-content/uploads/2026/04/kokkusu_20260409.pdf"
+    "source": "https://downshifters.net/wp-content/uploads/2026/04/kokkusu_20260409.pdf",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    },
    "eligibility": {
     "minShares": 100,
@@ -10955,7 +11225,9 @@
      }
     ],
     "note": "年1回（9月30日基準、12月中旬〜下旬発送予定）。1,000株以上5,000株未満は継続保有1年以上2年未満1,000円分・2年以上3,000円分、5,000株以上10,000株未満は2,000円分・5,000円分、10,000株以上は3,000円分・10,000円分。1年以上継続保有は基準日に加え12月31日・3月31日・6月30日・9月30日の名簿に同一株主番号で連続5回以上記載。公式株主優待ページで金額を確認（同ページ表記は「1,000株以上5,000株以内」だが次行が5,000株以上のため5,000株未満として扱う）。",
-    "source": "https://www.es-conjapan.co.jp/investor/shareholder/"
+    "source": "https://www.es-conjapan.co.jp/investor/shareholder/",
+    "status": "verified",
+    "verifiedAt": "2026-12-26"
    }
   },
   {

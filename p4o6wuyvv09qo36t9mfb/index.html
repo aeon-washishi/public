@@ -78,14 +78,14 @@ const CFG={"apiKey": "AIzaSyByelMKXlBERLyD35nMppiyYt5NCLjHi1U", "projectId": "pr
 // 受領記録・残高・状態は Firebase yutai-ledger、画面はこのファイルから生成される index.html。
 let MASTER={stocks:[],allHoldings:[],expAuto:{},req:{},long:{},cont:{},longSpecial:{}};
 let DATA=[],ALL_HOLDINGS=[],EXP_AUTO={},REQ={},LONG={},CONT={},LONG_SPECIAL={};
-let state={},entriesCache=null,view='soon',query='',expanded=null,nostartOnly=false,pendingRender=false,migrating=false;
+let state={},stateLoaded=false,entriesCache=null,view='soon',query='',expanded=null,nostartOnly=false,pendingRender=false,migrating=false;
 let today=new Date();today.setHours(0,0,0,0);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const META_KEY='meta-migration-v2';
-const USER_FIELDS=['status','balance','count','memo','choice','editedExpiry','expirySource','editedProc','procSource','prevStatus','prevBalance','prevCount','skipUntil','lastReceivedAt','lastAmount','holdFlag','appliedAt','guideAt','disposedAt','expiredAt'];
+const USER_FIELDS=['status','balance','count','memo','choice','editedExpiry','expirySource','editedProc','procSource','prevStatus','prevBalance','prevCount','skipUntil','lastReceivedAt','lastAmount','holdFlag','appliedAt','guideAt','disposedAt','expiredAt','completedAt','usedAt','undoBalanceFrom','undoCountFrom'];
 const PHASE_LABEL={guide_waiting:'案内到着待ち',unapplied:'未申込',applied_waiting:'申込済み・発送待ち',
- arrival_waiting:'優待到着待ち',unused:'未使用',partial:'一部使用',used:'使用済み',completed:'届いた（完了）',expired:'失効',ineligible:'対象外',card:'カード保有中'};
+ arrival_waiting:'優待到着待ち',unused:'未使用',partial:'一部使用',used:'使用済み',completed:'届いた（完了）',expired:'失効',disposed:'廃棄済み',ineligible:'対象外',card:'カード保有中'};
 
 function iso(dt){return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')}
 function days(dt){return dt?Math.round((dt-today)/864e5):null}
@@ -184,37 +184,55 @@ function metaFlags(){return (state[META_KEY]||{}).legacyMigrated||{}}
 function okeyOf(code,owner){return code+'_'+(owner==='美樹'?'miki':'anju')}
 
 // 旧データの移行先を一度だけ確定する（P0-1）。判断できないものは推測せず「権利確定分未確認」。
+// 非main品目しかない銘柄（コロワイド等）の旧残高を存在しない _main キーへ移行しない（P0-02）。
 function legacyTarget(x,owner,sole,legacy){
   const okey=okeyOf(x.code,owner);
+  const items=(x.items&&x.items.length)?x.items:[{id:'main'}];
   const flag=metaFlags()[okey];
-  if(flag)return flag.target; // 永続フラグがあれば二度と動かさない
+  if(flag&&flag.target){
+    // 移行先の品目IDが実在しない誤フラグは無効化して再判定する（残高を消さない）
+    const m=String(flag.target).match(/_\d{6}_(.+)$/);
+    if(!m||items.some(it=>it.id===m[1])||flag.target.endsWith('_unconfirmed_main')||flag.target.endsWith('_card'))
+      return flag.target;
+  }
   if(!hasUserData(legacy))return null;
   if(CONT[x.code]){
     const arrived=legacy.status==='arrived'||typeof legacy.balance==='number';
     if(!arrived)return okey+'_card';
-    const past=grantCycles(x).filter(c=>c.arrivalDate<=today);
-    return past.length?okey+'_'+past[past.length-1].suffix+'_main':okey+'_unconfirmed_main';
+    return okey+'_unconfirmed_main'; // 付与ロットは推測しない
   }
-  // 既にサイクルドキュメントへ移行済みならそれが移行先
-  const existing=Object.keys(state).filter(k=>new RegExp('^'+okey+'_\\d{6}(_main)?$').test(k)&&(state[k]||{}).migratedFrom==='legacy');
-  if(existing.length)return existing.sort()[0].replace(/(_\d{6})$/,'$1_main');
-  // 期限が一意に一致するサイクルだけを移行先にする
+  // 既にサイクルドキュメントへ移行済みならそれが移行先（品目IDが実在するものだけ）
+  const existing=Object.keys(state).filter(k=>{
+    const m=k.match(new RegExp('^'+okey+'_\\d{6}_(.+)$'));
+    return m&&items.some(it=>it.id===m[1])&&(state[k]||{}).migratedFrom==='legacy';
+  });
+  if(existing.length)return existing.sort()[0];
+  // 期限が一意に一致するサイクル×品目だけを移行先にする
   if(legacy.editedExpiry){
-    const hits=allCycles(x).filter(c=>{
-      const probe={...x,owner,shares:0,cycle:c,item:(x.items||[{}])[0],key:'__probe__'};
-      return autoExpiry(probe)===legacy.editedExpiry;
-    });
-    if(hits.length===1)return okey+'_'+hits[0].suffix+'_main';
+    const hits=[];
+    for(const c of allCycles(x))for(const item of items){
+      const probe={...x,owner,shares:0,cycle:c,item,key:'__probe__'};
+      if(autoExpiry(probe)===legacy.editedExpiry)hits.push(okey+'_'+c.suffix+'_'+item.id);
+    }
+    if(hits.length===1)return hits[0];
   }
-  return okey+'_unconfirmed_main';
+  return okey+'_unconfirmed_main'; // 権利確定分・品目が特定できない旧残高は推測移行しない
+}
+function altKeysOf(x){
+  // 同じ給付を指す旧キー群（書込み時もここを読み、旧→新へ全フィールドを引き継ぐ）
+  const keys=[]; // 汎用→具体の順に並べ、具体的な旧キーを優先する
+  if(x.legacyKey&&x.legacyKey===x.key){
+    if(x.sole||x.owner==='美樹')keys.push(x.code);
+    keys.push(okeyOf(x.code,x.owner));
+  }
+  if(x.cycle&&x.item&&x.item.id==='main')keys.push(x.key.replace(/_main$/,'')); // 旧サイクルキー（品目なし）
+  return keys.filter(k=>k&&k!==x.key);
 }
 function stateOf(x){
-  const b=baseOf(x);let own=state[x.key]||{};
-  if(!state[x.key]&&x.item&&x.item.id==='main'&&x.cycle){
-    const alt=x.key.replace(/_main$/,''); // 旧サイクルキー（品目なし）
-    if(state[alt])own=state[alt];
-  }
-  if(!state[x.key]&&x.legacyKey===x.key)own=legacyOf(x,x.owner,x.sole);
+  const b=baseOf(x);let own={};
+  for(const k of altKeysOf(x))if(state[k])own={...own,...state[k]};
+  own={...own,...(state[x.key]||{})}; // 新キーが優先、旧キーの未移行フィールドは消さない
+  if(!state[x.key]&&x.legacyKey===x.key)own={...legacyOf(x,x.owner,x.sole),...own};
   return{...own,ownerLabel:b.ownerLabel,sharesMiki:b.sharesMiki,sharesAnju:b.sharesAnju,
     holdingStartMiki:b.holdingStartMiki||own.holdingStartMiki,
     holdingStartAnju:b.holdingStartAnju||own.holdingStartAnju,
@@ -236,15 +254,31 @@ function stateByKey(k){const e=entryByKey(k);return e?stateOf(e):(state[k]||{})}
 
 // ===== エントリー生成（銘柄×名義×権利確定日×品目） =====
 function orphanStocks(){
+  // マスターから消えた銘柄（売却・廃止）も、既存記録の品目・付与分を復元して残す（P0-03）
   const known=new Set(DATA.map(d=>d.code));const out={};
   for(const k of Object.keys(state)){
-    const m=k.match(/^([0-9A-Z]+)_(miki|anju)_/);if(!m||known.has(m[1]))continue;
-    if(!out[m[1]]){const d=state[k]||{};
+    const m=k.match(/^([0-9A-Z]+)_(miki|anju)_(.+)$/);if(!m||known.has(m[1]))continue;
+    const d=state[k]||{};
+    if(!out[m[1]]){
       out[m[1]]={code:m[1],name:d.stockName||m[1],type:d.stockType||'その他',benefit:d.stockBenefit||'',
-        record_months:d.recordMonths||[],arrival:null,expiry_rule:null,expiry_month_day:null,
+        record_months:[...(d.recordMonths||[])],arrival:null,expiry_rule:null,expiry_month_day:null,
         procedure_deadline_rule:null,procedure_month_day:null,holding_condition:null,source:null,
         note:'売却・制度終了後も、受領済み・権利取得済みの優待は管理を継続します',shares:0,ended:true,
-        items:[{id:'main',label:d.itemLabel||null,type:d.stockType||'その他',expiry:null}]};}
+        items:[],_itemIds:new Set()};
+    }
+    const o=out[m[1]];
+    const cm=m[3].match(/^(g?)(\d{4})(\d{2})(?:_(.+))?$/);
+    if(cm){
+      const rm=+cm[3];
+      if(!o.record_months.includes(rm))o.record_months.push(rm);
+      const iid=cm[4]||'main';
+      if(!o._itemIds.has(iid)){o._itemIds.add(iid);
+        o.items.push({id:iid,label:d.itemLabel||null,type:d.stockType||'その他',expiry:null});}
+    }
+  }
+  for(const o of Object.values(out)){
+    if(!o.items.length)o.items=[{id:'main',label:null,type:o.type,expiry:null}];
+    delete o._itemIds;
   }
   return Object.values(out);
 }
@@ -260,7 +294,7 @@ function ownersFor(x){
       ||hasUserData(state[okey]);
     if(has)owners.push({name,shares:0,sold:true});
   }
-  if(!owners.length&&!x.ended)owners.push({name:b.ownerLabel==='杏珠'?'杏珠':'美樹',shares:x.shares,sold:false});
+  if(!owners.length&&!x.ended&&stateLoaded)owners.push({name:b.ownerLabel==='杏珠'?'杏珠':'美樹',shares:x.shares,sold:false});
   return owners;
 }
 function entries(){
@@ -283,6 +317,16 @@ function entries(){
         out.push({...base,key:okey+'_card',cycle:null,item:{id:'card',label:CONT[x.code].card,type:'カード',expiry:null},
           legacyKey,groupKey:okey+'_card',isCard:true});
         const cs=grantCycles(x);
+        // 記録がある付与分は年範囲外でも生成する（古いロットを消さない）
+        for(const id of Object.keys(state)){
+          const m=id.match(new RegExp('^'+okey+'_g(\\d{4})(\\d{2})(_.+)?$'));
+          if(m&&!cs.some(c=>c.suffix==='g'+m[1]+m[2])){
+            const ad=new Date(+m[1],+m[2]-1,15);
+            cs.push({recordMonth:+m[2],recordYear:+m[1],recordDate:ad,arrivalMonth:+m[2],arrivalDate:ad,
+              label:m[1]+'年'+(+m[2])+'月付与分',suffix:'g'+m[1]+m[2],grant:true});
+          }
+        }
+        cs.sort((a,b)=>a.recordDate-b.recordDate);
         const pick=new Map();const add=c=>{if(c)pick.set(c.suffix,c)};
         if(!o.sold&&!x.ended){
           // 有効期限内の旧ロットが記録なしで消えないよう、指定銘柄は直近複数回分を常時生成する
@@ -291,24 +335,45 @@ function entries(){
           add(cs.find(c=>c.arrivalDate>today));
         }
         for(const id of Object.keys(state)){
-          const m=id.match(new RegExp('^'+okey+'_(g\\d{6})(_main)?$'));
+          const m=id.match(new RegExp('^'+okey+'_(g\\d{6})(_.+)?$'));
           if(m){const c=cs.find(c=>c.suffix===m[1]);if(c)add(c)}
         }
-        if(legacyKey&&legacyKey.includes('_g')){
-          const c=cs.find(c=>legacyKey===okey+'_'+c.suffix+'_main');if(c)add(c);
-        }
-        const contItem={id:'main',label:CONT[x.code].event,type:x.type,expiry:null,noApply:true};
+        // 継続保有型でも品目別に管理する（日本駐車場開発の4品目、イオン返金等: P0-09）
+        const grantItems=items.filter(it=>!it.recordMonths);
+        const recordItems=items.filter(it=>it.recordMonths);
         for(const c of[...pick.values()].sort((a,b)=>a.recordDate-b.recordDate))
-          push(c,contItem);
+          for(const it of (grantItems.length?grantItems:[{id:'main'}])){
+            const item=it.id==='main'
+              ?{...it,label:CONT[x.code].event,type:it.type||x.type,expiry:it.expiry||null,noApply:true}
+              :{...it,noApply:it.noApply!==false};
+            push(c,item);
+          }
+        // 権利確定月で決まる品目（イオン長期保有ギフトカード2月末基準等）は通常サイクルで生成する
+        for(const it of recordItems){
+          const rcs=allCycles(x).filter(c=>it.recordMonths.includes(c.recordMonth));
+          const rpick=new Map();const radd=c=>{if(c)rpick.set(c.suffix,c)};
+          for(const c of rcs.filter(c=>c.recordDate<=today).slice(-1))radd(c);
+          if(!o.sold&&!x.ended)radd(rcs.find(c=>c.recordDate>today));
+          for(const id of Object.keys(state)){
+            const m=id.match(new RegExp('^'+okey+'_(\\d{6})_'+it.id+'$'));
+            if(m){const c=rcs.find(c=>c.suffix===m[1]);if(c)radd(c)}
+          }
+          for(const c of[...rpick.values()].sort((a,b)=>a.recordDate-b.recordDate))push(c,it);
+        }
         if(legacyKey===okey+'_unconfirmed_main')
           out.push({...base,key:legacyKey,cycle:null,unconfirmed:true,
-            item:contItem,legacyKey,groupKey:okey+'_unconfirmed'});
+            item:{id:'main',label:CONT[x.code].event,type:x.type,expiry:null,noApply:true},
+            legacyKey,groupKey:okey+'_unconfirmed'});
         continue;
       }
       let cs=allCycles(x);
       const backedSuffixes=new Set(Object.keys(state)
         .map(k=>{const m=k.match(new RegExp('^'+okey+'_(\\d{6})(_.+)?$'));return m?m[1]:null})
         .filter(Boolean));
+      // 既存記録がある権利確定分は、生成年範囲（現在年-3〜+1）の外でも残す（P0-03）
+      for(const sfx of backedSuffixes)
+        if(!cs.some(c=>c.suffix===sfx))cs.push(cycleOf(x,+sfx.slice(4),+sfx.slice(0,4)));
+      cs.sort((a,b)=>a.recordDate-b.recordDate);
       // 制度開始前（初回基準日より前）のサイクルは自動生成しない。既存入力がある分は残す。
       if(x.firstRecord&&cs.length)
         cs=cs.filter(c=>backedSuffixes.has(c.suffix)
@@ -339,13 +404,26 @@ function entries(){
       const past=cs.filter(c=>c.recordDate<=today),future=cs.filter(c=>c.recordDate>today);
       // 有効期限内の旧ロットが記録なしで消えないよう、指定銘柄（7616等）は直近複数回分を常時生成する
       for(const c of past.slice(-(x.keepPastCycles||1)))add(c);
+      // 未入力でも有効期限が残っている過去分は消さない（OLC特別分を期限前に消さない: P0-04）
+      for(const c of past){
+        if(pick.has(c.suffix))continue;
+        const keep=items.some(item=>{
+          if(item.recordMonths&&!item.recordMonths.includes(c.recordMonth))return false;
+          const only=item.onlyRecordDates||x.onlyRecordDates;
+          if(only&&!only.includes(c.recordYear+'-'+String(c.recordMonth).padStart(2,'0')))return false;
+          const probe={...base,cycle:c,item,key:'__probe__'};
+          const exp=expiryOf(probe);
+          return exp&&exp>=today;
+        });
+        if(keep)add(c);
+      }
       if(!o.sold&&!x.ended)add(future[0]); // 売却・廃止後は将来サイクルを生成しない
       for(const id of Object.keys(state)){
         const m=id.match(new RegExp('^'+okey+'_(\\d{6})(_.+)?$'));
         if(m){const c=cs.find(c=>c.suffix===m[1]);if(c)add(c)}
       }
       if(legacyKey){
-        const m=legacyKey.match(/_(\d{6})_main$/);
+        const m=legacyKey.match(/_(\d{6})_.+$/);
         if(m){const c=cs.find(c=>c.suffix===m[1]);if(c)add(c)}
       }
       for(const c of[...pick.values()].sort((a,b)=>a.recordDate-b.recordDate))
@@ -358,7 +436,10 @@ function entries(){
             const key=okey+'_'+c.suffix+'_'+item.id,alt=okey+'_'+c.suffix;
             if(!hasUserData(state[key])&&!(item.id==='main'&&hasUserData(state[alt])))continue;
           }
-          if(item.minSharesByMonth&&o.shares<(item.minSharesByMonth[String(c.recordMonth)]??0))continue;
+          if(item.minSharesByMonth&&o.shares<(item.minSharesByMonth[String(c.recordMonth)]??0)){
+            const key=okey+'_'+c.suffix+'_'+item.id;
+            if(!hasUserData(state[key]))continue; // 既存入力がある分は現株数に関係なく残す
+          }
           // 品目別最低株数（3387長期保有優待分は800株以上）: 満たさない名義には生成しない。
           // 既存入力がある分は消さない。
           if(item.minShares&&o.shares<item.minShares){
@@ -388,6 +469,11 @@ function itemExpiryRule(x){
   if(it.noExpiry)return null;
   const rule=it.expiry;
   if(rule&&x.cycle){
+    if(rule.relMonthEnd!==undefined){
+      // 発行月の翌年同月末（コロワイド: 2026/12発行→2027/12/31。仮の15日を期限にしない）
+      const base=arrivalDateFor(x)||x.cycle.arrivalDate||x.cycle.recordDate;
+      return iso(new Date(base.getFullYear(),base.getMonth()+rule.relMonthEnd+1,0));
+    }
     if(rule.rel){
       const base=x.cycle.arrivalDate||x.cycle.recordDate;
       const dt=new Date(base);dt.setMonth(dt.getMonth()+rule.rel+(it.arrivalOffsetMonths||0));
@@ -428,20 +514,20 @@ function expiryOf(x){
     while(dt<=x.cycle.recordDate)dt=new Date(dt.getFullYear()+1,m-1,d);
     return dt;
   }
-  const r=x.expiry_rule||'';
-  if(!r||r.startsWith('期限なし'))return null;
-  if(!x.cycle)return null;
-  const after=(m,d)=>{let dt=d?new Date(x.cycle.recordYear,m-1,d):new Date(x.cycle.recordYear,m,0);
-    while(dt<=x.cycle.recordDate)dt=d?new Date(dt.getFullYear()+1,m-1,d):new Date(dt.getFullYear()+1,m,0);return dt};
-  const cands=[...r.matchAll(/(\d{1,2})月(\d{1,2})日/g)].map(m=>after(+m[1],+m[2]))
-    .concat([...r.matchAll(/(\d{1,2})月末/g)].map(m=>after(+m[1],0)));
-  // 複数の期限が本文にある場合は品目ルールで分ける前提。ここでは最も早いものだけを警告に使う
-  return cands.length?cands.sort((a,b)=>a-b)[0]:null;
+  // 自然文の期限説明から日付を推測生成しない（年・品目・適用年月を誤るため）。
+  // 明示ルール（品目expiry / expAuto / expiry_month_day）がないものは未確認として券面確認。
+  return null;
 }
 function procOf(x){
   const s=stateOf(x)||{};
   if(s.editedProc)return new Date(s.editedProc+'T00:00:00');
   if(x.item&&x.item.noApply)return null; // 申込不要の品目に銘柄の申込期限を適用しない
+  if(x.cycle&&x.procedureUntilRecord
+    &&(x.cycle.recordYear+'-'+String(x.cycle.recordMonth).padStart(2,'0'))>x.procedureUntilRecord)
+    return null; // 旧制度の申込期限を新制度分へ引き継がない（スターゼン等）
+  if(x.cycle&&x.cycle.recordYear>today.getFullYear()
+    &&/実績|毎年固定かは未確認|2026年分は|2026年度は/.test(x.procedure_deadline_rule||''))
+    return null; // 年度実績の期限を未来分へ反復しない（案内で確認）
   if(x.cycle&&x.procedure_month_day){
     const[m,d]=x.procedure_month_day.split('-').map(Number);
     // procedureYearOffset: 権利確定年からの年オフセット（例: 9432は翌年3/31、7203は翌年2/1）
@@ -487,7 +573,8 @@ function isChoice(x){
 function needsApply(x){
   if(x.item&&x.item.noApply)return false;
   const s=stateOf(x)||{};
-  if(s.choice||s.appliedAt)return false;
+  if(s.appliedAt)return false;
+  if(s.choice&&/申込不要/.test(s.choice))return false; // 選択だけでは申込完了にしない
   return isChoice(x)||/カタログ|選択制商品|食品等選択/.test(x.type||'')
     ||!!x.procedure_deadline_rule||!!x.procedure_month_day||!!s.editedProc;
 }
@@ -503,7 +590,7 @@ function flowText(x){
   if(!isChoiceFlow(x))return null;
   const ph=phaseOf(x),choice=choiceOf(x);
   if(ph==='guide_waiting')return'案内到着待ち → 未申込 → 申込済み → 届いた';
-  if(ph==='unapplied')return'未申込：選択・申込が必要です';
+  if(ph==='unapplied')return choice?`選択済み（${choice}）・未申込`:'未申込：選択・申込が必要です';
   if(ph==='applied_waiting')return`申込済み${choice?'（'+choice+'）':''}・発送待ち`;
   if(ph==='completed')return`申込済み${choice?'（'+choice+'）':''} → 届いた（完了）`;
   if(ph==='arrival_waiting')return choice?`選択済み（${choice}）・到着待ち`:'到着待ち';
@@ -518,6 +605,7 @@ function phaseOf(x){
   if(raw==='hold')raw=s.prevStatus&&s.prevStatus!=='hold'?s.prevStatus:'arrived';
   if(raw==='skip')return'ineligible';
   if(isUsmhFood(x)&&['arrived','unused','partial','used'].includes(raw))return'completed';
+  if(s.disposedAt)return'disposed';
   if(raw==='used')return'used';
   if(raw==='expired')return'expired';
   if(raw==='ineligible')return'ineligible';
@@ -525,11 +613,13 @@ function phaseOf(x){
   if(raw==='guide')return'unapplied';
   if(raw==='arrived'||raw==='unused'||raw==='partial'){
     const e=days(expiryOf(x));
-    if(e!==null&&e<0&&(typeof s.balance!=='number'||s.balance>0))return'expired';
+    const hasRemain=typeof s.balance!=='number'&&typeof s.count!=='number'
+      ||(typeof s.balance==='number'&&s.balance>0)||(typeof s.count==='number'&&s.count>0);
+    if(e!==null&&e<0&&hasRemain)return'expired'; // 残高0でも枚数が残っていれば失効として把握する
     return raw==='partial'?'partial':'unused';
   }
-  // waiting 系
-  if(s.appliedAt||s.choice&&/食品|優待品/.test(s.choice))return'applied_waiting';
+  // waiting 系（選択しただけでは申込済みにしない）
+  if(s.appliedAt)return'applied_waiting';
   if(needsApply(x)){
     const guideDate=guideDateOf(x);
     if(guideDate){
@@ -550,7 +640,7 @@ function completedDateOf(x){
   return isNaN(d)?null:d;
 }
 function usedHidden(x){
-  if(!['used','completed'].includes(phaseOf(x)))return false;
+  if(!['used','completed','disposed'].includes(phaseOf(x)))return false;
   const d=completedDateOf(x);if(!d)return false; // 完了日不明は消さない
   const limit=new Date(today);limit.setFullYear(limit.getFullYear()-1);
   return d<limit;
@@ -563,10 +653,27 @@ function expiryOverdue(x){const e=days(expiryOf(x));return e!==null&&e<0&&['unus
 // cat: confirmed=対象確定 / expected=対象見込み / out=対象外 / unknown=判定不能
 // 自動除外は out のときだけ。現在株数を過去の名簿へ適用しない（最低株数到達日がなければ確定にしない）。
 function registryDates(cycle,per){
+  // 名簿基準日は年月を明示して生成する（setMonthの月末ずれで10/1等にしない: P0-05）
   const interval=12/(per||2);const out=[];
-  let d=new Date(cycle.recordDate);
-  for(let i=0;i<40;i++){out.unshift(new Date(d));d=new Date(d);d.setMonth(d.getMonth()-interval);}
+  const baseY=cycle.recordDate.getFullYear(),baseM=cycle.recordDate.getMonth();
+  const baseDay=cycle.recordDate.getDate();
+  const isMonthEnd=baseDay===new Date(baseY,baseM+1,0).getDate();
+  for(let i=39;i>=0;i--){
+    const total=baseY*12+baseM-i*interval;
+    const y=Math.floor(total/12),m=total%12;
+    const last=new Date(y,m+1,0).getDate();
+    out.push(new Date(y,m,isMonthEnd?last:Math.min(baseDay,last)));
+  }
   return out;
+}
+function calendarYears(start,end){
+  // 365.25日割りで満年数を落とさない（NTT 2024/3/31→2026/3/31はちょうど2年）
+  if(end<start)return -calendarYears(end,start);
+  let y=end.getFullYear()-start.getFullYear();
+  const anniv=new Date(start);anniv.setFullYear(start.getFullYear()+y);
+  if(anniv>end){y--;anniv.setFullYear(start.getFullYear()+y)}
+  const next=new Date(anniv);next.setFullYear(next.getFullYear()+1);
+  return y+(end-anniv)/(next-anniv);
 }
 function judgeByCount(x,{minShares,needCount,per,label}){
   const s=stateOf(x);
@@ -618,8 +725,10 @@ function nttJudge(x){
   if(sharesForCycle(x)<100&&!x.sold)return{cat:'out',label:'長期保有優待：対象外（100株以上必要）',cls:''};
   if(!startStr||!x.cycle)return{cat:'unknown',label:'長期保有優待：判定不能（保有開始日未入力）',cls:''};
   const start=new Date(startStr+'T00:00:00');
-  // 名簿初回登録日は直後の3月末（基準日）で近似せず、開始日から満年数で区分する
-  const years=(x.cycle.recordDate-start)/(365.25*864e5);
+  // 保有期間は株主名簿への初回登録日から数える（購入日そのものではない）
+  const reg=[0,1].flatMap(dy=>[new Date(start.getFullYear()+dy,2,31),new Date(start.getFullYear()+dy,8,30)])
+    .filter(d=>d>=start).sort((a,b)=>a-b)[0]||start;
+  const years=calendarYears(reg,x.cycle.recordDate);
   if(years>=2&&years<3){
     if(nttReceived(x,2))return{cat:'out',label:'長期保有優待：対象外（2年区分は受領済み・各1回限り）',cls:''};
     return{cat:'expected',label:'長期保有優待：対象見込み（2年以上3年未満・dポイント1,500pt）',cls:''};
@@ -652,6 +761,11 @@ function reqJudge(x){
   // クーポン・抽選は保有期間条件なし。最低株数は2026年9月末初回100株→2027年以降200株）。
   if(x.code==='4665')return duskinJudge(x);
   if(x.code==='9432')return nttJudge(x);
+  if(x.code==='3395'&&x.cycle&&x.cycle.grant){
+    // 優待カードは3月末基準。6月配布でも、判定は前年9月末・当年3月末の連続記載（半年以上）
+    const pseudo={...x,cycle:{...x.cycle,recordDate:new Date(x.cycle.recordYear,2,31),recordMonth:3,grant:false}};
+    return judgeByCount(pseudo,{minShares:100,needCount:2,per:2,label:'受給要件（半年以上継続保有）'});
+  }
   const ir=x.item&&x.item.req;
   if(ir){
     const minShares=minSharesForCycle(ir,x);
@@ -744,7 +858,7 @@ const FILTERS={
  unused:{label:'未使用',fn:x=>['unused','partial'].includes(phaseOf(x))&&!dailyExcluded(x)},
  expired:{label:'失効・期限切れ',fn:x=>(phaseOf(x)==='expired'||(procOverdue(x)&&days(procOf(x))>=-365&&!reqExcluded(x)&&!reqUnknown(x)&&!notArriving(x)))&&!dailyExcluded(x)},
  hold:{label:'保留中',fn:x=>holdFlag(x)&&!dailyExcluded(x)},
- used:{label:'使用済み',fn:x=>['used','completed'].includes(phaseOf(x))&&!usedHidden(x)},
+ used:{label:'使用済み',fn:x=>['used','completed','disposed'].includes(phaseOf(x))&&!usedHidden(x)},
  nostart:{label:'保有開始日未入力',fn:x=>noStart(x)},
  all:{label:'すべて',fn:x=>!usedHidden(x)},
  master:{label:'マスター',fn:()=>true},
@@ -793,8 +907,12 @@ function holdingYearsAt(x){
   const numChanged=x.owner==='美樹'?st.numberChangedMiki:st.numberChangedAnju;
   const confirmed=x.owner==='美樹'?st.continuousConfirmedMiki:st.continuousConfirmedAnju;
   if(numChanged&&!confirmed)return null; // 株主番号変更時は継続確認がなければ判定不能
-  const eff=new Date((minSince&&minSince>startStr?minSince:startStr)+'T00:00:00');
-  return (x.cycle.recordDate-eff)/(365.25*864e5);
+  let eff=new Date((minSince&&minSince>startStr?minSince:startStr)+'T00:00:00');
+  if(x.code==='9432'){
+    eff=[0,1].flatMap(dy=>[new Date(eff.getFullYear()+dy,2,31),new Date(eff.getFullYear()+dy,8,30)])
+      .filter(d=>d>=eff).sort((a,b)=>a-b)[0]||eff;
+  }
+  return calendarYears(eff,x.cycle.recordDate);
 }
 // 権利確定分に適用される金額区分表。制度変更前は priorTable（旧区分・経過措置）を使う。
 function amountTableFor(x){
@@ -846,13 +964,16 @@ function amountFor(x){
     return{amount:0,unit:table.unit,label:table.label,reason:'対象外（2年区分は受領済み・各1回限り）'};
   if(x.code==='9432'&&hit[1]===3000&&nttReceived(x,5))
     return{amount:0,unit:table.unit,label:table.label,reason:'対象外（5年区分は受領済み・各1回限り）'};
-  const periodLabel=periods.length>1?`（保有${hit[0]===0?'':hit[0]+'年以上・'}約${years.toFixed(1)}年）`:'';
+  const st2=stateOf(x)||{};
+  const estimated=hit[0]>0&&!(x.owner==='美樹'?st2.minSharesSinceMiki:st2.minSharesSinceAnju)
+    &&!(x.owner==='美樹'?st2.continuousConfirmedMiki:st2.continuousConfirmedAnju);
+  const periodLabel=periods.length>1?`（保有${hit[0]===0?'':hit[0]+'年以上・'}約${years.toFixed(1)}年${estimated?'・見込み':''}）`:'';
   return{amount:hit[1],unit:table.unit,label:table.label,periodLabel};
 }
 function benefitFor(x){
   if(isUsmhFood(x))return'食品等の優待品（選択済み）';
   if(x.code==='3222'&&choiceOf(x))return'買い物優待券（選択済み） 3,000円分';
-  if(x.abolished)return'株主優待制度は廃止済み（2025年3月末基準分が最後）';
+  if(x.abolished)return x.benefit||'株主優待制度は廃止済み';
   if(shareInsufficient(x)){
     const e=eligibilityOf(x);
     return`株数不足：${yen(e.minShares)}株以上${e.minYears?'かつ'+e.minYears+'年以上継続保有':''}が必要（${x.owner} ${sharesLabel(x)}）`;
@@ -911,8 +1032,16 @@ function typeGroup(x){
   }
   return t.replace(/（.*$/,'')||'その他';
 }
+function unitOf(x){
+  const a=amountFor(x);
+  if(a&&a.unit)return a.unit;
+  const it=x.item||{};
+  if(it.program||/ポイント/.test(it.type||x.type||''))return'pt';
+  if(/枚/.test(it.label||''))return'枚';
+  return'円';
+}
 function typeTotalsHtml(){
-  const rows=entries().filter(x=>['unused','partial'].includes(phaseOf(x))||holdFlag(x)&&balOf(x)!==null);
+  const rows=entries().filter(x=>['unused','partial'].includes(phaseOf(x))); // 失効・廃棄・使用済みは加算しない
   if(!rows.length)return'';
   const g={};
   for(const x of rows){const k=typeGroup(x);g[k]=g[k]||{total:0,entered:0,missing:0,cnt:0,cntN:0,miki:0,anju:0};
@@ -941,7 +1070,7 @@ function quickBar(x){
   const zero=(bal===0||cnt===0)&&['unused','partial'].includes(ph);
   let h='<div class="quick" onclick="event.stopPropagation()">';
   if(x.item&&x.item.label)h+=`<span class="lab">${esc(x.item.label)}</span>`;
-  h+='<span class="lab">残高</span><input inputmode="numeric" pattern="[0-9]*" placeholder="未入力" value="'+(bal===null?'':bal)+'" onchange="setNum(\''+x.key+'\',\'balance\',this.value)" onfocus="this.select()"><span>円</span>';
+  h+='<span class="lab">残高</span><input inputmode="numeric" pattern="[0-9]*" placeholder="未入力" value="'+(bal===null?'':bal)+'" onchange="setNum(\''+x.key+'\',\'balance\',this.value)" onfocus="this.select()"><span>'+unitOf(x)+'</span>';
   h+=steps.map(v=>'<button class="qbtn" onclick="adjust(\''+x.key+'\',\'balance\',-'+v+')">−'+yen(v)+'</button>').join('');
   h+='<span class="lab">残り</span><button class="qbtn" onclick="adjust(\''+x.key+'\',\'count\',-1)">−</button><input class="cnt" inputmode="numeric" pattern="[0-9]*" placeholder="枚" value="'+(cnt===null?'':cnt)+'" onchange="setNum(\''+x.key+'\',\'count\',this.value)" onfocus="this.select()"><span>枚</span><button class="qbtn" onclick="adjust(\''+x.key+'\',\'count\',1)">＋</button>';
   if(zero)h+='<button class="qbtn zero" onclick="setStatus(\''+x.key+'\',\'used\')">使い切り！使用済みにする</button>';
@@ -954,7 +1083,10 @@ function quickBar(x){
 // 黄（中）: 期限31〜90日、到着遅延、失効・期限切れ（記録・確認が必要なもの）。
 // 無色（弱）: 対象外・判定不能・株数不足・保留・対象見込み等の情報表示。
 function urgencyOf(x){
-  if(reqExcluded(x)||reqUnknown(x)||notArriving(x))return'';
+  if(phaseOf(x)==='disposed')return'';
+  // 受領済みの実券は、現在の受給判定（対象外等）と独立して期限を警告する
+  if(!['unused','partial','expired'].includes(phaseOf(x))
+    &&(reqExcluded(x)||reqUnknown(x)||notArriving(x)))return'';
   const ph=phaseOf(x),e=days(expiryOf(x)),p=days(procOf(x));
   if(['unused','partial'].includes(ph)&&e!==null&&e>=0&&e<=30)return'red';
   if(unappliedReason(x)&&p!==null&&p>=0&&p<=30)return'red';
@@ -1086,11 +1218,11 @@ function detail(g){
         +choiceOpts(it).map(o=>`<button class="act ${stt.choice===o?'':'sub'}" onclick="setChoice('${it.key}',this.dataset.v)" data-v="${esc(o)}">${stt.choice===o?'✓ ':''}${esc(o)}</button>`).join('')+'</div>'
         +(stt.choice?`<div>選択済み：${esc(stt.choice)}（変更できます）</div>`:'<div>未選択です</div>');
     }
-    h+=`${food?'':`<label>使う期限（券面を見て直せます）</label><input type="date" id="exp-${it.key}" value="${stt.editedExpiry||''}">`}
-    <label>申込期限（案内を見て入力）</label><input type="date" id="proc-${it.key}" value="${stt.editedProc||''}">
-    ${food?'':`<label>残高（円・未入力と0円は別）</label><input type="text" inputmode="numeric" id="bal-${it.key}" value="${balOf(it)===null?'':balOf(it)}" placeholder="未入力">
-    <label>残り枚数</label><input type="text" inputmode="numeric" id="cnt-${it.key}" value="${cntOf(it)===null?'':cntOf(it)}" placeholder="未入力">`}
-    <label>メモ</label><textarea id="memo-${it.key}" rows="2">${esc(stt.memo||'')}</textarea>
+    h+=`${food?'':`<label>使う期限（券面を見て直せます）</label><input type="date" id="exp-${it.key}" value="${stt.editedExpiry||''}" data-orig="${stt.editedExpiry||''}">`}
+    <label>申込期限（案内を見て入力）</label><input type="date" id="proc-${it.key}" value="${stt.editedProc||''}" data-orig="${stt.editedProc||''}">
+    ${food?'':`<label>残高（${unitOf(it)}・未入力と0は別）</label><input type="text" inputmode="numeric" id="bal-${it.key}" value="${balOf(it)===null?'':balOf(it)}" data-orig="${balOf(it)===null?'':balOf(it)}" placeholder="未入力">
+    <label>残り枚数</label><input type="text" inputmode="numeric" id="cnt-${it.key}" value="${cntOf(it)===null?'':cntOf(it)}" data-orig="${cntOf(it)===null?'':cntOf(it)}" placeholder="未入力">`}
+    <label>メモ</label><textarea id="memo-${it.key}" rows="2" data-orig="${esc(stt.memo||'')}">${esc(stt.memo||'')}</textarea>
     <div class="btns"><button class="act" onclick="saveEdit('${it.key}')">保存</button>
     ${nextBtn(it)}
     ${ph==='arrival_waiting'||ph==='guide_waiting'?`<button class="act sub" onclick="setStatus('${it.key}','skip')">今回は届かない</button>`:''}
@@ -1108,6 +1240,7 @@ function detail(g){
   return h+'</div>';
 }
 function render(){
+  if(!stateLoaded){$('list').innerHTML='<div class="empty">名義別データを読み込み中です…</div>';return}
   const cur=today.getMonth()+1,nxt=cur%12+1;
   const br={cur:0,nxt:0};groups(entries().filter(FILTERS.soon.fn)).forEach(g=>{const r=soonReason(g.items[0]);if(r)br[r]++});
   const e30=groupCount('expiry30'),p30=groupCount('proc30'),e90=groupCount('expiry90'),p90=groupCount('proc90');
@@ -1158,7 +1291,7 @@ function render(){
     const worst=rowClass(g);
     const itemLines=g.items.length>1?g.items.map(it=>{
       const bal=balOf(it),e=expiryOf(it);
-      return`<div class="meta">${esc(it.item.label||'')}：${PHASE_LABEL[phaseOf(it)]}${bal!==null?'・残高 '+yen(bal)+'円':'・残高未入力'}${e?'・期限 '+fmt(e):''}</div>`}).join(''):'';
+      return`<div class="meta">${esc(it.item.label||'')}：${PHASE_LABEL[phaseOf(it)]}${bal!==null?'・残高 '+yen(bal)+unitOf(it):'・残高未入力'}${e?'・期限 '+fmt(e):''}</div>`}).join(''):'';
     return`<div class="row ${worst}"><div class="r1" onclick="toggle('${g.groupKey}')">
      <div style="min-width:0"><span class="name">${esc(g.name)}</span> <span class="code">${g.code}</span> <span class="badge">${g.owner} ${sharesLabel(x)}</span>${categoryOf(x)!=='eligible'?` <span class="badge">${CATEGORY_LABEL[categoryOf(x)]}</span>`:''}${g.cycle?` <span class="badge">${g.cycle.label}</span>`:''}${g.sold?' <span class="badge">売却済み</span>':''}
      <div class="ben">${esc(benefitFor(x))}</div>
@@ -1216,11 +1349,21 @@ function snapshotOf(x){return x?{stockName:x.name,stockType:x.type,stockBenefit:
   itemLabel:x.item?x.item.label:null}:{}}
 async function txUpdate(key,mutator,entry){
   const ref=col.doc(key);
+  const altKeys=entry?altKeysOf(entry):[];
   await db.runTransaction(async tx=>{
+    // 旧キー（品目なしサイクルキー等）と新キーの両方を読み、旧→新の全フィールドを
+    // 原子的に引き継いでから操作する（旧残高8,000円の減算で0円化しない: P0-01）
+    let merged={};
+    for(const k of altKeys){
+      const as=await tx.get(col.doc(k));
+      if(as.exists)merged={...merged,...as.data()};
+    }
     const snap=await tx.get(ref);
-    const cur=snap.exists?snap.data():{};
+    const cur={...merged,...(snap.exists?snap.data():{})};
     const upd=mutator({...cur});
     if(!upd)return;
+    // 旧キーにしかない入力フィールドは新キーへ移行して保持する
+    for(const f of USER_FIELDS)if(upd[f]===undefined&&cur[f]!==undefined)upd[f]=cur[f];
     upd.updatedAt=Date.now();
     if(entry)Object.assign(upd,snapshotOf(entry));
     tx.set(ref,upd,{merge:true});
@@ -1233,12 +1376,11 @@ async function setStatus(key,v){
   await txUpdate(key,cur=>{
     const upd={status:v};
     if(v==='arrived'&&!(x&&x.code==='3222'&&/食品|優待品/.test(cur.choice||''))){
-      const ae=x?autoExpiry(x):null;
+      const ae=(x&&!(x.item&&(x.item.noAutoExpiry||x.item.noExpiry)))?autoExpiry(x):null;
       if(ae&&(!cur.editedExpiry||cur.expirySource==='auto')){upd.editedExpiry=ae;upd.expirySource='auto'}
     }
     if(v==='used')upd.completedAt=iso(today);
     if(v==='arrived'&&x&&x.code==='3222'&&/食品|優待品/.test(cur.choice||''))upd.completedAt=iso(today);
-    // 手動で状態を戻したときは、完了・失効の記録日も一緒に消す（残高・メモ等の入力は保持）
     if(['waiting','applied','guide','arrived','skip'].includes(v)&&!(v==='arrived'&&x&&x.code==='3222'&&/食品|優待品/.test(cur.choice||''))){
       upd.completedAt=null;upd.expiredAt=null;upd.disposedAt=null;
     }
@@ -1255,32 +1397,36 @@ async function disposeItem(key){await txUpdate(key,()=>({status:'expired',dispos
 async function setChoice(key,v){
   const x=entryByKey(key);
   await txUpdate(key,cur=>{
+    // 選択と申込完了は別操作。選択しただけでは申込済みにしない（失権警告を消さない）
     const upd={choice:v};
-    // 既に届いた分を、選択の再タップで申込済みへ戻さない
-    if(/食品|優待品/.test(v)&&!['arrived','unused','partial','used'].includes(cur.status)){
-      upd.status='applied';if(!cur.appliedAt)upd.appliedAt=iso(today);
-    }
     if(x&&x.code==='3222'&&/食品|優待品/.test(v)&&['arrived','unused','partial','used'].includes(cur.status)&&!cur.completedAt)
       upd.completedAt=iso(today);
     return upd;
   },x);
 }
 function numVal(id){const el=$(id);if(!el||el.value.trim()==='')return null;
-  const n=parseInt(el.value.replace(/[^0-9]/g,''),10);return isNaN(n)?null:Math.max(0,n)}
+  if(!/^\d+$/.test(el.value.trim()))return undefined; // 小数・マイナス等を別値に変換しない
+  return parseInt(el.value.trim(),10)}
 async function saveEdit(key){
   const x=entryByKey(key);
-  const expEl=$('exp-'+key),balEl=$('bal-'+key),cntEl=$('cnt-'+key);
-  const ev=expEl?(expEl.value||null):undefined,pv=$('proc-'+key).value||null;
-  const memo=$('memo-'+key).value;
+  // 画面表示時点の値（data-orig）と比べて、実際に変更したフィールドだけを保存する。
+  // 相手が先に更新した残高・期限等を、古い画面の値で上書きしない（同時編集対策）。
+  const read=id=>{const el=$(id);if(!el)return{present:false};
+    return{present:true,value:el.value,orig:el.dataset?el.dataset.orig:undefined,changed:el.dataset?el.value!==(el.dataset.orig||''):true}};
+  const exp=read('exp-'+key),proc=read('proc-'+key),memo=read('memo-'+key);
+  const balEl=$('bal-'+key),cntEl=$('cnt-'+key);
   const bal=balEl?numVal('bal-'+key):undefined,cnt=cntEl?numVal('cnt-'+key):undefined;
-  await txUpdate(key,cur=>({
-    // 入力欄を出していない項目（U.S.M.H食品等の優待品の期限・残高・枚数）は既存入力を保持する
-    editedExpiry:ev===undefined?(cur.editedExpiry??null):ev,
-    expirySource:ev===undefined?(cur.expirySource??null):(!ev?null:(ev===cur.editedExpiry?(cur.expirySource||'manual'):'manual')),
-    editedProc:pv,procSource:!pv?null:(pv===cur.editedProc?(cur.procSource||'manual'):'manual'),
-    memo,balance:bal===undefined?(cur.balance??null):bal,count:cnt===undefined?(cur.count??null):cnt,
-    prevBalance:typeof cur.balance==='number'?cur.balance:null,
-    prevCount:typeof cur.count==='number'?cur.count:null}),x);
+  const balChanged=balEl&&bal!==undefined&&balEl.value!==(balEl.dataset.orig||'');
+  const cntChanged=cntEl&&cnt!==undefined&&cntEl.value!==(cntEl.dataset.orig||'');
+  await txUpdate(key,cur=>{
+    const upd={};
+    if(exp.present&&exp.changed){upd.editedExpiry=exp.value||null;upd.expirySource=exp.value?'manual':null}
+    if(proc.present&&proc.changed){upd.editedProc=proc.value||null;upd.procSource=proc.value?'manual':null}
+    if(memo.present&&memo.changed)upd.memo=memo.value;
+    if(balChanged){upd.balance=bal;upd.prevBalance=typeof cur.balance==='number'?cur.balance:null;upd.undoBalanceFrom=bal}
+    if(cntChanged){upd.count=cnt;upd.prevCount=typeof cur.count==='number'?cur.count:null;upd.undoCountFrom=cnt}
+    return Object.keys(upd).length?upd:null;
+  },x);
 }
 async function saveJudge(groupKey){
   const g=groups().find(d=>d.groupKey===groupKey);if(!g)return;
@@ -1299,19 +1445,22 @@ async function saveJudge(groupKey){
   await txUpdate(x.code,()=>upd,null);
 }
 async function setNum(key,field,val){
-  const n=val.trim()===''?null:Math.max(0,parseInt(val.replace(/[^0-9]/g,''),10)||0);
+  if(val.trim()!==''&&!/^\d+$/.test(val.trim()))return; // 不正な数値は保存しない
+  const n=val.trim()===''?null:parseInt(val.trim(),10);
   await txUpdate(key,cur=>{
     const upd={};upd[field]=n;
     upd[field==='balance'?'prevBalance':'prevCount']=typeof cur[field]==='number'?cur[field]:null;
+    upd[field==='balance'?'undoBalanceFrom':'undoCountFrom']=n;
     return upd;
   },entryByKey(key));
 }
 async function adjust(key,field,delta){
   await txUpdate(key,cur=>{
-    const now=typeof cur[field]==='number'?cur[field]:0;
-    const next=Math.max(0,now+delta);
+    if(typeof cur[field]!=='number')return null; // 未入力から減算して0円を保存しない
+    const next=Math.max(0,cur[field]+delta);
     const upd={};upd[field]=next;
-    upd[field==='balance'?'prevBalance':'prevCount']=typeof cur[field]==='number'?cur[field]:null;
+    upd[field==='balance'?'prevBalance':'prevCount']=cur[field];
+    upd[field==='balance'?'undoBalanceFrom':'undoCountFrom']=next;
     if(delta<0&&next>0&&(cur.status==='arrived'||cur.status==='unused'))upd.status='partial';
     return upd;
   },entryByKey(key));
@@ -1319,9 +1468,12 @@ async function adjust(key,field,delta){
 async function undoNum(key){
   await txUpdate(key,cur=>{
     const upd={};
-    if(cur.prevBalance!==undefined){upd.balance=cur.prevBalance;upd.prevBalance=typeof cur.balance==='number'?cur.balance:null}
-    if(cur.prevCount!==undefined){upd.count=cur.prevCount;upd.prevCount=typeof cur.count==='number'?cur.count:null}
-    return upd;
+    // 自分の操作後の値と現在値が一致する場合だけ戻す（相手の更新を取り消さない）
+    if(cur.prevBalance!==undefined&&cur.undoBalanceFrom!==undefined&&cur.balance===cur.undoBalanceFrom){
+      upd.balance=cur.prevBalance;upd.prevBalance=typeof cur.balance==='number'?cur.balance:null;upd.undoBalanceFrom=cur.prevBalance}
+    if(cur.prevCount!==undefined&&cur.undoCountFrom!==undefined&&cur.count===cur.undoCountFrom){
+      upd.count=cur.prevCount;upd.prevCount=typeof cur.count==='number'?cur.count:null;upd.undoCountFrom=cur.prevCount}
+    return Object.keys(upd).length?upd:null;
   },entryByKey(key));
 }
 
@@ -1347,7 +1499,7 @@ async function migrateLegacy(){
           const targetSnap=await tx.get(col.doc(target));
           if(!targetSnap.exists){
             const upd={migratedFrom:'legacy',updatedAt:Date.now(),...snapshotOf(entry)};
-            for(const f of USER_FIELDS)if(legacy[f]!==undefined)upd[f]=legacy[f];
+            for(const f of Object.keys(legacy))upd[f]=legacy[f];
             if(upd.status==='hold'){upd.holdFlag=true;upd.status=upd.prevStatus||'arrived'}
             tx.set(col.doc(target),upd,{merge:true});
           }
@@ -1373,7 +1525,7 @@ async function init(){
   histCol=db.collection('yutai-ledger-history');
   $('q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();render()});
   col.onSnapshot(snap=>{
-    state={};snap.forEach(d=>state[d.id]=d.data());entriesCache=null;
+    state={};snap.forEach(d=>state[d.id]=d.data());stateLoaded=true;entriesCache=null;
     migrateLegacy();
     const t=new Date();$('upd').textContent='● リアルタイム共有中・最終更新 '+t.toLocaleTimeString('ja-JP');
     const ae=document.activeElement;
@@ -1381,6 +1533,9 @@ async function init(){
     render();
   },err=>{$('upd').textContent='接続エラー：'+err.message});
   document.addEventListener('focusout',()=>{if(pendingRender){pendingRender=false;setTimeout(render,300)}});
+  // 日付が変わったら期限・到着判定を再評価する（開きっぱなし対策）
+  setInterval(()=>{const n=new Date();n.setHours(0,0,0,0);
+    if(n.getTime()!==today.getTime()){today=n;entriesCache=null;render()}},60000);
   render();
 }
 if(typeof document!=='undefined'&&document.getElementById&&document.getElementById('list'))init();
@@ -1388,7 +1543,7 @@ if(typeof document!=='undefined'&&document.getElementById&&document.getElementBy
 // テスト用フック（本番表示には影響しない）
 globalThis.__yutaiTest={
   setMaster(m){entriesCache=null;MASTER=m;DATA=m.stocks||[];ALL_HOLDINGS=m.allHoldings||[];EXP_AUTO=m.expAuto||{};REQ=m.req||{};LONG=m.long||{};CONT=m.cont||{};LONG_SPECIAL=m.longSpecial||{}},
-  setState(s){state=s;entriesCache=null},getState(){return state},
+  setState(s){state=s;stateLoaded=true;entriesCache=null},getState(){return state},
   setToday(d){today=new Date(d+'T00:00:00');entriesCache=null},
   entries,groups,phaseOf,soonReason,delayed,unappliedReason,legacyTarget,arrivalMonthFor,
   expiryOf,procOf,longJudge,reqJudge,reqExcluded,typeGroup,benefitFor,FILTERS,groupCount,balOf,cntOf,amountFor,categoryOf,shareInsufficient,dailyExcluded,masterRows,holdingYearsAt,reqUnknown,longJudge,badge,days,usedHidden,noStartRows,completedDateOf,
