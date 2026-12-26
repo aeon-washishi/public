@@ -46,12 +46,17 @@ a{color:#175cd3}.empty{text-align:center;color:#5a6b84;padding:30px}
 .qbtn{border:0;border-radius:999px;padding:8px 11px;background:#e3e9f2;color:#16233a;font-size:13px;cursor:pointer;white-space:nowrap}
 .qbtn:active{background:#c9d3e0}.qbtn.zero{background:#1a7f37;color:#fff;font-weight:700}
 .qbtn.undo{background:#fff;color:#5a6b84;border:1px solid #c9d3e0}
+#typeTotals{margin:2px 12px 8px}
+.tt-head{font-size:12px;font-weight:700;color:#5a6b84;margin:4px 4px 6px}
+.tt-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tt{background:#fff;border-radius:10px;padding:7px 10px;box-shadow:0 1px 3px rgba(0,0,0,.06);font-size:13px;line-height:1.4}
+.tt b{font-size:14px}.tt small{display:block;font-size:11px;color:#5a6b84}
 </style></head><body>
 <header><svg class="mail" width="54" height="40" viewBox="0 0 54 40" aria-hidden="true"><rect x="2" y="6" width="50" height="32" rx="5" fill="#f7ead2"/><path d="M3 8 L27 26 L51 8" fill="none" stroke="#c98a3d" stroke-width="3"/></svg><h1>優待生活</h1><div id="catch">今日も優待が届くかも</div><div class="sum" id="sum"></div></header>
 <div id="upd">接続中…</div>
 <div class="search"><input id="q" placeholder="会社名・コードで検索（例：イオン、8267）"></div>
 <div class="tabs" id="tabs"></div>
-<h2 id="head"></h2><div id="list"></div>
+<h2 id="head"></h2><div id="typeTotals"></div><div id="list"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
@@ -248,6 +253,27 @@ function detail(x){const s=stateOf(x)||{},e=expiryOf(x),p=procOf(x);
  ${st(x)!=='hold'&&st(x)!=='used'&&st(x)!=='skip'?`<button class="act sub" onclick="hold('${x.key}')">保留中にする</button>`:''}
  ${st(x)==='hold'?`<button class="act sub" onclick="unhold('${x.key}')">保留を解除</button>`:''}
  </div></div>`;return h}
+
+function typeGroup(x){const t=x.type||'',b=x.benefit||'';
+ if(t.startsWith('ポイント')||t.includes('ポイント（'))return'ポイント';
+ if(t==='QUOカード')return'QUOカード';
+ if(x.code==='7458')return'電子カード';
+ if(t.startsWith('その他'))return'その他';
+ return t.replace(/（.*$/,'')||'その他'}
+function typeTotalsHtml(){
+ const rows=entries().filter(x=>st(x)==='arrived'||st(x)==='hold'||((balOf(x)!==null||cntOf(x)!==null)&&st(x)!=='used'&&st(x)!=='skip'));
+ if(!rows.length)return'';
+ const g={};
+ for(const x of rows){const k=typeGroup(x);g[k]=g[k]||{total:0,n:0,entered:0,missing:0,cnt:0,cntN:0,miki:0,anju:0};
+  const a=g[k],bal=balOf(x),cnt=cntOf(x);a.n++;
+  if(bal!==null){a.total+=bal;a.entered++;if(x.owner==='杏珠')a.anju+=bal;else a.miki+=bal}else a.missing++;
+  if(cnt!==null){a.cnt+=cnt;a.cntN++}}
+ const items=Object.entries(g).sort((a,b)=>b[1].total-a[1].total||b[1].n-a[1].n);
+ return '<div class="tt-head">種別ごとの残高</div><div class="tt-grid">'+items.map(([k,a])=>{
+  const unit=k==='ポイント'?'pt':'円';
+  const own=(a.miki&&a.anju)?`美樹 ${yen(a.miki)}${unit}・杏珠 ${yen(a.anju)}${unit}`:'';
+  const sub=[own,a.cntN?`残り ${a.cnt}枚`:'',a.missing?`残高未入力${a.missing}件`:''].filter(Boolean).join('／');
+  return `<div class="tt">${esc(k)} 合計 <b>${yen(a.total)}${unit}</b>（${a.entered}銘柄）${sub?`<small>${sub}</small>`:''}</div>`}).join('')+'</div>'}
 function render(){
  const cur=today.getMonth()+1,nxt=cur%12+1;
  const br={cur:0,nxt:0,near:0};entries().forEach(x=>{const r=soonReason(x);if(r)br[r]++});
@@ -275,6 +301,7 @@ function render(){
   const ea=days(expiryOf(a))??9999,eb=days(expiryOf(b))??9999;if(ea!==eb)return ea-eb;
   const rank=x=>st(x)==='arrived'?0:(st(x)==='hold'?1:2);return rank(a)-rank(b)});
  $('head').textContent=`${FILTERS[view].label}（${count(view)}件）`+(query?`／検索結果 ${rows.length}件`:'');
+ $('typeTotals').innerHTML=view==='unused'?typeTotalsHtml():'';
  $('list').innerHTML=rows.length?rows.map(x=>{const e=days(expiryOf(x));
   const p=days(procOf(x)),active=st(x)!=='used'&&st(x)!=='skip';
   const cls=(active&&((e!==null&&e<=30)||(p!==null&&p<=30&&(unappliedReason(x)||st(x)==='hold'))))?'red'
