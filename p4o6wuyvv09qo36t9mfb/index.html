@@ -10,15 +10,15 @@
 <link rel="manifest" href="manifest.json">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Hiragino Sans",sans-serif;background:#f4f6f9;color:#16233a}
-header{position:relative;overflow:hidden;background:linear-gradient(135deg,#16294d 0%,#1d4e5f 58%,#8a5a33 130%);color:#fff;padding:16px 16px 14px}
+header{position:relative;overflow:hidden;background:linear-gradient(135deg,#16294d 0%,#1d4e5f 58%,#8a5a33 130%);color:#fff;padding:10px 14px 10px}
 header::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 88% -10%,rgba(232,196,118,.45),transparent 42%),radial-gradient(circle at -5% 110%,rgba(255,183,140,.28),transparent 45%);pointer-events:none}
 header>*{position:relative}
-h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:28px;margin:0;letter-spacing:.18em}
-#catch{font-size:14px;color:#f3d9a4;margin-top:5px;font-weight:700}
-.mail{float:right;opacity:.9}
-.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.chip{border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:9px 12px;background:rgba(255,255,255,.12);color:#fff;font-size:14px;cursor:pointer;text-align:left;backdrop-filter:blur(2px)}.chip.wide{grid-column:span 2}
-.chip.warn{background:#e8c476;color:#16233a;font-weight:700}.chip.danger{background:#d92d20;color:#fff;font-weight:800;border-color:rgba(255,255,255,.4);box-shadow:0 2px 10px rgba(217,45,32,.45)}.chip small{display:block;font-size:11px;opacity:.85}.chip.danger small{opacity:.95}
+h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:20px;margin:0;letter-spacing:.14em;line-height:1.2}
+#catch{font-size:12px;color:#f3d9a4;margin-top:2px;font-weight:700}
+.mail{float:right;opacity:.9;width:36px;height:27px}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.chip{border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:6px 10px;background:rgba(255,255,255,.12);color:#fff;font-size:13px;line-height:1.35;cursor:pointer;text-align:left;backdrop-filter:blur(2px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.warn{background:#e8c476;color:#16233a;font-weight:700}.chip.danger{background:#d92d20;color:#fff;font-weight:800;border-color:rgba(255,255,255,.4);box-shadow:0 2px 10px rgba(217,45,32,.45)}.chip small{display:block;font-size:10px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #upd{font-size:12px;color:#5a6b84;padding:6px 16px}
 .search{padding:8px 12px}.search input{width:100%;padding:12px;border:1px solid #c9d3e0;border-radius:12px;font-size:16px}
 .tabs{display:flex;gap:6px;padding:0 12px 8px}.tabs button{flex:1;padding:10px 1px;border:0;border-radius:10px;background:#e3e9f2;font-size:12px;cursor:pointer}
@@ -259,10 +259,10 @@ function render(){
   ?`期限30日以内：使う期限 ${e30}件（うち未使用 ${u30}件）・申込期限 ${p30}件 ／ ${cur}月に届く ${br.cur}件`
   :`${cur}月に届く ${br.cur}件 ・ 未申込 ${count('unapplied')}件`+(e90?` ・ 使う期限90日以内 ${e90}件`:'');
  $('sum').innerHTML=
-  (e30?`<button class="chip danger wide" onclick="go('expiry30')">使う期限30日以内（${e30}件）<small>うち未使用${u30}件・到着待ち表示${wait30}件。未使用を先に表示します</small></button>`:'')+
-  (p30?`<button class="chip danger wide" onclick="go('proc30')">申込期限30日以内（${p30}件）<small>申し込み忘れると権利が消えるものがあります</small></button>`:'')+
-  `<button class="chip wide" onclick="go('soon')">もうすぐ届く（${count('soon')}件）<small>${cur}月に届く${br.cur}件＋${nxt}月に届く${br.nxt}件＋使う・申込期限が近い${br.near}件</small></button>`+
-  `<button class="chip${!danger&&unSoon?' warn':''} wide" onclick="go('unapplied')">未申込（${count('unapplied')}件）<small>保留中${entries().filter(x=>unappliedReason(x)==='保留中').length}件・未選択${entries().filter(x=>unappliedReason(x)==='未選択').length}件・申込待ち${entries().filter(x=>unappliedReason(x)==='申込待ち').length}件</small></button>`+
+  (e30?`<button class="chip danger" onclick="go('expiry30')">使う期限30日以内（${e30}件）</button>`:'')+
+  (p30?`<button class="chip danger" onclick="go('proc30')">申込期限30日以内（${p30}件）</button>`:'')+
+  `<button class="chip" onclick="go('soon')">もうすぐ届く（${count('soon')}件）<small>${cur}月${br.cur}＋${nxt}月${br.nxt}＋期限近い${br.near}</small></button>`+
+  `<button class="chip${!danger&&unSoon?' warn':''}" onclick="go('unapplied')">未申込（${count('unapplied')}件）<small>保留${entries().filter(x=>unappliedReason(x)==='保留中').length}・未選択${entries().filter(x=>unappliedReason(x)==='未選択').length}・申込待ち${entries().filter(x=>unappliedReason(x)==='申込待ち').length}</small></button>`+
   `<button class="chip${!e30&&e90?' warn':''}" onclick="go('expiry90')">使う期限90日以内（${e90}件）</button>`+
   `<button class="chip${!p30&&p90?' warn':''}" onclick="go('proc90')">申込期限90日以内（${p90}件）</button>`+
   (count('hold')?`<button class="chip${danger?'':' warn'}" onclick="go('hold')">保留中（${count('hold')}件）</button>`:'')+
