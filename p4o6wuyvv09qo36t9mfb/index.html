@@ -279,13 +279,28 @@ function stateOf(x){
   return{...own,ownerLabel:b.ownerLabel,sharesMiki:b.sharesMiki,sharesAnju:b.sharesAnju,
     holdingStartMiki:b.holdingStartMiki||own.holdingStartMiki,
     holdingStartAnju:b.holdingStartAnju||own.holdingStartAnju,
-    minSharesSinceMiki:b.minSharesSinceMiki,minSharesSinceAnju:b.minSharesSinceAnju,
+    minSharesSinceMiki:b.minSharesSinceMiki||own.minSharesSinceMiki,
+    minSharesSinceAnju:b.minSharesSinceAnju||own.minSharesSinceAnju,
+    minSharesSinceSharesMiki:b.minSharesSinceSharesMiki??own.minSharesSinceSharesMiki,
+    minSharesSinceSharesAnju:b.minSharesSinceSharesAnju??own.minSharesSinceSharesAnju,
     numberChangedMiki:b.numberChangedMiki,numberChangedAnju:b.numberChangedAnju,
     continuousConfirmedMiki:b.continuousConfirmedMiki,continuousConfirmedAnju:b.continuousConfirmedAnju,
     nttReceived2:b.nttReceived2,nttReceived5:b.nttReceived5,
     nttReceived2Miki:b.nttReceived2Miki,nttReceived5Miki:b.nttReceived5Miki,
     nttReceived2Anju:b.nttReceived2Anju,nttReceived5Anju:b.nttReceived5Anju};
 }
+// 最低株数到達日は「到達した株数」とセットで持つ。判定対象の株数と一致する場合だけ
+// 起算日に使う（例: 100株→300株の追加購入日は300株区分の起算日だが、100株区分の
+// 起算日は初回購入日のまま）。到達株数が未入力の旧入力は従来どおり判定対象に使う。
+function minSinceFrom(st,owner,shares){
+  st=st||{};
+  const date=owner==='美樹'?st.minSharesSinceMiki:st.minSharesSinceAnju;
+  const thr=owner==='美樹'?st.minSharesSinceSharesMiki:st.minSharesSinceSharesAnju;
+  if(!date)return null;
+  if(shares!=null&&thr!=null&&Number(thr)!==Number(shares))return null;
+  return{date,shares:thr!=null?Number(thr):(shares??null)};
+}
+function minSinceFor(x,shares){return minSinceFrom(stateOf(x)||{},x.owner,shares)}
 // NTT受領済みフラグは名義別（旧フラグ nttReceived2/5 は美樹分として引き継ぐ）
 function nttReceived(x,band){
   const s=stateOf(x)||{};
@@ -722,7 +737,9 @@ function expiryOf(x){
 function softbankAnchor(x){
   const st=(x&&x.key)?(stateOf(x)||{}):(state[x.code]||{});
   const reg=x.owner==='美樹'?st.registryStartMiki:st.registryStartAnju;
-  const startStr=reg||(x.owner==='美樹'?st.holdingStartMiki:st.holdingStartAnju);
+  const holdStr=x.owner==='美樹'?st.holdingStartMiki:st.holdingStartAnju;
+  const ms=minSinceFrom(st,x.owner,100);
+  const startStr=reg||(ms&&(!holdStr||ms.date>holdStr)?ms.date:holdStr);
   if(!startStr)return null;
   const start=new Date(startStr+'T00:00:00');
   for(let y=start.getFullYear()-1;y<=start.getFullYear()+1;y++)
@@ -920,7 +937,7 @@ function registryDates(cycle,per){
   const baseY=cycle.recordDate.getFullYear(),baseM=cycle.recordDate.getMonth();
   const baseDay=cycle.recordDate.getDate();
   const isMonthEnd=baseDay===new Date(baseY,baseM+1,0).getDate();
-  for(let i=39;i>=0;i--){
+  for(let i=39;i>=-20;i--){ // 到達見込み表示のため将来の名簿日も含める
     const total=baseY*12+baseM-i*interval;
     const y=Math.floor(total/12),m=total%12;
     const last=new Date(y,m+1,0).getDate();
@@ -941,8 +958,9 @@ function judgeByCount(x,{minShares,needCount,per,label}){
   if(x.ownerUnknown||x.sharesUnknown)
     return{cat:'unknown',label:`${label}：判定不能（名義別株数未取得）`,cls:''};
   const s=stateOf(x);
-  const startStr=x.owner==='美樹'?s.holdingStartMiki:s.holdingStartAnju;
-  const minSince=x.owner==='美樹'?s.minSharesSinceMiki:s.minSharesSinceAnju;
+  const ms=minSinceFrom(s,x.owner,minShares);
+  const minSince=ms?ms.date:null;
+  const startStr=(x.owner==='美樹'?s.holdingStartMiki:s.holdingStartAnju)||minSince;
   const numChanged=x.owner==='美樹'?s.numberChangedMiki:s.numberChangedAnju;
   const confirmedFlag=x.owner==='美樹'?s.continuousConfirmedMiki:s.continuousConfirmedAnju;
   if(minShares&&sharesForCycle(x)<minShares&&!x.sold)
@@ -951,7 +969,7 @@ function judgeByCount(x,{minShares,needCount,per,label}){
   if(!startStr)return{cat:'unknown',label:`${label}：判定不能（保有開始日未入力）`,cls:''};
   if(!x.cycle)return{cat:'unknown',label:`${label}：判定不能（権利確定分未確認）`,cls:''};
   const start=new Date(startStr+'T00:00:00');
-  const effStart=minSince?new Date(minSince+'T00:00:00'):start;
+  const effStart=minSince&&minSince>startStr?new Date(minSince+'T00:00:00'):start;
   const regs=registryDates(x.cycle,per);
   const counted=regs.filter(d=>d>=effStart&&d<=x.cycle.recordDate);
   const cnt=counted.length;
@@ -960,10 +978,11 @@ function judgeByCount(x,{minShares,needCount,per,label}){
       return{cat:'confirmed',label:`${label}：対象確定（名簿${cnt}/${needCount}回）`,cls:'',count:cnt};
     return{cat:'expected',label:`${label}：対象見込み（名簿${cnt}/${needCount}回${minSince?'':'・最低株数到達日未入力のため確定ではありません'}）`,cls:'',count:cnt};
   }
-  // 最も早い開始（初回購入日）でも届かない場合だけ対象外と断定できる
+  // 到達日が分かれば名簿回数は確定するので対象外と断定でき、到達見込みも到達日起算。
+  // 到達日がなければ初回購入日起算が最も早い場合で、それでも届かなければ対象外。
   const earliest=regs.filter(d=>d>=start&&d<=x.cycle.recordDate).length;
-  if(earliest<needCount){
-    const future=regs.filter(d=>d>=start);
+  if(minSince||earliest<needCount){
+    const future=regs.filter(d=>d>=effStart);
     const reach=future[needCount-1]||null;
     return{cat:'out',label:`${label}：対象外（名簿${cnt}/${needCount}回${reach?'・'+reach.getFullYear()+'年'+(reach.getMonth()+1)+'月末分から見込み':''}）`,cls:'',count:cnt,reach};
   }
@@ -971,7 +990,8 @@ function judgeByCount(x,{minShares,needCount,per,label}){
 }
 function duskinJudge(x){
   if(x.ownerUnknown||x.sharesUnknown)return{cat:'unknown',label:'長期保有優待：判定不能（名義別株数未取得）',cls:''};
-  const s=stateOf(x);const startStr=x.owner==='美樹'?s.holdingStartMiki:s.holdingStartAnju;
+  const s=stateOf(x);const ms=minSinceFrom(s,x.owner,100);
+  const startStr=(x.owner==='美樹'?s.holdingStartMiki:s.holdingStartAnju)||(ms&&ms.date);
   if(sharesForCycle(x)<100&&!x.sold)return{cat:'out',label:'長期保有優待：対象外（100株以上必要）',cls:''};
   if(!startStr||!x.cycle)return{cat:'unknown',label:'長期保有優待：判定不能（保有開始日未入力）',cls:''};
   const rd=x.cycle.recordDate;
@@ -988,7 +1008,9 @@ function duskinJudge(x){
 function nttRegistryDate(x){
   const st=stateOf(x)||{};
   const reg=x.owner==='美樹'?st.registryStartMiki:st.registryStartAnju;
-  const startStr=reg||(x.owner==='美樹'?st.holdingStartMiki:st.holdingStartAnju);
+  const holdStr=x.owner==='美樹'?st.holdingStartMiki:st.holdingStartAnju;
+  const ms=minSinceFrom(st,x.owner,100);
+  const startStr=reg||(ms&&(!holdStr||ms.date>holdStr)?ms.date:holdStr);
   if(!startStr)return null;
   const start=new Date(startStr+'T00:00:00');
   const cand=[0,1].flatMap(dy=>[2,5,8,11].map(m=>new Date(start.getFullYear()+dy,m+1,0)))
@@ -1006,7 +1028,8 @@ function nttYears(x){
 }
 function nttJudge(x){
   if(x.ownerUnknown||x.sharesUnknown)return{cat:'unknown',label:'長期保有優待：判定不能（名義別株数未取得）',cls:''};
-  const s=stateOf(x);const startStr=x.owner==='美樹'?s.holdingStartMiki:s.holdingStartAnju;
+  const s=stateOf(x);const ms=minSinceFrom(s,x.owner,100);
+  const startStr=(x.owner==='美樹'?s.holdingStartMiki:s.holdingStartAnju)||(ms&&ms.date);
   if(sharesForCycle(x)<100&&!x.sold)return{cat:'out',label:'長期保有優待：対象外（100株以上必要）',cls:''};
   const numChanged=x.owner==='美樹'?s.numberChangedMiki:s.numberChangedAnju;
   const confirmed=x.owner==='美樹'?s.continuousConfirmedMiki:s.continuousConfirmedAnju;
@@ -1119,6 +1142,11 @@ function notArriving(x){
   const st=stateOf(x)||{};
   const startStr=x.owner==='美樹'?st.holdingStartMiki:st.holdingStartAnju;
   if(startStr&&new Date(startStr+'T00:00:00')>x.cycle.recordDate)return true;
+  // 最低株数への到達が権利確定日より後なら、その権利分は届かない
+  // （到達株数が基本の最低株数と一致する場合だけ。300株到達日で100株分を消さない）
+  const elig=eligibilityFor(x);
+  const ms=elig&&elig.minShares?minSinceFrom(st,x.owner,elig.minShares):null;
+  if(ms&&new Date(ms.date+'T00:00:00')>x.cycle.recordDate)return true;
   const a=amountFor(x);
   return !!(a&&a.amount===0);
 }
@@ -1224,11 +1252,12 @@ function dailyExcluded(x){
   const st=stateOf(x)||{};
   return !hasUserData(st)&&balOf(x)===null;
 }
-function holdingYearsAt(x){
+function holdingYearsAt(x,rowMin){
   const st=stateOf(x)||{};
-  const startStr=x.owner==='美樹'?st.holdingStartMiki:st.holdingStartAnju;
+  const ms=minSinceFrom(st,x.owner,rowMin??null);
+  const minSince=ms?ms.date:null;
+  const startStr=(x.owner==='美樹'?st.holdingStartMiki:st.holdingStartAnju)||minSince;
   if(!startStr||!x.cycle)return null;
-  const minSince=x.owner==='美樹'?st.minSharesSinceMiki:st.minSharesSinceAnju;
   const numChanged=x.owner==='美樹'?st.numberChangedMiki:st.numberChangedAnju;
   const confirmed=x.owner==='美樹'?st.continuousConfirmedMiki:st.continuousConfirmedAnju;
   if(numChanged&&!confirmed)return null; // 株主番号変更時は継続確認がなければ判定不能
@@ -1274,7 +1303,7 @@ function amountFor(x){
   const periods=(x.cycle&&row.byMonth[String(x.cycle.recordMonth)])||row.byMonth['*'];
   if(!periods)return{amount:null,unit:table.unit,label:table.label,
     reason:table.unknownReason||'この権利確定分の金額は未確認'};
-  const years=holdingYearsAt(x);
+  const years=holdingYearsAt(x,row.min);
   if(years===null){
     const amounts=[...new Set(periods.map(p=>p[1]))];
     if(amounts.length===1&&periods[0][0]===0&&amounts[0]!==null)
@@ -1302,7 +1331,8 @@ function amountFor(x){
   if(x.code==='9432'&&hit[1]===3000&&nttReceived(x,5))
     return{amount:0,unit:table.unit,label:table.label,reason:'対象外（5年区分は受領済み・各1回限り）'};
   const st2=stateOf(x)||{};
-  const minSince=x.owner==='美樹'?st2.minSharesSinceMiki:st2.minSharesSinceAnju;
+  const ms2=minSinceFrom(st2,x.owner,row.min);
+  const minSince=ms2?ms2.date:null;
   const confirmedFlag=x.owner==='美樹'?st2.continuousConfirmedMiki:st2.continuousConfirmedAnju;
   const numChanged=x.owner==='美樹'?st2.numberChangedMiki:st2.numberChangedAnju;
   const splitConverted=!!(x.split&&sharesForCycle(x)!==(x.shares??0)&&!st2.sharesAtRecord);
@@ -1628,10 +1658,13 @@ function detail(g){
   // 保有開始日・判定材料（名義ごと）
   const start=x.owner==='美樹'?s.holdingStartMiki:s.holdingStartAnju;
   const minSince=x.owner==='美樹'?s.minSharesSinceMiki:s.minSharesSinceAnju;
+  const minSinceShares=x.owner==='美樹'?s.minSharesSinceSharesMiki:s.minSharesSinceSharesAnju;
   h+=`<label>${x.owner}の保有開始日${start?'（シート正本・変更はシートで）':''}</label>
   <input type="date" id="hs-${g.groupKey}" value="${start||''}" data-orig="${start||''}" ${start?'disabled':''}>
   <label>最低株数に到達した日（買い増しした場合）</label>
   <input type="date" id="minsince-${g.groupKey}" value="${minSince||''}" data-orig="${minSince||''}">
+  <label>その日に到達した株数（例：100株→300株なら300）</label>
+  <input type="text" inputmode="numeric" id="minsinceshares-${g.groupKey}" value="${minSinceShares??''}" data-orig="${minSinceShares??''}" placeholder="未入力">
   <label><input type="checkbox" id="numchg-${g.groupKey}" data-orig="${(x.owner==='美樹'?s.numberChangedMiki:s.numberChangedAnju)?1:0}" ${((x.owner==='美樹'?s.numberChangedMiki:s.numberChangedAnju)?'checked':'')} style="width:auto"> 株主番号が変わった／途中売却した</label>
   <label><input type="checkbox" id="contconf-${g.groupKey}" data-orig="${(x.owner==='美樹'?s.continuousConfirmedMiki:s.continuousConfirmedAnju)?1:0}" ${((x.owner==='美樹'?s.continuousConfirmedMiki:s.continuousConfirmedAnju)?'checked':'')} style="width:auto"> 同一株主番号で継続保有していることを確認済み</label>
   ${['9432','9434'].includes(x.code)?`<label>${x.owner}の名簿登録日（未入力の場合は保有開始日からの見込み）</label>
@@ -2014,6 +2047,15 @@ async function saveJudge(groupKey){
   const hs=$('hs-'+groupKey);
   addDate('hs-'+groupKey,owner==='美樹'?'holdingStartMiki':'holdingStartAnju','保有開始日',hs&&hs.disabled);
   addDate('minsince-'+groupKey,owner==='美樹'?'minSharesSinceMiki':'minSharesSinceAnju','最低株数到達日');
+  (()=>{const el=$('minsinceshares-'+groupKey);if(!el)return;
+    const orig=el.dataset&&el.dataset.orig!==undefined?el.dataset.orig:null;
+    const raw=(el.value||'').trim();
+    if(raw!==''&&!/^\d+$/.test(raw))return;
+    const val=raw===''?null:parseInt(raw,10);
+    const origVal=orig===null||orig===''?null:parseInt(orig,10);
+    if(orig!==null&&val===origVal)return;
+    fields.push({field:owner==='美樹'?'minSharesSinceSharesMiki':'minSharesSinceSharesAnju',
+      val,orig:orig===null?null:(origVal??''),label:'到達株数'});})();
   addCheck('numchg-'+groupKey,owner==='美樹'?'numberChangedMiki':'numberChangedAnju','株主番号変更');
   addCheck('contconf-'+groupKey,owner==='美樹'?'continuousConfirmedMiki':'continuousConfirmedAnju','継続保有確認');
   addDate('regstart-'+groupKey,owner==='美樹'?'registryStartMiki':'registryStartAnju','名簿登録日');
@@ -2243,7 +2285,7 @@ globalThis.__yutaiTest={
   entries,groups,phaseOf,soonReason,delayed,unappliedReason,legacyTarget,arrivalMonthFor,
   expiryOf,procOf,longJudge,reqJudge,reqExcluded,typeGroup,benefitFor,FILTERS,groupCount,balOf,cntOf,amountFor,categoryOf,shareInsufficient,dailyExcluded,masterRows,holdingYearsAt,reqUnknown,longJudge,badge,days,usedHidden,noStartRows,completedDateOf,
   sharesForCycle,sharesLabel,eligibilityFor,amountTableFor,urgencyOf,rowClass,arrivalDateFor,guideMonthOf,guideDateOf,arrivalKey,needsApply,isChoice,nttReceived,procOverdue,detail,choiceOf,isUsmhFood,isChoiceFlow,flowText,quickBar,nextBtn,notArriving,
-  ownersFor,storedKeyCoverage,unitOf,typeTotalsHtml,hasReceivedRecord,expiredConfirmed,holdFlag,applyModeOf,applyCheckNeeded,choiceOptionsOf,procUnknown,softbankAnchor,softbankDeadline,nttYears,grantCycles,cycleOf,arrivalMonthForItem,
+  ownersFor,storedKeyCoverage,minSinceFor,unitOf,typeTotalsHtml,hasReceivedRecord,expiredConfirmed,holdFlag,applyModeOf,applyCheckNeeded,choiceOptionsOf,procUnknown,softbankAnchor,softbankDeadline,nttYears,grantCycles,cycleOf,arrivalMonthForItem,
   archiveStored,unarchiveStored,resolveStoredDuplicate,migrateLegacy,setStatus,disposeItem,
   undoNum,setNum,adjust,saveJudge,saveEdit,txUpdate,stateOf,entryByKey,
   setDeviceId(v){DEVICE_ID=v},getDeviceId(){return DEVICE_ID},
