@@ -27,6 +27,13 @@ h2{font-size:16px;margin:8px 16px}
 .det input,.det textarea{width:100%;padding:10px;border:1px solid #c9d3e0;border-radius:10px;font-size:15px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 a{color:#175cd3}.empty{text-align:center;color:#5a6b84;padding:30px}
+.quick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed #d7e0ec;font-size:13px}
+.quick .lab{font-weight:700;color:#3c4c63}
+.quick input{width:92px;padding:8px;border:1px solid #c9d3e0;border-radius:10px;font-size:16px;text-align:right}
+.quick input.cnt{width:56px;text-align:center}
+.qbtn{border:0;border-radius:999px;padding:8px 11px;background:#e3e9f2;color:#16233a;font-size:13px;cursor:pointer;white-space:nowrap}
+.qbtn:active{background:#c9d3e0}.qbtn.zero{background:#1a7f37;color:#fff;font-weight:700}
+.qbtn.undo{background:#fff;color:#5a6b84;border:1px solid #c9d3e0}
 </style></head><body>
 <header><h1>株主優待 台帳</h1><div class="sum" id="sum"></div></header>
 <div id="upd">接続中…</div>
@@ -107,6 +114,23 @@ function longJudge(x){if(!x.holding_condition)return null;
  const js=ownersOf(x).map(o=>longJudgeOne(x,o.name,o.shares,o.start));
  const cls=js.some(j=>j.cls==='red')?'red':(js.some(j=>j.cls==='yellow')?'yellow':(js.every(j=>j.cls==='green')?'green':''));
  return{label:'長期優遇 '+js.map(j=>j.label).join('／'),cls}}
+function balOf(x){const v=(state[x.code]||{}).balance;return typeof v==='number'?v:null}
+function cntOf(x){const v=(state[x.code]||{}).count;return typeof v==='number'?v:null}
+function yen(n){return n.toLocaleString('ja-JP')}
+function denom(x){const b=x.benefit||'';
+ const m=[...b.matchAll(/([0-9][0-9,]*)\s*円\s*(?:券|分)?/g)].map(v=>+v[1].replace(/,/g,'')).filter(v=>v>=100&&v<=10000);
+ return m.length?Math.min(...m):null}
+function quickBar(x){const s=st(x),bal=balOf(x),cnt=cntOf(x),stt=state[x.code]||{};
+ if(s!=='arrived'&&s!=='hold'&&bal===null&&cnt===null)return'';
+ const d=denom(x);const steps=[...new Set([d,500,1000].filter(v=>v))].slice(0,3);
+ const zero=(bal===0||cnt===0)&&s==='arrived';
+ let h='<div class="quick" onclick="event.stopPropagation()">';
+ h+='<span class="lab">残高</span><input inputmode="numeric" pattern="[0-9]*" placeholder="円" value="'+(bal===null?'':bal)+'" onchange="setNum(\''+x.code+'\',\'balance\',this.value)" onfocus="this.select()"><span>円</span>';
+ h+=steps.map(v=>'<button class="qbtn" onclick="adjust(\''+x.code+'\',\'balance\',-'+v+')">−'+yen(v)+'</button>').join('');
+ h+='<span class="lab">残り</span><button class="qbtn" onclick="adjust(\''+x.code+'\',\'count\',-1)">−</button><input class="cnt" inputmode="numeric" pattern="[0-9]*" placeholder="枚" value="'+(cnt===null?'':cnt)+'" onchange="setNum(\''+x.code+'\',\'count\',this.value)" onfocus="this.select()"><span>枚</span><button class="qbtn" onclick="adjust(\''+x.code+'\',\'count\',1)">＋</button>';
+ if(zero)h+='<button class="qbtn zero" onclick="setStatus(\''+x.code+'\',\'used\')">使い切り！使用済みにする</button>';
+ if(stt.prevBalance!==undefined||stt.prevCount!==undefined)h+='<button class="qbtn undo" onclick="undoNum(\''+x.code+'\')">戻す</button>';
+ return h+'</div>'}
 function badge(x){const e=days(expiryOf(x)),p=days(procOf(x));
  if(st(x)==='skip')return'<span class="badge">今回は届かない</span>';
  if(st(x)==='hold')return`<span class="badge yellow">保留中${p!==null?`・申込期限 ${fmt(procOf(x))}・あと${p}日`:''}</span>`;
@@ -141,7 +165,9 @@ function detail(x){const s=state[x.code]||{},e=expiryOf(x),p=procOf(x);
  ${st(x)==='arrived'&&!s.editedExpiry&&!(x.expiry_rule||'').startsWith('期限なし')?'<div>使う期限は自動計算できません。券面で確認して入力してください</div>':''}
  ${(x.expiry_rule||'').startsWith('期限なし')?'<div>この優待は期限なしです</div>':''}
  <label>申込期限（手で入力・直せます）${s.procSource==='auto'?'・自動入力済み':''}</label><input type="date" id="proc-${x.code}" value="${s.editedProc||''}">
- <label>メモ（残高・残枚数など）</label><textarea id="memo-${x.code}" rows="2">${esc(s.memo||'')}</textarea>
+ <label>残高（円）</label><input type="text" inputmode="numeric" pattern="[0-9]*" id="bal-${x.code}" value="${balOf(x)===null?'':balOf(x)}" placeholder="例：3000">
+ <label>残り枚数</label><input type="text" inputmode="numeric" pattern="[0-9]*" id="cnt-${x.code}" value="${cntOf(x)===null?'':cntOf(x)}" placeholder="例：6">
+ <label>メモ</label><textarea id="memo-${x.code}" rows="2">${esc(s.memo||'')}</textarea>
  <div class="btns"><button class="act" onclick="saveEdit('${x.code}')">保存</button>
  ${st(x)==='waiting'?`<button class="act sub" onclick="skip('${x.code}')">今回は届かない（次回から）</button>`:''}
  ${st(x)!=='waiting'&&st(x)!=='skip'&&st(x)!=='hold'?`<button class="act sub" onclick="setStatus('${x.code}','waiting')">到着待ちに戻す</button>`:''}
@@ -169,7 +195,7 @@ function render(){
    <div style="min-width:0"><span class="name">${esc(x.name)}</span> <span class="code">${x.code}</span>
    <div class="ben">${esc(x.benefit)}</div><div class="meta">${badge(x)}${(()=>{const j=longJudge(x);return j?` <span class="badge ${j.cls}">${esc(j.label)}</span>`:""})()}</div></div>
    <div onclick="event.stopPropagation()">${nextBtn(x)}</div></div>
-   ${expanded===x.code?detail(x):''}</div>`}).join('')
+   ${quickBar(x)}${expanded===x.code?detail(x):''}</div>`}).join('')
   :'<div class="empty">該当する優待はありません</div>';
 }
 function go(k){view=k;render();window.scrollTo({top:0,behavior:'smooth'})}
@@ -194,7 +220,20 @@ async function saveEdit(code){const pr=$('proc-'+code),cur=state[code]||{};
  const ev=$('exp-'+code).value||null,pv=pr?(pr.value||null):(cur.editedProc||null);
  await col.doc(code).set({editedExpiry:ev,expirySource:!ev?null:(ev===cur.editedExpiry?(cur.expirySource||'manual'):'manual'),
  editedProc:pv,procSource:!pv?null:(pv===cur.editedProc?(cur.procSource||'manual'):'manual'),
- memo:$('memo-'+code).value,...hsUpd,updatedAt:Date.now()},{merge:true})}
+ memo:$('memo-'+code).value,balance:numVal('bal-'+code),count:numVal('cnt-'+code),...hsUpd,updatedAt:Date.now()},{merge:true})}
+function numVal(id){const el=$(id);if(!el||el.value.trim()==='')return null;const n=parseInt(el.value.replace(/[^0-9]/g,''),10);return isNaN(n)?null:Math.max(0,n)}
+async function setNum(code,field,val){const cur=state[code]||{};const n=val.trim()===''?null:Math.max(0,parseInt(val.replace(/[^0-9]/g,''),10)||0);
+ const upd={updatedAt:Date.now()};upd[field]=n;
+ upd[field==='balance'?'prevBalance':'prevCount']=(typeof cur[field]==='number'?cur[field]:null);
+ await col.doc(code).set(upd,{merge:true})}
+async function adjust(code,field,delta){const cur=state[code]||{};const now=typeof cur[field]==='number'?cur[field]:0;
+ const upd={updatedAt:Date.now()};upd[field]=Math.max(0,now+delta);
+ upd[field==='balance'?'prevBalance':'prevCount']=(typeof cur[field]==='number'?cur[field]:null);
+ await col.doc(code).set(upd,{merge:true})}
+async function undoNum(code){const cur=state[code]||{};const upd={updatedAt:Date.now()};
+ if(cur.prevBalance!==undefined){upd.balance=cur.prevBalance;upd.prevBalance=(typeof cur.balance==='number'?cur.balance:null)}
+ if(cur.prevCount!==undefined){upd.count=cur.prevCount;upd.prevCount=(typeof cur.count==='number'?cur.count:null)}
+ await col.doc(code).set(upd,{merge:true})}
 $('q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();render()});
 col.onSnapshot(snap=>{state={};snap.forEach(d=>state[d.id]=d.data());
  const t=new Date();$('upd').textContent='● リアルタイム共有中・最終更新 '+t.toLocaleTimeString('ja-JP');
