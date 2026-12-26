@@ -18,7 +18,7 @@ h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:28px;margin:0;
 .mail{float:right;opacity:.9}
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .chip{border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:9px 12px;background:rgba(255,255,255,.12);color:#fff;font-size:14px;cursor:pointer;text-align:left;backdrop-filter:blur(2px)}.chip.wide{grid-column:span 2}
-.chip.warn{background:#e8c476;color:#16233a;font-weight:700}.chip small{display:block;font-size:11px;opacity:.85}
+.chip.warn{background:#e8c476;color:#16233a;font-weight:700}.chip.danger{background:#d92d20;color:#fff;font-weight:800;border-color:rgba(255,255,255,.4);box-shadow:0 2px 10px rgba(217,45,32,.45)}.chip small{display:block;font-size:11px;opacity:.85}.chip.danger small{opacity:.95}
 #upd{font-size:12px;color:#5a6b84;padding:6px 16px}
 .search{padding:8px 12px}.search input{width:100%;padding:12px;border:1px solid #c9d3e0;border-radius:12px;font-size:16px}
 .tabs{display:flex;gap:6px;padding:0 12px 8px}.tabs button{flex:1;padding:10px 1px;border:0;border-radius:10px;background:#e3e9f2;font-size:12px;cursor:pointer}
@@ -151,7 +151,10 @@ const FILTERS={
  hold:{label:'保留中',fn:x=>st(x)==='hold'},
  used:{label:'使用済み',fn:x=>st(x)==='used'},
  all:{label:'すべて',fn:()=>true},
- expiry90:{label:'使う期限90日以内',fn:x=>{const e=days(expiryOf(x));return st(x)!=='used'&&e!==null&&e<=90}},
+ expiry30:{label:'使う期限30日以内',fn:x=>{const e=days(expiryOf(x));return st(x)!=='used'&&st(x)!=='skip'&&e!==null&&e<=30}},
+ unused30:{label:'未使用・使う期限30日以内',fn:x=>{const e=days(expiryOf(x));return (st(x)==='arrived'||st(x)==='hold')&&e!==null&&e<=30}},
+ proc30:{label:'申込期限30日以内',fn:x=>{const p=days(procOf(x));return st(x)!=='used'&&st(x)!=='skip'&&p!==null&&p<=30}},
+ expiry90:{label:'使う期限90日以内',fn:x=>{const e=days(expiryOf(x));return st(x)!=='used'&&st(x)!=='skip'&&e!==null&&e<=90}},
  proc90:{label:'申込期限90日以内',fn:x=>{const p=days(procOf(x));return st(x)!=='used'&&st(x)!=='skip'&&p!==null&&p<=90}},
  choiceWarn:{label:'選び忘れ注意',fn:x=>{const p=days(procOf(x));return isChoice(x)&&(st(x)==='waiting'||st(x)==='hold')&&!(stateOf(x)||{}).choice&&p!==null&&p<=60}}
 };
@@ -248,23 +251,35 @@ function detail(x){const s=stateOf(x)||{},e=expiryOf(x),p=procOf(x);
 function render(){
  const cur=today.getMonth()+1,nxt=cur%12+1;
  const br={cur:0,nxt:0,near:0};entries().forEach(x=>{const r=soonReason(x);if(r)br[r]++});
- $('catch').textContent=`今月届く ${br.cur}件 ・ 未申込 ${count('unapplied')}件`+(count('expiry90')?` ・ 使う期限90日以内 ${count('expiry90')}件`:'');
+ const e30=count('expiry30'),u30=count('unused30'),p30=count('proc30'),e90=count('expiry90'),p90=count('proc90');
+ const wait30=entries().filter(x=>st(x)==='waiting'&&days(expiryOf(x))!==null&&days(expiryOf(x))<=30).length;
+ const unSoon=entries().filter(x=>unappliedReason(x)&&days(procOf(x))!==null&&days(procOf(x))<=90).length;
+ const danger=e30>0||p30>0;
+ $('catch').textContent=danger
+  ?`期限30日以内：使う期限 ${e30}件（うち未使用 ${u30}件）・申込期限 ${p30}件`
+  :`今月届く ${br.cur}件 ・ 未申込 ${count('unapplied')}件`+(e90?` ・ 使う期限90日以内 ${e90}件`:'');
  $('sum').innerHTML=
+  (e30?`<button class="chip danger wide" onclick="go('expiry30')">使う期限30日以内（${e30}件）<small>うち未使用${u30}件・到着待ち表示${wait30}件。未使用を先に表示します</small></button>`:'')+
+  (p30?`<button class="chip danger wide" onclick="go('proc30')">申込期限30日以内（${p30}件）<small>申し込み忘れると権利が消えるものがあります</small></button>`:'')+
   `<button class="chip wide" onclick="go('soon')">もうすぐ届く（${count('soon')}件）<small>内訳：${cur}月到着${br.cur}・${nxt}月到着${br.nxt}・使う期限/申込期限が近い${br.near}（件）</small></button>`+
-  `<button class="chip warn wide" onclick="go('unapplied')">未申込（${count('unapplied')}件）<small>内訳：保留中${entries().filter(x=>unappliedReason(x)==='保留中').length}・未選択${entries().filter(x=>unappliedReason(x)==='未選択').length}・申込待ち${entries().filter(x=>unappliedReason(x)==='申込待ち').length}（件）</small></button>`+
-  `<button class="chip" onclick="go('expiry90')">使う期限90日以内（${count('expiry90')}件）</button>`+
-  `<button class="chip" onclick="go('proc90')">申込期限90日以内（${count('proc90')}件）</button>`+
-  (count('hold')?`<button class="chip warn" onclick="go('hold')">保留中（${count('hold')}件）</button>`:'')+
-  (count('choiceWarn')?`<button class="chip warn" onclick="go('choiceWarn')">選び忘れ注意（${count('choiceWarn')}件）</button>`:'');
+  `<button class="chip${!danger&&unSoon?' warn':''} wide" onclick="go('unapplied')">未申込（${count('unapplied')}件）<small>内訳：保留中${entries().filter(x=>unappliedReason(x)==='保留中').length}・未選択${entries().filter(x=>unappliedReason(x)==='未選択').length}・申込待ち${entries().filter(x=>unappliedReason(x)==='申込待ち').length}（件）</small></button>`+
+  `<button class="chip${!e30&&e90?' warn':''}" onclick="go('expiry90')">使う期限90日以内（${e90}件）</button>`+
+  `<button class="chip${!p30&&p90?' warn':''}" onclick="go('proc90')">申込期限90日以内（${p90}件）</button>`+
+  (count('hold')?`<button class="chip${danger?'':' warn'}" onclick="go('hold')">保留中（${count('hold')}件）</button>`:'')+
+  (count('choiceWarn')?`<button class="chip${danger?'':' warn'}" onclick="go('choiceWarn')">選び忘れ注意（${count('choiceWarn')}件）</button>`:'');
  $('tabs').innerHTML=['soon','unapplied','unused','used','all'].map(k=>
   `<button class="${view===k?'on':''}" onclick="go('${k}')">${FILTERS[k].label}（${count(k)}件）</button>`).join('');
  let rows=entries().filter(FILTERS[view].fn);
  if(query)rows=rows.filter(x=>(x.name+x.code).toLowerCase().includes(query));
- rows.sort((a,b)=>{if(view==='unapplied'){const pa=days(procOf(a))??9999,pb=days(procOf(b))??9999;if(pa!==pb)return pa-pb}
-  const ea=days(expiryOf(a))??9999,eb=days(expiryOf(b))??9999;return ea-eb});
+ rows.sort((a,b)=>{if(view==='unapplied'||view==='proc30'||view==='proc90'){const pa=days(procOf(a))??9999,pb=days(procOf(b))??9999;if(pa!==pb)return pa-pb}
+  const ea=days(expiryOf(a))??9999,eb=days(expiryOf(b))??9999;if(ea!==eb)return ea-eb;
+  const rank=x=>st(x)==='arrived'?0:(st(x)==='hold'?1:2);return rank(a)-rank(b)});
  $('head').textContent=`${FILTERS[view].label}（${count(view)}件）`+(query?`／検索結果 ${rows.length}件`:'');
  $('list').innerHTML=rows.length?rows.map(x=>{const e=days(expiryOf(x));
-  const cls=FILTERS.choiceWarn.fn(x)?'warnrow':(e!==null&&e<=30&&st(x)!=='used'?'red':(e!==null&&e<=90&&st(x)!=='used'?'yellow':''));
+  const p=days(procOf(x)),active=st(x)!=='used'&&st(x)!=='skip';
+  const cls=(active&&((e!==null&&e<=30)||(p!==null&&p<=30&&(unappliedReason(x)||st(x)==='hold'))))?'red'
+   :(active&&((e!==null&&e<=90)||(p!==null&&p<=90&&(unappliedReason(x)||st(x)==='hold'))))?'yellow'
+   :(FILTERS.choiceWarn.fn(x)?'warnrow':'');
   return`<div class="row ${cls}"><div class="r1" onclick="toggle('${x.key}')">
    <div style="min-width:0"><span class="name">${esc(x.name)}</span> <span class="code">${x.code}</span> <span class="badge">${x.owner} ${x.shares??'—'}株</span>
    <div class="ben">${esc(x.benefit)}</div><div class="meta">${view==='unapplied'?`<span class="badge yellow">未申込：${unappliedReason(x)}${procOf(x)?'・申込期限 '+fmt(procOf(x))+'・あと'+days(procOf(x))+'日':''}</span> `:''}${badge(x)}${(()=>{const j=longJudge(x);return j?` <span class="badge ${j.cls}">${esc(j.label)}</span>`:""})()}</div></div>
