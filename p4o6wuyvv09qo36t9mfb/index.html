@@ -84,22 +84,29 @@ function count(k){return DATA.filter(FILTERS[k].fn).length}
 function fmt(dt){return dt?(dt.getMonth()+1)+'/'+dt.getDate():''}
 const LONG={"1605": {"y": 3, "s": 800, "t": 7, "per": 2}, "1925": {"y": 3.0, "t": 7, "per": 2}, "8316": {"y": 5.0, "s": 200}, "8424": {"y": 2.0, "t": 5, "per": 2}, "9433": {"y": 5.0, "s": 200}, "8766": {"y": 3.0, "s": 100, "t": 7, "per": 2}, "3036": {"y": 1.0, "s": 300, "t": 2, "per": 1}, "7267": {"y": 3.0}, "3387": {"y": 1.0, "s": 800, "t": 3, "per": 2}, "7084": {"y": 0.5, "s": 300}, "7989": {"y": 3.0, "s": 300}, "4661": {"y": 3.0, "s": 100, "t": 7, "per": 2}, "7203": {"y": 3, "s": 100}, "7272": {"y": 3.0, "s": 100, "t": 4, "per": 1}, "8804": {"y": 3.0, "s": 200, "t": 4, "per": 1}, "8739": {"y": 0.5, "s": 300, "t": 2, "per": 2}, "8566": {"y": 3.0, "s": 100, "t": 7, "per": 2}, "9432": {"y": 5.0, "s": 100}, "7990": {"y": 3.0, "t": 7, "per": 2}, "2498": {"y": 1.0, "s": 200}, "3003": {"y": 2.0, "s": 300}, "7278": {"y": 1.0, "s": 100, "t": 3, "per": 2}, "9887": {"y": 3.0, "s": 100}, "3231": {"y": 2.0, "s": 500, "t": 3, "per": 1}, "4665": {"y": 3.0, "s": 100, "t": 7, "per": 2}, "2269": {"y": 3.0, "s": 100, "t": 7, "per": 2}, "9658": {"y": 1, "s": 300, "t": 3, "per": 2}, "8803": {"y": 3.0, "s": 200, "t": 7, "per": 2}, "9757": {"y": 0.5, "s": 400, "t": 2, "per": 2}, "1762": {"y": 1.0, "s": 100}, "3382": {"y": 3.0}, "7921": {"y": 2.0, "s": 100, "t": 5, "per": 2}, "8098": {"y": 3.0}, "4452": {"y": 0.5}, "7512": {"y": 3.0, "s": 500, "t": 7, "per": 2}, "4540": {"y": 3.0, "s": 100}, "4526": {"y": 3.0, "t": 7, "per": 2}, "3048": {"y": 2.0, "s": 100, "t": 5, "per": 2}, "8801": {"y": 1.0, "t": 3, "per": 2}, "2503": {"y": 3.0, "t": 5, "per": 4}, "9039": {"y": 1.0, "t": 3, "per": 2}, "2117": {"y": 3.0, "s": 100, "t": 7, "per": 2}, "7819": {"y": 3.0, "s": 300, "t": 4, "per": 1}, "3612": {"y": 3.0, "t": 7, "per": 2}, "7513": {"y": 2.0, "s": 100, "t": 5, "per": 2}, "8194": {"y": 3.0, "s": 100, "t": 7, "per": 2}, "5902": {"y": 1.0, "s": 100}, "3395": {"y": 0.5}, "8101": {"y": 3.0, "s": 100, "t": 7, "per": 2}, "2730": {"y": 3.0, "t": 7, "per": 2}, "4362": {"y": 3.0}, "5869": {"y": 1.0, "s": 200, "t": 3, "per": 2}, "4633": {"y": 3.0, "s": 100, "t": 7, "per": 2}, "9795": {"y": 2.0, "s": 100, "t": 5, "per": 2}, "7804": {"y": 3.0, "t": 7, "per": 2}, "3962": {"y": 2.0, "s": 300, "t": 5, "per": 2}, "8117": {"y": 3.0, "s": 100}, "9882": {"y": 1.0, "s": 100, "t": 3, "per": 2}, "3050": {"y": 3.0, "t": 7, "per": 2}, "4927": {"y": 3, "s": 100}, "6571": {"y": 3.0, "t": 7, "per": 2}, "8929": {"y": 0, "s": 1000}, "9765": {"y": 3.0, "s": 100, "t": 13, "per": 4}, "4839": {"y": 3.0, "s": 100}, "9434": {"y": 1.0, "s": 100, "t": 3, "per": 2}};
 
-function longJudge(x){if(!x.holding_condition)return null;const L=LONG[x.code];
- if(!L)return{label:'長期優遇：条件文を確認',cls:''};
- if(L.s&&(x.shares??0)<L.s)return{label:`長期優遇：株数不足（${L.s}株以上必要・保有${x.shares??0}株）`,cls:'red'};
- const s=(state[x.code]||{}).holdingStart;
- if(!s)return{label:'長期優遇：保有開始日未入力',cls:'yellow'};
- const start=new Date(s+'T00:00:00');let reach=new Date(start);reach.setMonth(reach.getMonth()+Math.round(L.y*12));
+function longJudgeOne(x,owner,shares,startStr){const L=LONG[x.code];
+ if(!L)return{label:`${owner}：条件文を確認`,cls:''};
+ if(L.s&&(shares??0)<L.s)return{label:`${owner}：株数不足（${L.s}株以上必要・保有${shares??0}株）`,cls:'red'};
+ if(!startStr)return{label:`${owner}：保有開始日未入力`,cls:'yellow'};
+ const start=new Date(startStr+'T00:00:00');let reach=new Date(start);reach.setMonth(reach.getMonth()+Math.round(L.y*12));
  let regNote='';
- if(L.t){const interval=12/L.per;let cnt=0,dt=new Date(start);
-  // 保有開始後に到来する名簿基準日（間隔推定）を数える
+ if(L.t){const interval=12/L.per;let cnt=0;
   let first=new Date(start);first.setMonth(first.getMonth()+interval);
   for(let d2=new Date(first);d2<=today;d2.setMonth(d2.getMonth()+interval))cnt++;
   regNote=`（名簿記載 推定${cnt}/${L.t}回）`;
   if(cnt<L.t){let d3=new Date(first);for(let i=1;i<L.t;i++)d3.setMonth(d3.getMonth()+interval);if(d3>reach)reach=d3}}
- if(reach<=today)return{label:`長期優遇：対象（${L.y}年以上）${regNote}`,cls:'green'};
+ if(reach<=today)return{label:`${owner}：対象（${L.y}年以上）${regNote}`,cls:'green'};
  const months=Math.max(1,Math.ceil((reach-today)/864e5/30.44));
- return{label:`長期優遇：あと約${months}か月で対象（${reach.getFullYear()}年${reach.getMonth()+1}月見込み）${regNote}`,cls:'yellow'}}
+ return{label:`${owner}：あと約${months}か月で対象（${reach.getFullYear()}年${reach.getMonth()+1}月見込み）${regNote}`,cls:'yellow'}}
+function ownersOf(x){const s=state[x.code]||{};const out=[];
+ if((s.sharesMiki??0)>0||s.holdingStartMiki)out.push({name:'美樹',shares:s.sharesMiki,start:s.holdingStartMiki});
+ if((s.sharesAnju??0)>0||s.holdingStartAnju)out.push({name:'杏珠',shares:s.sharesAnju,start:s.holdingStartAnju});
+ if(!out.length)out.push({name:s.ownerLabel||'美樹',shares:x.shares,start:null});
+ return out}
+function longJudge(x){if(!x.holding_condition)return null;
+ const js=ownersOf(x).map(o=>longJudgeOne(x,o.name,o.shares,o.start));
+ const cls=js.some(j=>j.cls==='red')?'red':(js.some(j=>j.cls==='yellow')?'yellow':(js.every(j=>j.cls==='green')?'green':''));
+ return{label:'長期優遇 '+js.map(j=>j.label).join('／'),cls}}
 function badge(x){const e=days(expiryOf(x)),p=days(procOf(x));
  if(st(x)==='skip')return'<span class="badge">今回は届かない</span>';
  if(st(x)==='hold')return`<span class="badge yellow">保留中${p!==null?`・申込期限 ${fmt(procOf(x))}・あと${p}日`:''}</span>`;
@@ -123,7 +130,7 @@ function detail(x){const s=state[x.code]||{},e=expiryOf(x),p=procOf(x);
  <div>届く見込み：${esc(x.arrival||'未確認')}</div>
  <div>使う期限（利用期限）：${esc(x.expiry_rule||'未確認・券面確認')}${e?'（次回 '+fmt(e)+'・あと'+days(e)+'日）':''}</div>
  ${x.procedure_deadline_rule?`<div>申込期限：${esc(x.procedure_deadline_rule)}${p?'（'+fmt(p)+'・あと'+days(p)+'日）':''}</div>`:''}
- ${x.holding_condition?`<div>保有条件：${esc(x.holding_condition)}</div><div>${esc((longJudge(x)||{}).label||'')}</div><label>保有開始日（長期保有判定用）</label><input type="date" id="hs-${x.code}" value="${s.holdingStart||''}">`:''}
+ ${x.holding_condition?`<div>保有条件：${esc(x.holding_condition)}</div><div>名義：${esc(s.ownerLabel||ownersOf(x).map(o=>o.name).join('・'))}</div>`+ownersOf(x).map(o=>`<div>${o.name}：${o.shares??'—'}株／保有開始日 ${o.start?esc(o.start):'未入力'}／${esc(longJudgeOne(x,o.name,o.shares,o.start).label)}</div>`).join('')+`<div>保有開始日はスプレッドシート「株主優待 台帳（夫婦共有）」のT列（美樹）・U列（杏珠）で入力してください。毎日の同期で反映されます</div>`:''}
  ${st(x)==='skip'?`<div>今回は届きません。次回権利確定：${nextRec?nextRec.getFullYear()+'年'+(nextRec.getMonth()+1)+'月':''}／到着見込み：${esc(x.arrival||'')}</div>`:''}
  ${x.note?`<div>注記：${esc(x.note)}</div>`:''}
  ${x.source?`<div><a href="${esc(x.source)}" target="_blank" rel="noopener">出典ページで確認</a></div>`:''}`;
@@ -180,11 +187,11 @@ async function setChoice(code,v){await col.doc(code).set({choice:v,updatedAt:Dat
 async function skip(code){const x=DATA.find(d=>d.code===code);
  const nextRec=(x.record_months||[]).map(m=>{let d=new Date(today.getFullYear(),m,0);if(d<today)d=new Date(today.getFullYear()+1,m,0);return d}).sort((a,b)=>a-b)[0];
  await col.doc(code).set({status:'skip',skipUntil:nextRec?nextRec.toISOString().slice(0,10):null,updatedAt:Date.now()},{merge:true})}
-async function saveEdit(code){const hs=$('hs-'+code),pr=$('proc-'+code),cur=state[code]||{};
+async function saveEdit(code){const pr=$('proc-'+code),cur=state[code]||{};
  const ev=$('exp-'+code).value||null,pv=pr?(pr.value||null):(cur.editedProc||null);
  await col.doc(code).set({editedExpiry:ev,expirySource:!ev?null:(ev===cur.editedExpiry?(cur.expirySource||'manual'):'manual'),
  editedProc:pv,procSource:!pv?null:(pv===cur.editedProc?(cur.procSource||'manual'):'manual'),
- memo:$('memo-'+code).value,holdingStart:hs?(hs.value||null):null,updatedAt:Date.now()},{merge:true})}
+ memo:$('memo-'+code).value,updatedAt:Date.now()},{merge:true})}
 $('q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();render()});
 col.onSnapshot(snap=>{state={};snap.forEach(d=>state[d.id]=d.data());
  const t=new Date();$('upd').textContent='● リアルタイム共有中・最終更新 '+t.toLocaleTimeString('ja-JP');
