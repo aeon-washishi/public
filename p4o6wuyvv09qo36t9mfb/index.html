@@ -1,4 +1,7 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>優待生活</title><!-- yutai-seikatsu -->
 <meta name="apple-mobile-web-app-title" content="優待生活">
@@ -1149,7 +1152,7 @@ function render(){
   }else gs.sort((a,b)=>urgency(a)-urgency(b));
   $('head').textContent=`${FILTERS[view].label}（${groupCount(view)}件）`+(query?`／検索結果 ${gs.length}件`:'');
   $('typeTotals').innerHTML=view==='unused'?typeTotalsHtml()
-    :(view==='all'&&groupCount('nostart')?`<button class="chip light" onclick="toggleNoStart()">保有開始日未入力だけ（${groupCount('nostart')}件）</button>`:'');
+    :(view==='all'&&groupCount('nostart')?`<button class="chip light" style="background:#fff;color:#16233a;border:1px solid #b9c6d8;font-weight:700" onclick="toggleNoStart()">保有開始日未入力だけ（${groupCount('nostart')}件）</button>`:'');
   $('list').innerHTML=gs.length?gs.map(g=>{
     const x=g.items[0];
     const worst=rowClass(g);
@@ -1169,7 +1172,7 @@ function renderNoStart(){
   let rows=noStartRows();
   if(query)rows=rows.filter(r=>(r.name+r.code).toLowerCase().includes(query));
   $('head').textContent=(view==='all'?`すべて（${groupCount('all')}件）／保有開始日未入力（${groupCount('nostart')}件）`:`保有開始日未入力（${groupCount('nostart')}件）`)+(query?`／検索結果 ${rows.length}件`:'');
-  $('typeTotals').innerHTML=view==='all'?`<button class="chip light on" onclick="toggleNoStart()">保有開始日未入力だけ表示中（${groupCount('nostart')}件）・解除</button>`:'';
+  $('typeTotals').innerHTML=view==='all'?`<button class="chip light on" style="background:#16294d;color:#fff;border:1px solid #16294d;font-weight:700" onclick="toggleNoStart()">保有開始日未入力だけ表示中（${groupCount('nostart')}件）・解除</button>`:'';
   $('list').innerHTML=rows.length?rows.map(x=>{
     const id='ns-'+x.code+'-'+(x.owner==='美樹'?'miki':'anju');
     return`<div class="row"><div class="r1"><div style="min-width:0"><span class="name">${esc(x.name)}</span> <span class="code">${x.code}</span> <span class="badge">${x.owner} ${sharesLabel(x)}</span>
