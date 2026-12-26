@@ -825,7 +825,7 @@ function render(){
     `<button class="chip${!e30&&e90?' warn':''}" onclick="go('expiry90')">使う期限90日以内（${e90}件）</button>`+
     `<button class="chip${!p30&&p90?' warn':''}" onclick="go('proc90')">申込期限90日以内（${p90}件）</button>`+
     (groupCount('hold')?`<button class="chip" onclick="go('hold')">保留中（${groupCount('hold')}件）</button>`:'');
-  $('tabs').innerHTML=['soon','unapplied','unused','used','all','master'].map(k=>
+  $('tabs').innerHTML=['soon','unapplied','unused','used','all'].map(k=>
     `<button class="${view===k?'on':''}" onclick="go('${k}')">${FILTERS[k].label}（${k==='master'?masterRows().length+'銘柄':groupCount(k)+'件'}）</button>`).join('');
   if(view==='master'){renderMaster();return}
   let gs=groups(entries().filter(FILTERS[view].fn));
