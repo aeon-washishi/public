@@ -84,14 +84,20 @@ let today=new Date();today.setHours(0,0,0,0);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const META_KEY='meta-migration-v2';
-const USER_FIELDS=['status','balance','count','memo','choice','editedExpiry','expirySource','editedProc','procSource','prevStatus','prevBalance','prevCount','skipUntil','lastReceivedAt','lastAmount','holdFlag','appliedAt','guideAt','disposedAt','expiredAt','expiredConfirmedAt','archivedAt','archiveReason','completedAt','usedAt','undoBalanceFrom','undoCountFrom','undoOpId','undoDeviceId','undoBalanceRevision','undoCountRevision','balanceRevision','countRevision','sharesAtRecord'];
+const USER_FIELDS=['status','balance','count','memo','choice','editedExpiry','expirySource','editedProc','procSource','prevStatus','prevBalance','prevCount','skipUntil','lastReceivedAt','lastAmount','holdFlag','appliedAt','guideAt','disposedAt','expiredAt','expiredConfirmedAt','archivedAt','archiveReason','completedAt','usedAt','undoBalanceFrom','undoCountFrom','undoOpId','undoDeviceId','undoBalanceRevision','undoCountRevision','balanceRevision','countRevision','sharesAtRecord','undoStack','fieldRevisions'];
+// アーカイブ／統合／移行のメタ情報は個別ドキュメントに閉じる（P0-5）。
+// 旧キーから新キーへ継承したり、移行先へコピーしたりしない。
+const META_FIELDS=['archivedAt','archiveReason','integratedInto','integratedAt','integratedByDeviceId','migratedInto','migratedAt','migratedFrom','migratedFromKey'];
+const INHERIT_FIELDS=USER_FIELDS.filter(f=>!META_FIELDS.includes(f));
+// undo履歴（操作単位）は移行で複製しない。移行先の残高に対する操作ではないため。
+const MIGRATION_COPY_FIELDS=INHERIT_FIELDS.filter(f=>!['undoStack','fieldRevisions','prevBalance','prevCount','undoBalanceFrom','undoCountFrom','undoOpId','undoDeviceId','undoBalanceRevision','undoCountRevision','balanceRevision','countRevision'].includes(f));
 // undo・競合検出用の端末ID（認証がないため利用者IDの代わり。同一端末を夫婦で共有する場合は区別できない）
 let DEVICE_ID=(()=>{try{let v=localStorage.getItem('yutai-device-id');
   if(!v){v='dev-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
     localStorage.setItem('yutai-device-id',v)}return v}
   catch(e){return'dev-ephemeral-'+Math.random().toString(36).slice(2,10)}})();
 const PHASE_LABEL={guide_waiting:'案内到着待ち',unapplied:'未申込',applied_waiting:'申込済み・発送待ち',
- arrival_waiting:'優待到着待ち',unused:'未使用',partial:'一部使用',used:'使用済み',completed:'届いた（完了）',expired:'失効',disposed:'廃棄済み',ineligible:'対象外',card:'カード保有中'};
+ arrival_waiting:'優待到着待ち',choice_waiting:'選択待ち',unused:'未使用',partial:'一部使用',used:'使用済み',completed:'届いた（完了）',expired:'失効',disposed:'廃棄済み',ineligible:'対象外',card:'カード保有中'};
 
 function iso(dt){return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')}
 function days(dt){return dt?Math.round((dt-today)/864e5):null}
@@ -126,9 +132,47 @@ function cycleOf(x,rm,year,item){
 function allCycles(x){const out=[];for(const rm of(x.record_months||[]))
   for(let y=today.getFullYear()-3;y<=today.getFullYear()+1;y++)out.push(cycleOf(x,rm,y));
   return out.sort((a,b)=>a.recordDate-b.recordDate)}
+// イオン返金方式（P1-4）: 引換証（4月・10月）と電子交付WAON POINT（3月下旬・9月下旬）は
+// 同じ半年分に対する代替方式。名義ごとの選択（base文書 aeonRefundMethodMiki/Anju）で
+// どちらか一方だけを生成し、同一半年分を二重生成しない。
+// master側で cont[code].refundMethods が用意されればそれを優先し、なければ8267だけ
+// 公式案内（電子交付は3月下旬・9月下旬スピード還元）に基づく既定表を使う。
+const AEON_REFUND_METHODS={
+  voucher:{label:'返金引換証',event:'返金引換証',grantMap:{'4':[2,0],'10':[8,0]}},
+  electronic:{label:'電子交付（WAON POINT還元）',event:'WAON POINT還元（電子交付）',program:'WAON POINT',grantMap:{'3':[2,0],'9':[8,0]}},
+};
+function refundMethodsOf(code){
+  const c=CONT[code];
+  if(c&&c.refundMethods)return c.refundMethods;
+  if(code==='8267'&&c)return AEON_REFUND_METHODS;
+  return null;
+}
+function refundMethodOf(x){
+  const methods=refundMethodsOf(x.code);if(!methods)return null;
+  const b=state[x.code]||{};
+  const v=x.refundMethod||(x.owner==='美樹'?b.aeonRefundMethodMiki:b.aeonRefundMethodAnju);
+  return methods[v]?v:'voucher'; // 未選択は現行の引換証として表示し、詳細で選択を促す
+}
+function refundMethodInfo(x){
+  const methods=refundMethodsOf(x.code);if(!methods)return null;
+  const key=refundMethodOf(x);
+  return{key,selected:!!(x.refundMethod||(state[x.code]||{})[x.owner==='美樹'?'aeonRefundMethodMiki':'aeonRefundMethodAnju']),
+    ...methods[key]};
+}
+function grantPairFor(code,grantMonth){
+  // 記録済みロットの権利月は、現在の選択方式だけでなく全方式の表から引く
+  // （方式切替後に旧ロットの半年分を取り違えない）。
+  const methods=refundMethodsOf(code);
+  if(methods)for(const m of Object.values(methods))
+    if(m.grantMap&&m.grantMap[String(grantMonth)])return m.grantMap[String(grantMonth)];
+  const c=CONT[code];
+  if(c&&c.grantMap&&c.grantMap[String(grantMonth)])return c.grantMap[String(grantMonth)];
+  return null;
+}
 function grantCycles(x){ // 継続保有型: 付与月から権利月を引く（P0-5。キーgYYYYMMは付与月のまま）
   const c=CONT[x.code];if(!c)return[];const out=[];
-  const map=c.grantMap||Object.fromEntries((c.grantMonths||[]).map(g=>[g,[g,0]]));
+  const rmInfo=refundMethodInfo(x);
+  const map=(rmInfo&&rmInfo.grantMap)||c.grantMap||Object.fromEntries((c.grantMonths||[]).map(g=>[g,[g,0]]));
   for(const [gmStr,pair] of Object.entries(map)){
     const gm=+gmStr,rm=pair[0],yOff=pair[1]||0;
     for(let y=today.getFullYear()-2;y<=today.getFullYear()+1;y++){
@@ -154,6 +198,12 @@ function sharesForCycle(x){
   if(x&&x.key&&x.key!=='__probe__'){
     const rec=(stateOf(x)||{}).sharesAtRecord;
     if(typeof rec==='number')return rec;
+    // 基準日株数は銘柄×名義×権利分の共通データ（base文書のマップ）を品目別入力の次に優先する（P1-7）。
+    // 品目ごとに異なる株数にならないよう、全品目が同じ値を参照する。
+    const b=state[x.code]||{};
+    const map=x.owner==='美樹'?b.sharesAtRecordMiki:b.sharesAtRecordAnju;
+    const rk=recKeyOf(x);
+    if(map&&rk&&typeof map[rk]==='number')return map[rk];
   }
   const sh=x.shares??0,sp=x.split;
   if(!sp||!x.cycle)return sh;
@@ -194,20 +244,29 @@ function minSharesForCycle(def,x){
 
 // ===== 状態の読み取り =====
 function baseOf(x){return state[x.code]||{}}
-function legacyOf(x,owner,sole){
-  const b=state[x.code]||{};
-  const own=state[x.code+'_'+(owner==='美樹'?'miki':'anju')];
+function legacyOf(x,owner,sole,st){
+  st=st||state;
+  const b=st[x.code]||{};
+  const own=st[x.code+'_'+(owner==='美樹'?'miki':'anju')];
   if(own)return{...own,memo:own.memo!==undefined?own.memo:(owner==='美樹'?b.memo:undefined)};
   return(sole||owner==='美樹')?b:{};
 }
 function hasUserData(d){return !!d&&USER_FIELDS.some(f=>d[f]!==undefined&&d[f]!==null&&d[f]!=='')}
-function metaFlags(){return (state[META_KEY]||{}).legacyMigrated||{}}
+// アーカイブ済み旧記録は入力継承・生成抑制の対象にしない（P0-5）
+function hasActiveUserData(d){return hasUserData(d)&&!(d&&d.archivedAt)}
+function metaFlags(st){return ((st||state)[META_KEY]||{}).legacyMigrated||{}}
 function okeyOf(code,owner){return code+'_'+(owner==='美樹'?'miki':'anju')}
 // 同じフィールドに異なる入力がある場合だけ競合とする（undo/revision等の管理フィールドは除く）
 const CONFLICT_FIELDS=['status','balance','count','memo','choice','editedExpiry','editedProc','holdFlag','appliedAt','guideAt','disposedAt','expiredAt','expiredConfirmedAt','completedAt','usedAt','archivedAt'];
 function fieldsConflict(a,b){if(!a||!b)return false;
   return CONFLICT_FIELDS.some(f=>a[f]!==undefined&&a[f]!==null&&a[f]!==''
     &&b[f]!==undefined&&b[f]!==null&&b[f]!==''&&JSON.stringify(a[f])!==JSON.stringify(b[f]))}
+// 明示null/空文字（消去した入力）とフィールド欠損を区別する競合判定（P0-4）。
+// どちらか一方でも「存在する」フィールド同士で値が違えば競合。欠損は競合にしない。
+function explicitFieldsConflict(a,b){if(!a||!b)return false;
+  return CONFLICT_FIELDS.some(f=>f in a&&f in b
+    &&JSON.stringify(a[f]??null)!==JSON.stringify(b[f]??null)
+    &&!( (a[f]===null||a[f]==='')&&(b[f]===null||b[f]==='') ))}
 function flagTargetValid(x,owner,flag){
   if(!flag||!flag.target)return false;
   const okey=okeyOf(x.code,owner),target=String(flag.target);
@@ -220,29 +279,40 @@ function flagTargetValid(x,owner,flag){
 }
 function needsReviewKeys(){const out=new Set();
   for(const f of Object.values(metaFlags()))if(f&&f.needsReview){
+    // 誤移行候補だけでなく救済先（target）も未解決の間は要確認とし、
+    // 確定残高に集計しない（P0-7）
+    if(f.target&&!String(f.target).endsWith('_unconfirmed_main'))out.add(f.target);
     if(f.invalidTarget)out.add(f.invalidTarget);
-    for(const k of f.conflictKeys||[])out.add(k)}
+    for(const k of f.conflictKeys||[])out.add(k);
+    for(const k of f.unresolvedKeys||[])out.add(k)}
   return out}
+function migrationFlagForKey(key){
+  for(const [okey,f] of Object.entries(metaFlags()))
+    if(f&&f.needsReview&&[f.sourceKey,f.target,f.invalidTarget,...(f.conflictKeys||[]),...(f.unresolvedKeys||[])].includes(key))
+      return{okey,flag:f};
+  return null;
+}
 
 // 旧データの移行先を一度だけ確定する（P0-1）。判断できないものは推測せず「権利確定分未確認」。
 // 非main品目しかない銘柄（コロワイド等）の旧残高を存在しない _main キーへ移行しない（P0-02）。
-function legacyTarget(x,owner,sole,legacy){
+function legacyTarget(x,owner,sole,legacy,st){
+  st=st||state;
   const okey=okeyOf(x.code,owner);
   const items=(x.items&&x.items.length)?x.items:[{id:'main'}];
-  const flag=metaFlags()[okey];
+  const flag=metaFlags(st)[okey];
   // 誤移行フラグ（品目IDが実在しない・別名義等）は無効化して再判定する。
   // 誤移行先ドキュメント自体は appendStoredEntries が要確認行として表示する（両方保持: P0-1）。
   if(flagTargetValid(x,owner,flag))return flag.target;
-  if(!hasUserData(legacy))return null;
+  if(!hasUserData(legacy)||legacy.archivedAt)return null; // archived旧記録は継承対象にしない（P0-5）
   if(CONT[x.code]){
     const arrived=legacy.status==='arrived'||typeof legacy.balance==='number';
     if(!arrived)return okey+'_card';
     return okey+'_unconfirmed_main'; // 付与ロットは推測しない
   }
   // 既にサイクルドキュメントへ移行済みならそれが移行先（品目IDが実在するものだけ）
-  const existing=Object.keys(state).filter(k=>{
+  const existing=Object.keys(st).filter(k=>{
     const m=k.match(new RegExp('^'+okey+'_g?\\d{6}_(.+)$'));
-    return m&&items.some(it=>it.id===m[1])&&(state[k]||{}).migratedFrom==='legacy';
+    return m&&items.some(it=>it.id===m[1])&&(st[k]||{}).migratedFrom==='legacy';
   });
   if(existing.length)return existing.sort()[0];
   // 期限が一意に一致するサイクル×品目だけを移行先にする
@@ -265,16 +335,30 @@ function altKeysOf(x){
     keys.push(okeyOf(x.code,x.owner));
   }
   if(x.cycle&&x.item&&x.item.id==='main')keys.push(x.key.replace(/_main$/,'')); // 旧サイクルキー（品目なし）
-  return keys.filter(k=>k&&k!==x.key);
+  // archived旧キーは入力継承対象にしない。本体がarchivedの場合も旧記録を混ぜない（P0-5）
+  if((state[x.key]||{}).archivedAt)return[];
+  return keys.filter(k=>k&&k!==x.key&&!(state[k]||{}).archivedAt);
+}
+function stripMeta(doc){
+  const out={...(doc||{})};
+  for(const f of META_FIELDS)delete out[f];
+  return out;
 }
 function stateOf(x){
   const b=baseOf(x);let own={};
   if(x.ownerUnknown)own={};
   else if(x.storedOnly)own={...(state[x.key]||{})};
-  else{
-    for(const k of altKeysOf(x))if(state[k])own={...own,...state[k]};
+  else if((state[x.key]||{}).archivedAt){
+    own={...(state[x.key]||{})}; // アーカイブ済み行はそのドキュメントだけを読む（P0-5）
+  }else{
+    // 旧キーのアーカイブ／統合メタは継承しない（P0-5）。明示null/空文字は
+    // 欠損と区別し、旧キーの値で上書きしない（スプレッド順で新キーが勝つ: P0-4）
+    for(const k of altKeysOf(x))if(state[k])own={...own,...stripMeta(state[k])};
     own={...own,...(state[x.key]||{})}; // 新キーが優先、旧キーの未移行フィールドは消さない
-    if(!state[x.key]&&x.legacyKey===x.key)own={...legacyOf(x,x.owner,x.sole),...own};
+    if(!state[x.key]&&x.legacyKey===x.key){
+      const leg=legacyOf(x,x.owner,x.sole);
+      if(!leg.archivedAt)own={...stripMeta(leg),...own};
+    }
   }
   return{...own,ownerLabel:b.ownerLabel,sharesMiki:b.sharesMiki,sharesAnju:b.sharesAnju,
     holdingStartMiki:b.holdingStartMiki||own.holdingStartMiki,
@@ -285,6 +369,11 @@ function stateOf(x){
     minSharesSinceSharesAnju:b.minSharesSinceSharesAnju??own.minSharesSinceSharesAnju,
     numberChangedMiki:b.numberChangedMiki,numberChangedAnju:b.numberChangedAnju,
     continuousConfirmedMiki:b.continuousConfirmedMiki,continuousConfirmedAnju:b.continuousConfirmedAnju,
+    // 名簿登録日・返金方式はbase文書に保存される。判定側（NTT/ソフトバンク）へ必ず引き継ぐ（P0-2/P1-4）
+    registryStartMiki:b.registryStartMiki||own.registryStartMiki,
+    registryStartAnju:b.registryStartAnju||own.registryStartAnju,
+    aeonRefundMethodMiki:b.aeonRefundMethodMiki,aeonRefundMethodAnju:b.aeonRefundMethodAnju,
+    sharesAtRecordMiki:b.sharesAtRecordMiki,sharesAtRecordAnju:b.sharesAtRecordAnju,
     nttReceived2:b.nttReceived2,nttReceived5:b.nttReceived5,
     nttReceived2Miki:b.nttReceived2Miki,nttReceived5Miki:b.nttReceived5Miki,
     nttReceived2Anju:b.nttReceived2Anju,nttReceived5Anju:b.nttReceived5Anju};
@@ -340,10 +429,11 @@ function orphanStocks(){
   }
   return Object.values(out);
 }
-function ownersFor(x){
+function ownersFor(x,st){
+  st=st||state;
   // 名義別株数が欠損している場合は合計株数を単一名義に割り当てない（P0-3）。
   // 明示0株は売却扱い。欠損名義に記録がある場合は、その記録の名義として残す（株数は未取得）。
-  const b=state[x.code]||{};const owners=[];
+  const b=st[x.code]||{};const owners=[];
   const known={'美樹':typeof b.sharesMiki==='number'?b.sharesMiki:null,
                '杏珠':typeof b.sharesAnju==='number'?b.sharesAnju:null};
   for(const name of['美樹','杏珠'])
@@ -352,8 +442,8 @@ function ownersFor(x){
   for(const name of['美樹','杏珠']){
     if(owners.some(o=>o.name===name))continue;
     const okey=okeyOf(x.code,name);
-    const has=Object.keys(state).some(k=>k.startsWith(okey+'_')&&hasUserData(state[k]))
-      ||hasUserData(state[okey]);
+    const has=Object.keys(st).some(k=>k.startsWith(okey+'_')&&hasUserData(st[k]))
+      ||hasUserData(st[okey]);
     if(has)owners.push({name,shares:known[name],sold:known[name]===0,sharesUnknown:known[name]===null});
   }
   if(!x.ended&&!x.abolished&&stateLoaded){ // 廃止銘柄に名義未確認の仮行を作らない
@@ -400,13 +490,13 @@ function entries(){
         if(!o.sharesUnknown||state[okey+'_card'])
           out.push({...base,key:okey+'_card',cycle:null,item:{id:'card',label:CONT[x.code].card,type:'カード',expiry:null,applyMode:'none'},
             legacyKey,groupKey:okey+'_card',isCard:true});
-        const cs=grantCycles(x);
+        const cs=grantCycles(base); // 名義ごとの返金方式で生成する（P1-4）
         // 記録がある付与分は年範囲外でも生成する（古いロットを消さない）
         for(const id of Object.keys(state)){
           const m=id.match(new RegExp('^'+okey+'_g(\\d{4})(\\d{2})(_.+)?$'));
           if(m&&!cs.some(c=>c.suffix==='g'+m[1]+m[2])){
             const gm=+m[2],gy=+m[1];
-            const pair=(CONT[x.code].grantMap||{})[String(gm)]||[gm,0];
+            const pair=grantPairFor(x.code,gm)||[gm,0]; // 方式切替前の旧ロットも権利月を正しく引く
             const ry=gy+(pair[1]||0);
             cs.push({recordMonth:pair[0],recordYear:ry,recordDate:new Date(ry,pair[0],0),
               grantMonth:gm,grantYear:gy,arrivalMonth:gm,arrivalDate:new Date(gy,gm-1,15),
@@ -432,7 +522,7 @@ function entries(){
         for(const c of[...pick.values()].sort((a,b)=>a.recordDate-b.recordDate))
           for(const it of (grantItems.length?grantItems:[{id:'main'}])){
             const item=it.id==='main'
-              ?{...it,label:CONT[x.code].event,type:it.type||x.type,expiry:it.expiry||null}
+              ?{...it,label:(refundMethodInfo(base)||{}).event||CONT[x.code].event,type:it.type||x.type,expiry:it.expiry||null}
               :{...it}; // 申込要否は品目applyModeだけを見る（CONT一律noApplyは廃止: P0-4）
             if(o.sharesUnknown&&!hasUserData(state[okey+'_'+c.suffix+'_'+item.id]))continue;
             push(c,item);
@@ -481,20 +571,33 @@ function entries(){
       if(x.annualOnce&&cs.length){
         const anchor=softbankAnchor(base);
         if(anchor){
-          const keep=new Set(cs.filter(c=>backedSuffixes.has(c.suffix)
-            ||(c.recordMonth===anchor.month&&c.recordYear>=anchor.year+1))
-            .map(c=>c.suffix));
-          // 繰延べ: 期日超過・未申請の直近分がある場合、次基準日分も生成する（失権ではない: P0-7）
-          const past=[...cs].filter(c=>keep.has(c.suffix)&&c.recordDate<today)
-            .sort((a,b)=>b.recordDate-a.recordDate)[0];
-          if(past){
-            const pk=okey+'_'+past.suffix+'_main';
-            if(!(state[pk]||{}).appliedAt){
-              const nxt=cs.filter(c=>c.recordDate>past.recordDate)
-                .sort((a,b)=>a.recordDate-b.recordDate)[0];
-              if(nxt&&nxt.recordDate>today)keep.add(nxt.suffix); // 過去の繰延べ先は次の年次分と重なるため生成しない
-            }
-          }
+          // 権利ID（年次サイクル）と申請期日・繰延べ先を分離する（P0-3）。
+          // 未申請の年次権利がある間は、次年次分を新たな未申込タスクとして生成しない。
+          // 期日超過分は失権ではなく、同じ権利の申請期日が次の基準日へ繰り延べられる
+          // （softbankDeadline が繰延べ先を返す）。申請済み・受領済み・使用済み・
+          // 旧記録（品目なしキー／legacy移行先）がある分は解決済みとして次年次分を出す。
+          const rights=cs.filter(c=>c.recordMonth===anchor.month&&c.recordYear>=anchor.year+1)
+            .sort((a,b)=>a.recordDate-b.recordDate);
+          const docOf=c=>state[okey+'_'+c.suffix+'_main']||state[okey+'_'+c.suffix]
+            ||(legacyKey===okey+'_'+c.suffix+'_main'?legacy:null)||{};
+          const resolved=c=>{const d=docOf(c);
+            return !!(d.appliedAt||d.disposedAt||d.archivedAt||d.completedAt||d.lastReceivedAt
+              ||typeof d.balance==='number'||typeof d.count==='number'
+              ||['applied','arrived','unused','partial','used','completed','expired','skip'].includes(d.status))};
+          // 解決済みの年次権利より前の未申請分は、その受給に統合されたものとして
+          // 次年次分をブロックしない（使用済み記録で次タスクが出るようにする）
+          const lastResolvedIdx=rights.reduce((acc,c,i)=>resolved(c)?i:acc,-1);
+          const currentRights=rights.slice(lastResolvedIdx+1);
+          const backedUnresolved=currentRights.filter(c=>backedSuffixes.has(c.suffix)&&!resolved(c)&&c.recordDate<=today);
+          const pastUnresolved=currentRights.filter(c=>!resolved(c)&&c.recordDate<today);
+          const nextRight=currentRights.find(c=>!resolved(c)&&c.recordDate>=today);
+          // 記録がある未解決分は最も古いものを、記録がない場合は直近の期日超過分を
+          // （繰延べで統合された）唯一の未申請タスクとする
+          const primary=backedUnresolved[0]||pastUnresolved[pastUnresolved.length-1]||nextRight||null;
+          const keep=new Set();
+          for(const c of cs)if(backedSuffixes.has(c.suffix))keep.add(c.suffix); // 既存記録は消さない
+          if(primary)keep.add(primary.suffix);
+          // 解決済みの直近分は表示用に残す（記録がある場合のみ。空行は作らない）
           cs=cs.filter(c=>keep.has(c.suffix));
         }
       }
@@ -568,11 +671,12 @@ function entries(){
 // 変更済み品目ID、未知キー等）を、推測で統合せず1記録1行の要確認行として表示する。
 function integratedTargetFor(k,list,byKey){
   const doc=state[k]||{};
-  if(doc.integratedInto&&byKey.has(doc.integratedInto)
+  if(doc.archivedAt)return null; // アーカイブ済み記録は個別行として残す（解除できるように: P0-5）
+  if(doc.integratedInto&&byKey.has(doc.integratedInto)&&!(state[doc.integratedInto]||{}).archivedAt
     &&(!doc.updatedAt||!doc.integratedAt||doc.updatedAt<=doc.integratedAt))
     return doc.integratedInto; // 統合後に旧キーが直接編集された場合は再び要確認に戻す
   for(const e of list)
-    if(altKeysOf(e).includes(k)&&!fieldsConflict(doc,state[e.key]||{}))return e.key;
+    if(altKeysOf(e).includes(k)&&!(state[e.key]||{}).archivedAt&&!fieldsConflict(doc,state[e.key]||{}))return e.key;
   const m=k.match(/^([0-9A-Z]+)(?:_(miki|anju))?$/); // 旧記録ソースは銘柄キー／名義キーだけ
   if(m){
     const code=m[1],owner=m[2]==='miki'?'美樹':m[2]==='anju'?'杏珠':null;
@@ -580,12 +684,13 @@ function integratedTargetFor(k,list,byKey){
       const flag=metaFlags()[okeyOf(code,owner)];
       const stock=DATA.find(d=>d.code===code);
       if(flag&&stock&&flagTargetValid(stock,owner,flag)&&byKey.has(flag.target)
-        &&state[flag.target]&&!flag.needsReview
+        &&state[flag.target]&&!state[flag.target].archivedAt&&!flag.needsReview
         &&(state[flag.target].migratedFrom==='legacy'||!fieldsConflict(doc,state[flag.target])))
         return flag.target;
     }
     for(const e of list)
       if(e.code===code&&(!owner||e.owner===owner)&&e.legacyKey===e.key
+        &&!(state[e.key]||{}).archivedAt
         &&(!state[e.key]||!fieldsConflict(doc,state[e.key])))return e.key;
   }
   return null;
@@ -629,20 +734,24 @@ function storedEntryFor(k,doc){
     groupKey:'stored-'+[...k].map(c=>c.codePointAt(0).toString(16)).join('-')};
 }
 function appendStoredEntries(out){
-  const storedKeys=Object.keys(state).filter(k=>hasUserData(state[k]));
-  // gキー実績があるのに現行生成で作られた空の非g行、未知品目実績がある過去サイクルの
-  // 空の現行品目行は、同じ給付の二重表示になるため生成行側だけを抑える（保存記録は消さない）。
+  const storedKeys=Object.keys(state).filter(k=>hasActiveUserData(state[k]));
+  // 対応が確定した重複だけ生成行側を抑える（保存記録は消さない）。
+  // - gキー（付与ロット）実績があるのに現行生成で作られた空の非g行
+  // - 返金方式切替で同一半年分の記録済みロットがあるのに生成された空の別方式ロット（P1-4）
+  // 未知品目の旧記録があるだけでは、同一サイクルの正常品目（main/longbonus等）を
+  // 消さない（P0-6）。未確認行と正規候補は別々に表示する。
   const filtered=out.filter(e=>{
     if(e.ownerUnknown||e.isCard||!e.cycle)return true;
-    if(hasUserData(state[e.key])||altKeysOf(e).some(k=>hasUserData(state[k])))return true;
+    if(hasActiveUserData(state[e.key])||altKeysOf(e).some(k=>hasActiveUserData(state[k])))return true;
     const okey=okeyOf(e.code,e.owner);
     if(!e.cycle.grant&&storedKeys.some(k=>k.startsWith(okey+'_g'+e.cycle.suffix+'_')))return false;
-    if(e.cycle.recordDate<today){
-      const knownIds=new Set((e.items||[]).map(it=>it.id));
-      const unknownSameCycle=storedKeys.some(k=>{
-        const mm=k.match(new RegExp('^'+okey+'_g?'+e.cycle.suffix.replace(/^g/,'')+'_(.+)$'));
-        return mm&&!knownIds.has(mm[1])});
-      if(unknownSameCycle)return false;
+    if(e.cycle.grant&&CONT[e.code]){
+      const recSuffix=e.cycle.recordYear+String(e.cycle.recordMonth).padStart(2,'0');
+      const dupRecorded=out.some(o=>o!==e&&o.code===e.code&&o.owner===e.owner&&o.cycle&&o.cycle.grant
+        &&o.item.id===e.item.id
+        &&(o.cycle.recordYear+String(o.cycle.recordMonth).padStart(2,'0'))===recSuffix
+        &&hasActiveUserData(state[o.key]));
+      if(dupRecorded)return false;
     }
     return true;
   });
@@ -655,9 +764,43 @@ function appendStoredEntries(out){
     if(integratedTargetFor(k,filtered,byKey))continue;
     const e=storedEntryFor(k,doc);filtered.push(e);byKey.set(k,e);
   }
+  const resolvedKeep=new Set();
+  for(const f of Object.values(metaFlags()))
+    if(f&&!f.needsReview&&f.resolvedKeepKey)resolvedKeep.add(f.resolvedKeepKey);
   for(const e of filtered){
     e.archived=!!(state[e.key]||{}).archivedAt;
     if(review.has(e.key))e.needsReview=true;
+    if(resolvedKeep.has(e.key)&&!e.archived){e.resolvedKeep=true;e.needsReview=false}
+  }
+  // 同一半年分に両方式の記録がある場合は両方を要確認とし、確定残高に入れない（P1-4）
+  const grantGroups=new Map();
+  for(const e of filtered){
+    if(!e.cycle||!e.cycle.grant||!CONT[e.code]||e.archived)continue;
+    if(!hasActiveUserData(state[e.key]))continue;
+    const gk=[e.code,e.owner,e.cycle.recordYear,e.cycle.recordMonth,e.item.id].join('|');
+    if(!grantGroups.has(gk))grantGroups.set(gk,[]);
+    grantGroups.get(gk).push(e);
+  }
+  for(const list of grantGroups.values())
+    if(list.length>1)for(const e of list){e.needsReview=true;e.duplicateGrant=true}
+  // 年1回権利（ソフトバンク等）: 記録がある未解決分が複数あっても、
+  // 未申込タスクは最も古い1件だけとし、他は重複タスクとして扱わない（P0-3）
+  const annualGroups=new Map();
+  for(const e of filtered){
+    if(!e.annualOnce||e.storedOnly||e.archived||!e.cycle)continue;
+    const gk=e.code+'|'+e.owner;
+    if(!annualGroups.has(gk))annualGroups.set(gk,[]);
+    annualGroups.get(gk).push(e);
+  }
+  for(const list of annualGroups.values()){
+    const sorted=[...list].sort((a,b)=>a.cycle.recordDate-b.cycle.recordDate);
+    const lastResolved=sorted.filter(e=>softbankResolved(e)).pop();
+    const unresolved=sorted.filter(e=>['unapplied','guide_waiting'].includes(phaseOf(e)));
+    // 解決済み権利より前の未申請記録は統合済みとしてタスクにしない
+    for(const e of unresolved)
+      if(lastResolved&&e.cycle.recordDate<lastResolved.cycle.recordDate)e.taskSuppressed=true;
+    const current=unresolved.filter(e=>!e.taskSuppressed);
+    for(const e of current.slice(1))e.taskSuppressed=true;
   }
   return filtered;
 }
@@ -687,6 +830,9 @@ function groups(list){
 function itemExpiryRule(x){
   const it=x.item||{};
   if(it.noExpiry)return null;
+  // 年度別に確定した期限（master expiryByRecord）があれば一般ルールより優先する
+  if(it.expiryByRecord&&x.cycle&&it.expiryByRecord[recKeyOf(x)])
+    return it.expiryByRecord[recKeyOf(x)];
   const rule=it.expiry;
   if(rule&&x.cycle){
     if(rule.relMonthEnd!==undefined){
@@ -735,7 +881,8 @@ function expiryOf(x){
   return null;
 }
 function softbankAnchor(x){
-  const st=(x&&x.key)?(stateOf(x)||{}):(state[x.code]||{});
+  // 明示名簿登録日（base文書）を最優先する。stateOf経由でもbase直接でも拾う（P0-2）
+  const st={...(state[x.code]||{}),...((x&&x.key)?(stateOf(x)||{}):{})};
   const reg=x.owner==='美樹'?st.registryStartMiki:st.registryStartAnju;
   const holdStr=x.owner==='美樹'?st.holdingStartMiki:st.holdingStartAnju;
   const ms=minSinceFrom(st,x.owner,100);
@@ -749,12 +896,19 @@ function softbankAnchor(x){
     }
   return null;
 }
-function softbankDeadline(x){
-  // 申請期日 = 起点の翌年同日（このサイクルのrecordDate）。期日超過・未申請なら
-  // 失権ではなく、申請日以降に先に到来する基準日が新たな期日（P0-7）。
-  if(!x.cycle)return null;
+function softbankResolved(x){
   const st=stateOf(x)||{};
-  if(st.appliedAt)return x.cycle.recordDate;
+  return !!(st.appliedAt||st.disposedAt||st.archivedAt||st.completedAt||st.lastReceivedAt
+    ||typeof st.balance==='number'||typeof st.count==='number'
+    ||['applied','arrived','unused','partial','used','completed','expired','skip'].includes(st.status));
+}
+function softbankDeadline(x){
+  // 権利ID（cycle）とは別に申請期日を持つ。申請期日 = 起点の翌年同日
+  // （このサイクルのrecordDate）。期日超過・未申請なら失権ではなく、
+  // 申請日以降に先に到来する基準日が新たな期日＝繰延べ先（P0-3）。
+  // 申請済み・受領済み・使用済みの権利は繰り延べない。
+  if(!x.cycle)return null;
+  if(softbankResolved(x))return x.cycle.recordDate;
   if(today<=x.cycle.recordDate)return x.cycle.recordDate;
   for(let y=today.getFullYear()-1;y<=today.getFullYear()+1;y++)
     for(const [m,d] of [[3,31],[9,30]]){
@@ -763,7 +917,16 @@ function softbankDeadline(x){
     }
   return null;
 }
+function softbankRightInfo(x){
+  if(!x.cycle)return null;
+  const deadline=softbankDeadline(x);
+  return{rightId:x.key||x.cycle.suffix,cycleSuffix:x.cycle.suffix,
+    applicationDeadline:deadline?iso(deadline):null,
+    deferredTo:(deadline&&today>x.cycle.recordDate&&!softbankResolved(x))?iso(deadline):null,
+    resolved:softbankResolved(x),taskSuppressed:!!x.taskSuppressed};
+}
 function procOf(x){
+  if(x.taskSuppressed)return null; // 年1回権利の重複タスクに期限を付けない（P0-3）
   const st=stateOf(x)||{};
   if(st.editedProc)return new Date(st.editedProc+'T00:00:00'); // 手入力は常に優先
   if(applyModeOf(x)==='none')return null;
@@ -853,15 +1016,55 @@ function choiceOf(x){return (stateOf(x)||{}).choice||null}
 // U.S.M.H（3222）の食品等の優待品だけは、届いた時点で完了とし「使った」管理をしない。
 function isUsmhFood(x){return x.code==='3222'&&/食品|優待品/.test(choiceOf(x)||'')}
 function isChoiceFlow(x){return isChoice(x)}
+// 選択待ち（P1-3）: 案内到着後・未選択の間は「選択待ち」タスクとして出す。
+// 食品希望を記録するまで申込タスクが出ないと、食品を選ぶ機会を見落とすため。
+// 選択期限は年度別案内で決まるため master の choice.choiceDeadlineByRecord があれば使い、
+// なければ発送開始月（shipMonthsの先頭月）に入ったら既定（券）へ移行したものとして扱う。
+// 案内到着を記録済み（guideAt/status=guide）の場合は、発送開始後も選択待ちを残す。
+function choiceDeadlineOf(x){
+  const ch=x.item&&x.item.choice;if(!ch||!x.cycle)return null;
+  const byRec=ch.choiceDeadlineByRecord&&ch.choiceDeadlineByRecord[recKeyOf(x)];
+  if(byRec)return new Date(byRec+'T00:00:00');
+  const st=stateOf(x)||{};
+  if(st.editedProc)return new Date(st.editedProc+'T00:00:00');
+  return null;
+}
+function choiceWaitingInfo(x){
+  if(!isChoice(x)||applyModeOf(x)!=='choice-only')return null;
+  const st=stateOf(x)||{};
+  if(st.choice||st.appliedAt)return null;
+  if(!x.cycle||x.cycle.recordDate>today)return null;
+  if(!['waiting','guide',undefined].includes(st.status))return null;
+  const guideDate=guideDateOf(x);
+  const guideRecorded=!!(st.guideAt||st.status==='guide');
+  if(!guideRecorded&&guideDate&&today<guideDate)return null; // 案内到着前
+  const deadline=choiceDeadlineOf(x);
+  if(deadline&&today>deadline)
+    return{waiting:false,overdueDefault:true,deadline,guideRecorded};
+  const ch=x.item.choice;
+  const ship=ch.shipMonths&&ch.shipMonths[String(x.cycle.recordMonth)];
+  if(ship&&!guideRecorded&&!deadline){
+    const shipStart=new Date(x.cycle.recordYear+(ship[0]<=x.cycle.recordMonth?1:0),ship[0]-1,1);
+    if(today>=shipStart)return{waiting:false,overdueDefault:true,deadline:null,guideRecorded};
+  }
+  return{waiting:true,overdueDefault:false,deadline,guideRecorded,
+    options:choiceOptionsOf(x)||[]};
+}
+function isChoiceWaiting(x){const i=choiceWaitingInfo(x);return !!(i&&i.waiting)}
 // 選択制・カタログ型の遷移を一覧でも分かるようにする表示文。
 function flowText(x){
   if(!isChoiceFlow(x))return null;
   const ph=phaseOf(x),choice=choiceOf(x);
-  if(ph==='guide_waiting')return'案内到着待ち → 未申込 → 申込済み → 届いた';
+  if(ph==='guide_waiting')return'案内到着待ち → 未選択確認 → 選択（申込不要のものは到着待ち／要申込のものは申込）';
+  if(ph==='choice_waiting')return'案内到着 → 未選択確認 → '+(choiceOptionsOf(x)||[]).join(' ／ ');
   if(ph==='unapplied')return choice?`選択済み（${choice}）・未申込`:'未申込：選択・申込が必要です';
   if(ph==='applied_waiting')return`申込済み${choice?'（'+choice+'）':''}・発送待ち`;
   if(ph==='completed')return`申込済み${choice?'（'+choice+'）':''} → 届いた（完了）`;
-  if(ph==='arrival_waiting')return choice?`選択済み（${choice}）・到着待ち`:'到着待ち';
+  if(ph==='arrival_waiting'){
+    const ci=choiceWaitingInfo(x);
+    if(ci&&ci.overdueDefault)return'未選択のまま選択期限を過ぎた可能性 → 既定（'
+      +((x.item.choice&&x.item.choice.defaultOption)||'既定の優待')+'）へ移行したか確認';
+    return choice?`選択済み（${choice}）・到着待ち`:'到着待ち';}
   if(ph==='unused'||ph==='partial')return choice?`選択済み（${choice}） → 届いた（未使用）`:'届いた（未使用）';
   if(ph==='used')return choice?`選択済み（${choice}） → 使用済み`:'使用済み';
   return null;
@@ -878,7 +1081,10 @@ function phaseOf(x){
   if(raw==='expired')return'expired';
   if(raw==='ineligible')return'ineligible';
   if(raw==='applied')return'applied_waiting';
-  if(raw==='guide')return'unapplied';
+  if(raw==='guide'){
+    if(isChoiceWaiting(x))return'choice_waiting';
+    if(isChoice(x)&&applyModeOf(x)==='choice-only'&&!needsApply(x))return'arrival_waiting';
+    return'unapplied';}
   if(raw==='arrived'||raw==='unused'||raw==='partial'){
     const e=days(expiryOf(x));
     // 残高0・枚数不明／残高不明・枚数0も状態確認が必要。両方0のときだけ使い切り扱い（P1-10）
@@ -888,6 +1094,11 @@ function phaseOf(x){
   }
   // waiting 系（選択しただけでは申込済みにしない）
   if(s.appliedAt)return'applied_waiting';
+  if(isChoiceWaiting(x))return'choice_waiting';
+  if(isChoice(x)&&applyModeOf(x)==='choice-only'&&!s.choice){
+    const gd=guideDateOf(x);
+    if(gd&&today<gd)return'guide_waiting'; // 案内到着前は到着待ちと混ぜない
+  }
   if(needsApply(x)){
     const guideDate=guideDateOf(x);
     if(guideDate){
@@ -991,7 +1202,9 @@ function judgeByCount(x,{minShares,needCount,per,label}){
 function duskinJudge(x){
   if(x.ownerUnknown||x.sharesUnknown)return{cat:'unknown',label:'長期保有優待：判定不能（名義別株数未取得）',cls:''};
   const s=stateOf(x);const ms=minSinceFrom(s,x.owner,100);
-  const startStr=(x.owner==='美樹'?s.holdingStartMiki:s.holdingStartAnju)||(ms&&ms.date);
+  // 明示名簿登録日があれば保有開始日より優先し、保有開始日空欄でも判定する（P0-2）
+  const regStr=x.owner==='美樹'?s.registryStartMiki:s.registryStartAnju;
+  const startStr=regStr||(x.owner==='美樹'?s.holdingStartMiki:s.holdingStartAnju)||(ms&&ms.date);
   if(sharesForCycle(x)<100&&!x.sold)return{cat:'out',label:'長期保有優待：対象外（100株以上必要）',cls:''};
   if(!startStr||!x.cycle)return{cat:'unknown',label:'長期保有優待：判定不能（保有開始日未入力）',cls:''};
   const rd=x.cycle.recordDate;
@@ -1029,13 +1242,15 @@ function nttYears(x){
 function nttJudge(x){
   if(x.ownerUnknown||x.sharesUnknown)return{cat:'unknown',label:'長期保有優待：判定不能（名義別株数未取得）',cls:''};
   const s=stateOf(x);const ms=minSinceFrom(s,x.owner,100);
-  const startStr=(x.owner==='美樹'?s.holdingStartMiki:s.holdingStartAnju)||(ms&&ms.date);
+  // 明示名簿登録日があれば保有開始日より優先し、保有開始日空欄でも判定する（P0-2）
+  const regStr=x.owner==='美樹'?s.registryStartMiki:s.registryStartAnju;
+  const startStr=regStr||(x.owner==='美樹'?s.holdingStartMiki:s.holdingStartAnju)||(ms&&ms.date);
   if(sharesForCycle(x)<100&&!x.sold)return{cat:'out',label:'長期保有優待：対象外（100株以上必要）',cls:''};
   const numChanged=x.owner==='美樹'?s.numberChangedMiki:s.numberChangedAnju;
   const confirmed=x.owner==='美樹'?s.continuousConfirmedMiki:s.continuousConfirmedAnju;
   if(numChanged&&!confirmed)
     return{cat:'unknown',label:'長期保有優待：判定不能（株主番号変更のため起算日未確認）',cls:''};
-  if(!startStr||!x.cycle)return{cat:'unknown',label:'長期保有優待：判定不能（保有開始日未入力）',cls:''};
+  if(!startStr||!x.cycle)return{cat:'unknown',label:'長期保有優待：判定不能（保有開始日・名簿登録日未入力）',cls:''};
   const ny=nttYears(x);if(!ny)return{cat:'unknown',label:'長期保有優待：判定不能（起算日未確認）',cls:''};
   const years=ny.years;
   if(years>=2&&years<3){
@@ -1099,7 +1314,7 @@ function reqJudge(x){
 }
 function reqExcluded(x){
   if(hasReceivedRecord(x))return null; // 受領実績がある分を現在の判定で消さない（P1-9）
-  if(!['arrival_waiting','guide_waiting','unapplied'].includes(phaseOf(x)))return null;
+  if(!['arrival_waiting','guide_waiting','unapplied','choice_waiting'].includes(phaseOf(x)))return null;
   const j=reqJudge(x);
   return j&&j.cat==='out'?j:null; // 対象外が確実な場合だけ自動除外
 }
@@ -1107,7 +1322,7 @@ function reqUnknown(x){
   // 受給要件が必須の銘柄で保有開始日未入力など判定不能な場合は、
   // 「届く見込み」として日常画面（もうすぐ届く/到着遅延/未申込）に出さない。
   // すべて・マスター表示では「判定不能」と明示する。受領記録がある分は消さない。
-  if(!['arrival_waiting','guide_waiting','unapplied'].includes(phaseOf(x)))return null;
+  if(!['arrival_waiting','guide_waiting','unapplied','choice_waiting'].includes(phaseOf(x)))return null;
   const j=reqJudge(x);
   if(!j||j.cat!=='unknown')return null;
   const st=stateOf(x)||{};
@@ -1170,10 +1385,13 @@ function delayed(x){
   return k<cur&&x.cycle&&x.cycle.recordDate<=today; // 古い未記録分も確認タスクとして残す（P1-4）
 }
 function unappliedReason(x){
+  if(x.taskSuppressed)return null; // 年1回権利の重複タスク（P0-3）
   if(applyCheckNeeded(x)&&x.cycle&&x.cycle.recordDate<=today&&!notArriving(x))
     return'申込要否・要確認';
   if(notArriving(x))return null;
   const ph=phaseOf(x);
+  if(ph==='choice_waiting')
+    return'選択待ち（'+(choiceOptionsOf(x)||[]).join('／')+'）'; // P1-3
   if(ph!=='unapplied')return null; // 案内到着待ちは未申込に入れない
   if(procOverdue(x))return null; // 期限超過は失効・期限切れ（確認タスク）へ
   // 申込期限が不明・到着予定月が古いことを理由に未申込から消さない（P1-4）
@@ -1182,7 +1400,11 @@ function unappliedReason(x){
 const FILTERS={
  soon:{label:'もうすぐ届く',fn:x=>!!soonReason(x)&&!dailyExcluded(x)},
  delayed:{label:'到着遅延',fn:x=>delayed(x)&&!dailyExcluded(x)},
- unapplied:{label:'未申込',fn:x=>!!unappliedReason(x)&&!reqExcluded(x)&&(!reqUnknown(x)||applyCheckNeeded(x))&&!dailyExcluded(x)},
+ unapplied:{label:'未申込',fn:x=>!!unappliedReason(x)&&!reqExcluded(x)
+   &&(!reqUnknown(x)||applyCheckNeeded(x)||phaseOf(x)==='choice_waiting')&&!dailyExcluded(x)},
+ // 判定不能でも申込期限が迫るものは日常画面から消さず、別枠で要確認表示する（P1-7）
+ reviewSoon:{label:'判定不能・期限接近',fn:x=>!!reqUnknown(x)&&!!unappliedReason(x)
+   &&days(procOf(x))!==null&&days(procOf(x))<=90&&!dailyExcluded(x)},
  unused:{label:'未使用',fn:x=>['unused','partial'].includes(phaseOf(x))&&!dailyExcluded(x)},
  expired:{label:'失効・期限切れ',fn:x=>((phaseOf(x)==='expired'&&!expiredConfirmed(x))||(procOverdue(x)&&!reqExcluded(x)&&!notArriving(x)))&&!dailyExcluded(x)},
  hold:{label:'保留中',fn:x=>holdFlag(x)&&!dailyExcluded(x)},
@@ -1198,7 +1420,10 @@ const FILTERS={
 function holdingStartOf(x){const st=stateOf(x)||{};return x.owner==='美樹'?st.holdingStartMiki:st.holdingStartAnju}
 // 保有開始日の入力対象は、名義が確定し受給条件を満たす（または受領実績のある）分だけ。
 // 名義未確認・名義別株数未取得・株数不足・廃止は入力しても判定に使えないため数えない。
-function noStart(x){return !x.isCard&&!x.sold&&!x.ownerUnknown&&!x.sharesUnknown&&!x.abolished&&!shareInsufficient(x)&&!holdingStartOf(x)}
+function registryStartOf(x){const st=stateOf(x)||{};return x.owner==='美樹'?st.registryStartMiki:st.registryStartAnju}
+function noStart(x){
+  if(['9432','9434'].includes(x.code)&&registryStartOf(x))return false; // 名簿登録日で判定できる（P0-2）
+  return !x.isCard&&!x.sold&&!x.ownerUnknown&&!x.sharesUnknown&&!x.abolished&&!shareInsufficient(x)&&!holdingStartOf(x)}
 function noStartRows(){
   const seen=new Map();
   for(const x of entries()){
@@ -1256,7 +1481,9 @@ function holdingYearsAt(x,rowMin){
   const st=stateOf(x)||{};
   const ms=minSinceFrom(st,x.owner,rowMin??null);
   const minSince=ms?ms.date:null;
-  const startStr=(x.owner==='美樹'?st.holdingStartMiki:st.holdingStartAnju)||minSince;
+  const regStr=['9432','9434'].includes(x.code)
+    ?(x.owner==='美樹'?st.registryStartMiki:st.registryStartAnju):null;
+  const startStr=regStr||(x.owner==='美樹'?st.holdingStartMiki:st.holdingStartAnju)||minSince;
   if(!startStr||!x.cycle)return null;
   const numChanged=x.owner==='美樹'?st.numberChangedMiki:st.numberChangedAnju;
   const confirmed=x.owner==='美樹'?st.continuousConfirmedMiki:st.continuousConfirmedAnju;
@@ -1378,6 +1605,12 @@ function benefitFor(x){
     const a=amountFor(x);
     return a&&a.amount?`買い物優待券（選択済み） ${yen(a.amount)}円分`:'買い物優待券（選択済み）';
   }
+  if(x.code==='3222'&&!choiceOf(x)&&isChoice(x)){
+    // 未選択時に食品の現物価値と誤認させない。金額は券選択時の額面（P1-3）
+    const a=amountFor(x);
+    return a&&a.amount?`未選択：買い物優待券 ${yen(a.amount)}円分（券選択時の額面）／食品等の優待品と選択`
+                      :'未選択：買い物優待券／食品等の優待品と選択';
+  }
   if(x.abolished)return x.benefit||'株主優待制度は廃止済み';
   if(shareInsufficient(x)){
     const e=eligibilityOf(x);
@@ -1451,6 +1684,8 @@ function typeGroup(x){
 function normalizeUnit(u){return u==='ポイント'?'pt':u}
 function unitOf(x){
   const it=x.item||{},prog=it.program||'';
+  const rmInfo=refundMethodInfo(x);
+  if(rmInfo&&rmInfo.program&&/WAON POINT/.test(rmInfo.program)&&it.id==='main')return'pt';
   if(/PayPayマネーライト|TOYOTA Wallet/.test(prog))return'円'; // 円建て残高をptと表示しない
   if(/dポイント|Vポイント|Ponta|ポイント|QOLism/.test(prog))return'pt';
   if(it.unit)return normalizeUnit(it.unit);
@@ -1463,7 +1698,8 @@ function unitOf(x){
 }
 function typeTotalsHtml(){
   // 要確認の旧記録は両方表示するが、確定するまで残高集計には入れない（二重計上防止）
-  const rows=entries().filter(x=>['unused','partial'].includes(phaseOf(x))&&!x.archived&&!x.needsReview&&!x.storedOnly&&!x.unconfirmed);
+  const rows=entries().filter(x=>['unused','partial'].includes(phaseOf(x))&&!x.archived&&!x.needsReview
+    &&(!x.storedOnly||x.resolvedKeep)&&(!x.unconfirmed||x.resolvedKeep));
   if(!rows.length)return'';
   const g={};
   for(const x of rows){
@@ -1494,6 +1730,46 @@ function typeTotalsHtml(){
   }
   return h;
 }
+// 未解決（要確認）残高は確定残高に含めず、別枠で表示する（P0-7）。
+// typeTotalsHtml（確定残高）とは分離し、画面では両方を並べて出す。
+function unresolvedRows(){
+  return entries().filter(x=>['unused','partial','expired'].includes(phaseOf(x))
+    &&!x.archived&&!x.resolvedKeep&&(x.needsReview||x.storedOnly||x.unconfirmed)
+    &&(balOf(x)!==null||cntOf(x)!==null));
+}
+function unresolvedTotalsHtml(){
+  const rows=unresolvedRows();
+  if(!rows.length)return'';
+  // 移行競合の候補同士は同じ残高の代替案なので合計せず、候補額を並べて表示する（P0-7）
+  const migGroups=new Map(),others=[];
+  for(const x of rows){
+    const mf=migrationFlagForKey(x.key);
+    if(mf){
+      if(!migGroups.has(mf.okey))migGroups.set(mf.okey,[]);
+      migGroups.get(mf.okey).push(x);
+    }else others.push(x);
+  }
+  const parts=[];
+  for(const list of migGroups.values()){
+    const x=list[0],unit=unitOf(x);
+    const amounts=[...new Set(list.map(r=>balOf(r)).filter(v=>v!==null))].sort((a,b)=>a-b);
+    if(!amounts.length)continue;
+    parts.push(`<div class="tt">${esc(x.name)} 未解決 <b>${amounts.map(a=>yen(a)+unit).join('／')}</b><small>候補${list.length}件・正しい残高を選んで確定してください</small></div>`);
+  }
+  const g={};
+  for(const x of others){
+    const prog=typeGroup(x),unit=unitOf(x),k=prog+'\u0000'+unit;
+    g[k]=g[k]||{label:prog,unit,total:0,n:0};
+    const bal=balOf(x),cnt=cntOf(x);
+    const amt=bal!==null?bal:(unit==='枚'?cnt:null);
+    if(amt!==null){g[k].total+=amt;g[k].n++}
+  }
+  for(const a of Object.values(g).filter(a=>a.n>0).sort((a,b)=>b.total-a.total))
+    parts.push(`<div class="tt">${esc(a.label)} 未解決 <b>${yen(a.total)}${a.unit}</b><small>${a.n}件・正しい残高を選んで確定してください</small></div>`);
+  if(!parts.length)return'';
+  return '<div class="tt-head">未解決（要確認）の残高 ※確定残高には含めていません</div>'
+    +'<div class="tt-grid">'+parts.join('')+'</div>';
+}
 
 // ===== 表示 =====
 function denom(x){
@@ -1512,11 +1788,11 @@ function quickBar(x){
   h+='<span class="lab">残高</span><input inputmode="numeric" pattern="[0-9]*" placeholder="未入力" value="'+(bal===null?'':bal)+'" onchange="setNum(\''+x.key+'\',\'balance\',this.value,'+(bal===null?'null':bal)+')" onfocus="this.select()"><span>'+unitOf(x)+'</span>';
   h+=steps.map(v=>'<button class="qbtn" onclick="adjust(\''+x.key+'\',\'balance\',-'+v+')">−'+yen(v)+'</button>').join('');
   h+='<span class="lab">残り</span><button class="qbtn" onclick="adjust(\''+x.key+'\',\'count\',-1)">−</button><input class="cnt" inputmode="numeric" pattern="[0-9]*" placeholder="枚" value="'+(cnt===null?'':cnt)+'" onchange="setNum(\''+x.key+'\',\'count\',this.value,'+(cnt===null?'null':cnt)+')" onfocus="this.select()"><span>枚</span><button class="qbtn" onclick="adjust(\''+x.key+'\',\'count\',1)">＋</button>';
-  if(zero)h+='<button class="qbtn zero" onclick="setStatus(\''+x.key+'\',\'used\')">使い切り！使用済みにする</button>';
-  // 自端末の直近操作だけ戻せる（他端末の変更を取り消さない: P1-7）
-  if((stt.prevBalance!==undefined||stt.prevCount!==undefined)
-    &&stt.undoDeviceId===DEVICE_ID&&stt.undoOpId)
-    h+='<button class="qbtn undo" onclick="undoNum(\''+x.key+'\')">戻す</button>';
+  if(zero)h+='<button class="qbtn zero" onclick="setStatus(\''+x.key+'\',\'used\','+revOf(x)+')">使い切り！使用済みにする</button>';
+  // 自端末の最新操作だけ戻せる（操作単位・他端末の変更を取り消さない: P0-1）
+  const uop=undoableOp(stt);
+  if(uop)
+    h+='<button class="qbtn undo" onclick="undoNum(\''+x.key+'\',\''+uop.opId+'\')">戻す</button>';
   return h+'</div>';
 }
 // ===== 強調表示の基準 =====
@@ -1526,6 +1802,9 @@ function quickBar(x){
 // 無色（弱）: 対象外・判定不能・株数不足・保留・対象見込み等の情報表示。
 function urgencyOf(x){
   if(x.archived||x.ownerUnknown||phaseOf(x)==='disposed'||expiredConfirmed(x))return'';
+  if(phaseOf(x)==='choice_waiting')return'yellow'; // 選択しないと食品を選ぶ機会を失う（P1-3）
+  if(x.needsReview&&['unused','partial','expired'].includes(phaseOf(x))
+    &&(balOf(x)!==null||cntOf(x)!==null))return'yellow'; // 未解決残高の確定が必要（P0-7）
   // 受領済みの実券は、現在の受給判定（対象外等）と独立して期限を警告する
   if(applyCheckNeeded(x)&&x.cycle&&x.cycle.recordDate<=today&&!reqExcluded(x)&&!notArriving(x))return'yellow';
   if(!['unused','partial','expired'].includes(phaseOf(x))
@@ -1545,8 +1824,15 @@ function rowClass(g){
   return'';
 }
 function badge(x){
+  const bal=balOf(x),cnt=cntOf(x);
+  const unresolvedAmt=!x.archived&&['unused','partial','expired'].includes(phaseOf(x))
+    &&(bal!==null||cnt!==null);
   const pre=(x.archived?'<span class="badge">アーカイブ済み</span> ':'')
-    +(x.needsReview&&!x.archived?'<span class="badge">旧記録・要確認</span> ':'');
+    +(x.needsReview&&!x.archived?'<span class="badge'+(unresolvedAmt?' yellow':'')+'">要確認・未解決'
+      +(bal!==null?'残高 '+yen(bal)+unitOf(x):'')
+      +'（確定残高に含めていません）</span> ':'')
+    +(x.duplicateGrant?'<span class="badge'+(unresolvedAmt?' yellow':'')+'">同一半年分の重複記録</span> ':'')
+    +(x.taskSuppressed?'<span class="badge">年1回権利・先行未申請分と統合（重複タスクではありません）</span> ':'');
   return pre+badgeInner(x);
 }
 function badgeInner(x){
@@ -1575,6 +1861,11 @@ function badgeInner(x){
   if(x.code==='9434'&&x.cycle&&today>x.cycle.recordDate&&!(stateOf(x)||{}).appliedAt&&ph==='unapplied')
     return`<span class="badge yellow">申請期日超過・次回基準日へ繰延べ（新期日 ${fmt(procOf(x))}）</span>`;
   if(procOverdue(x)&&x.code!=='9434')return`<span class="badge red">申込期限超過（${fmt(procOf(x))}）</span>`;
+  if(ph==='choice_waiting'){
+    const ci=choiceWaitingInfo(x);
+    const dl=ci&&ci.deadline?'・選択期限 '+fmt(ci.deadline):'・選択期限は案内で確認';
+    return`<span class="badge yellow">選択待ち：${esc((choiceOptionsOf(x)||[]).join('／'))}${dl}</span>`;
+  }
   const hold=holdFlag(x)?'<span class="badge">保留中</span> ':'';
   const flow=flowText(x)?`<span class="badge">${esc(flowText(x))}</span> `:'';
   if(applyCheckNeeded(x)&&x.cycle&&x.cycle.recordDate<=today)
@@ -1599,13 +1890,13 @@ function badgeInner(x){
 function nextBtn(x){
   const ph=phaseOf(x);
   if(x.isCard||x.ownerUnknown||x.archived)return'';
-  const btn=(v,label,sub)=>`<button class="act${sub?' sub':''}" onclick="setStatus('${x.key}','${v}')">${label}</button>`;
+  const btn=(v,label,sub)=>`<button class="act${sub?' sub':''}" onclick="setStatus('${x.key}','${v}',${revOf(x)})">${label}</button>`;
   const stack=(...bs)=>`<span style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${bs.join('')}</span>`;
   // 対象外（保有開始前の権利確定分・受給要件未達・株数不足・今回は届かない）の行には
   // 操作ボタンを出さない（例：ツルハ杏珠2026年2月末分に「申し込んだ」は不要）。
   // 判定の前提（保有開始日など）が間違っている場合は、詳細の「状態を手動で直す」から直せる。
   // 既に受領・残高の記録がある分は、対象外表示でも「使った」等の操作を残す。
-  if(['guide_waiting','unapplied','applied_waiting','arrival_waiting','ineligible'].includes(ph)){
+  if(['guide_waiting','unapplied','applied_waiting','arrival_waiting','choice_waiting','ineligible'].includes(ph)){
     if(ph==='ineligible')return'';
     if(notArriving(x)||reqExcluded(x))return'';
     if(shareInsufficient(x)&&!hasUserData(stateOf(x))&&balOf(x)===null)return'';
@@ -1619,6 +1910,9 @@ function nextBtn(x){
     if(ph==='guide_waiting')return btn('guide','案内が届いた');
     return btn('waiting','やっぱり届く',true);
   }
+  if(ph==='choice_waiting')
+    return stack(...choiceOpts(x).map(o=>
+      `<button class="act sub" onclick="setChoice('${x.key}',this.dataset.v,${revOf(x)})" data-v="${esc(o)}">${esc(o)}にする</button>`));
   if(ph==='guide_waiting')return btn('guide','案内が届いた');
   if(ph==='unapplied')return stack(btn('applied',applyModeOf(x)==='lottery'?'応募した':'申し込んだ'),btn('used','使用済みにする',true));
   // 申込済み・発送待ち／到着待ちからでも、届いた→使った、または直接使用済みにできる
@@ -1629,7 +1923,7 @@ function nextBtn(x){
   // （例：ツルハ2026年2月末分は期限2026-11-30。12月に「届いた」を押すと失効表示になるが使用済みに直せる）
   if(ph==='expired'&&expiredConfirmed(x))
     return stack(btn('used','使った（期限内に使っていた）',true),
-      `<button class="act sub" onclick="disposeItem('${x.key}')">廃棄済みにする</button>`);
+      `<button class="act sub" onclick="disposeItem('${x.key}',${revOf(x)})">廃棄済みにする</button>`);
   if(ph==='expired')return stack(btn('used','使った'),btn('expired','失効として記録',true));
   if(ph==='completed')return btn('applied','届いていないに戻す',true);
   if(ph==='used')return btn('arrived','戻す',true);
@@ -1672,11 +1966,33 @@ function detail(g){
   ${x.code==='9432'?`<label><input type="checkbox" id="ntt2-${g.groupKey}" data-orig="${nttReceived(x,2)?1:0}" ${nttReceived(x,2)?'checked':''} style="width:auto"> ${x.owner}は2年区分（1,500pt）を受領済み（各1回限り）</label>
   <label><input type="checkbox" id="ntt5-${g.groupKey}" data-orig="${nttReceived(x,5)?1:0}" ${nttReceived(x,5)?'checked':''} style="width:auto"> ${x.owner}は5年区分（3,000pt）を受領済み（各1回限り）</label>`:''}
   <div class="btns"><button class="act sub" onclick="saveJudge('${g.groupKey}')">判定材料を保存</button></div>`;
+  // イオン返金方式の選択（名義ごと・同一半年分は一方だけ生成: P1-4）
+  if(refundMethodsOf(x.code)){
+    const info=refundMethodInfo(x),methods=refundMethodsOf(x.code);
+    const baseRev=(state[x.code]||{}).revision||0;
+    h+=`<label>${x.owner}の返金方式${info.selected?'':'（未選択のため返金引換証として表示中）'}</label><div class="btns">`
+      +Object.entries(methods).map(([k,m])=>
+        `<button class="act ${info.key===k?'':'sub'}" onclick="setAeonRefundMethod('${x.code}','${x.owner}','${k}',${baseRev})">${info.key===k?'✓ ':''}${esc(m.label)}</button>`).join('')
+      +'</div><div>電子交付（WAON POINT還元）は3月下旬・9月下旬、返金引換証は4月・10月。同じ半年分はどちらか一方だけを表示します。記録済みロットがある半年分はその記録を優先します。</div>';
+  }
+  // 基準日株数（銘柄×名義×権利分の共通データ: P1-7）
+  if(x.cycle&&!x.cycle.grant){
+    const rk=recKeyOf(x);
+    const map=x.owner==='美樹'?s.sharesAtRecordMiki:s.sharesAtRecordAnju;
+    const curShares=map&&typeof map[rk]==='number'?map[rk]:'';
+    h+=`<label>${x.cycle.label}の基準日株数（${x.owner}・全品目共通／未入力は現在株数から推定）</label>
+    <div style="display:flex;gap:8px;align-items:center"><input type="text" inputmode="numeric" id="sharesrec-common-${g.groupKey}" value="${curShares}" placeholder="未入力" style="flex:1">
+    <button class="act sub" onclick="saveSharesAtRecordFromDetail('${x.code}','${x.owner}','${rk}','sharesrec-common-${g.groupKey}')">保存</button></div>`;
+  }
   for(const it of g.items){
     const stt=stateOf(it)||{},e=expiryOf(it),p=procOf(it),ph=phaseOf(it);
     const food=isUsmhFood(it);
     h+=`<div class="itemdet"><div><b>${esc(food?'食品等の優待品':(it.item.label||x.name))}</b> <span class="badge">${expiredConfirmed(it)?'失効（確認済み）':PHASE_LABEL[ph]}</span>${holdFlag(it)?' <span class="badge">保留中</span>':''}${it.needsReview?' <span class="badge">旧記録・要確認</span>':''}</div>
     ${flowText(it)?`<div>状態：${esc(flowText(it))}${stt.appliedAt?'（申込日 '+esc(stt.appliedAt)+'）':''}</div>`:''}
+    ${it.code==='9434'&&it.cycle?(()=>{const ri=softbankRightInfo(it);return `<div>権利：${esc(it.cycle.label)}／申請期日：${ri.applicationDeadline||'未確認'}${ri.deferredTo?'（期日超過のため繰延べ先）':''}${it.taskSuppressed?'／先行未申請分と統合し、重複タスクにはしません':''}</div>`})():''}
+    ${(()=>{const mc=migrationConflictFor(it);if(!mc)return'';
+      return '<div><b>移行競合（要確認）</b>：次の記録のうち正しい残高を選んで確定してください。選ばなかった記録は削除せずアーカイブします。確定するまで残高は確定残高に含めません。</div>'
+        +mc.records.map(r=>`<div>${esc(r.key)}：残高 ${r.balance===null?'未入力':yen(r.balance)+unitOf(it)}${r.count!==null?'・'+r.count+'枚':''}${r.editedExpiry?'・期限 '+esc(r.editedExpiry):''}${r.status?'・状態 '+esc(r.status):''}${r.memo?'・メモ '+esc(r.memo):''} <button class="act sub" onclick="resolveMigrationConflict('${mc.okey}','${r.key}',${(state[r.key]||{}).revision||0})">この残高を正しいものとして確定</button></div>`).join('')})()}
     ${food?'<div>食品等の優待品は、届いた時点で完了です。「使った」かどうかは管理しません。</div>':''}
     ${it.item.note?`<div>注記：${esc(it.item.note)}</div>`:''}
     ${food?'':`<div>使う期限：${it.item.noExpiry?'期限なし':(e?fmt(e)+'（あと'+days(e)+'日）':'未確認・券面確認')}${stt.expirySource==='auto'?'・自動入力済み':''}</div>`}
@@ -1688,7 +2004,7 @@ function detail(g){
     }
     if(isChoice(it)){
       h+='<label>選択制優待：どちらにしましたか</label><div class="btns">'
-        +choiceOpts(it).map(o=>`<button class="act ${stt.choice===o?'':'sub'}" onclick="setChoice('${it.key}',this.dataset.v)" data-v="${esc(o)}">${stt.choice===o?'✓ ':''}${esc(o)}</button>`).join('')+'</div>'
+        +choiceOpts(it).map(o=>`<button class="act ${stt.choice===o?'':'sub'}" onclick="setChoice('${it.key}',this.dataset.v,${revOf(it)})" data-v="${esc(o)}">${stt.choice===o?'✓ ':''}${esc(o)}</button>`).join('')+'</div>'
         +(stt.choice?`<div>選択済み：${esc(stt.choice)}（変更できます）</div>`:'<div>未選択です</div>');
     }
     h+=`${x.split?`<label>基準日株数（分割換算より優先・未入力は換算見込み）</label><input type="text" inputmode="numeric" id="sharesrec-${it.key}" value="${stt.sharesAtRecord??''}" data-orig="${stt.sharesAtRecord??''}" placeholder="未入力">`:''}
@@ -1699,19 +2015,19 @@ function detail(g){
     <label>メモ</label><textarea id="memo-${it.key}" rows="2" data-orig="${esc(stt.memo||'')}">${esc(stt.memo||'')}</textarea>
     <div class="btns"><button class="act" onclick="saveEdit('${it.key}')">保存</button>
     ${nextBtn(it)}
-    ${(ph==='arrival_waiting'||ph==='guide_waiting')&&!notArriving(it)&&!reqExcluded(it)&&!shareInsufficient(it)?`<button class="act sub" onclick="setStatus('${it.key}','skip')">今回は届かない</button>`:''}
-    ${ph==='expired'?`<button class="act sub" onclick="disposeItem('${it.key}')">廃棄済みにする</button>`:''}
+    ${(ph==='arrival_waiting'||ph==='guide_waiting')&&!notArriving(it)&&!reqExcluded(it)&&!shareInsufficient(it)?`<button class="act sub" onclick="setStatus('${it.key}','skip',${revOf(it)})">今回は届かない</button>`:''}
+    ${ph==='expired'?`<button class="act sub" onclick="disposeItem('${it.key}',${revOf(it)})">廃棄済みにする</button>`:''}
     ${['used','completed','disposed'].includes(ph)||expiredConfirmed(it)?''
-      :holdFlag(it)?`<button class="act sub" onclick="setHold('${it.key}',false)">保留を解除</button>`
-      :`<button class="act sub" onclick="setHold('${it.key}',true)">保留中にする</button>`}
-    ${it.archived?`<button class="act sub" data-key="${esc(it.key)}" onclick="unarchiveStored(this.dataset.key)">アーカイブ解除</button>`
-      :(it.storedOnly||it.needsReview)?`<button class="act sub" data-key="${esc(it.key)}" onclick="archiveStored(this.dataset.key)">この旧記録をアーカイブ（削除しない）</button>`:''}
+      :holdFlag(it)?`<button class="act sub" onclick="setHold('${it.key}',false,${revOf(it)})">保留を解除</button>`
+      :`<button class="act sub" onclick="setHold('${it.key}',true,${revOf(it)})">保留中にする</button>`}
+    ${it.archived?`<button class="act sub" data-key="${esc(it.key)}" onclick="unarchiveStored(this.dataset.key,${revOf(it)})">アーカイブ解除</button>`
+      :(it.storedOnly||it.needsReview)?`<button class="act sub" data-key="${esc(it.key)}" onclick="archiveStored(this.dataset.key,null,${revOf(it)})">この旧記録をアーカイブ（削除しない）</button>`:''}
     </div>
     ${food?'':`<div class="btns"><span style="align-self:center">状態を手動で直す：</span>
-    <button class="act sub" onclick="setStatus('${it.key}','waiting')">到着待ちに戻す</button>
-    <button class="act sub" onclick="setStatus('${it.key}','arrived')">届いた（未使用）</button>
-    <button class="act sub" onclick="setStatus('${it.key}','used')">使用済み</button>
-    <button class="act sub" onclick="setStatus('${it.key}','skip')">今回は届かない</button></div>`}
+    <button class="act sub" onclick="setStatus('${it.key}','waiting',${revOf(it)})">到着待ちに戻す</button>
+    <button class="act sub" onclick="setStatus('${it.key}','arrived',${revOf(it)})">届いた（未使用）</button>
+    <button class="act sub" onclick="setStatus('${it.key}','used',${revOf(it)})">使用済み</button>
+    <button class="act sub" onclick="setStatus('${it.key}','skip',${revOf(it)})">今回は届かない</button></div>`}
     </div>`;
   }
   return h+'</div>';
@@ -1752,6 +2068,7 @@ function renderInner(){
     `<button class="chip${!e30&&e90?' warn':''}" onclick="go('expiry90')">使う期限90日以内（${e90}件）</button>`+
     `<button class="chip${!p30&&p90?' warn':''}" onclick="go('proc90')">申込期限90日以内（${p90}件）</button>`+
     (groupCount('hold')?`<button class="chip" onclick="go('hold')">保留中（${groupCount('hold')}件）</button>`:'')+
+    (groupCount('reviewSoon')?`<button class="chip warn" onclick="go('reviewSoon')">判定不能・期限接近（${groupCount('reviewSoon')}件）</button>`:'')+
     (groupCount('nostart')?`<button class="chip" onclick="view='all';nostartOnly=true;render()">保有開始日未入力（${groupCount('nostart')}件）</button>`:'');
   $('tabs').innerHTML=['soon','unapplied','unused','used','all'].map(k=>
     `<button class="${view===k?'on':''}" onclick="go('${k}')">${FILTERS[k].label}（${k==='master'?masterRows().length+'銘柄':groupCount(k)+'件'}）</button>`).join('');
@@ -1776,7 +2093,7 @@ function renderInner(){
     gs.sort((a,b)=>arrKey(a)-arrKey(b)||arrDate(a)-arrDate(b)||a.code.localeCompare(b.code));
   }else gs.sort((a,b)=>urgency(a)-urgency(b));
   $('head').textContent=`${FILTERS[view].label}（${groupCount(view)}件）`+(query?`／検索結果 ${gs.length}件`:'');
-  $('typeTotals').innerHTML=view==='unused'?typeTotalsHtml()
+  $('typeTotals').innerHTML=view==='unused'?typeTotalsHtml()+unresolvedTotalsHtml()
     :(view==='all'&&groupCount('nostart')?`<button class="chip light" style="background:#fff;color:#16233a;border:1px solid #b9c6d8;font-weight:700" onclick="toggleNoStart()">保有開始日未入力だけ（${groupCount('nostart')}件）</button>`:'');
   $('list').innerHTML=gs.length?gs.map(g=>{
     const x=g.items[0];
@@ -1811,7 +2128,15 @@ function renderNoStart(){
 async function saveNoStart(code,owner,id){
   const el=$(id);if(!el||!el.value)return;
   const field=owner==='美樹'?'holdingStartMiki':'holdingStartAnju';
-  await txUpdate(code,()=>({[field]:el.value}),null);
+  const expected=(state[code]||{}).revision||0;
+  return txUpdate(code,()=>({[field]:el.value}),null,
+    {expectedRevision:expected,allowIf:cur=>cur[field]===el.value});
+}
+async function saveSharesAtRecordFromDetail(code,owner,recordKey,id){
+  const el=$(id);if(!el)return;
+  const raw=(el.value||'').trim();
+  if(raw!==''&&!/^\d+$/.test(raw)){notifyConflict('基準日株数は数字で入力してください');return}
+  return saveSharesAtRecord(code,owner,recordKey,raw===''?null:parseInt(raw,10));
 }
 function renderMaster(){
   let rows=masterRows();
@@ -1849,25 +2174,80 @@ function snapshotOf(x){return x?{stockName:x.name,stockType:x.type,stockBenefit:
   unit:x.item?unitOf(x):null}:{}}
 function newOpId(){return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)+'-'+DEVICE_ID}
 function notifyConflict(msg){try{const el=$('upd');if(el)el.textContent=msg}catch(e){}}
-async function txUpdate(key,mutator,entry){
+function displayedRevision(key,entry){
+  // 画面表示時点のrevision（状態操作の前提確認用: P1-6）。
+  // UIのボタンには描画時点の値を埋め込み、省略時は現在の表示状態から取る。
+  if(entry)return (stateOf(entry)||{}).revision||0;
+  return (state[key]||{}).revision||0;
+}
+function revOf(x){return (stateOf(x)||{}).revision||0}
+// 操作単位のundo（P0-1）: 1回の操作で変更したフィールド集合・前後値・端末ID・
+// 操作ID・各フィールドのrevisionを undoStack に積む。undoは自端末の最新未取消操作
+// だけを対象にし、その操作で変更した項目だけを、現在値とフィールドrevisionが
+// 操作直後と一致する場合（CAS）に限って戻す。他端末が別項目を変更していても
+// その項目は戻さない。同じ項目を他端末が変更していたら競合として戻さない。
+function undoableOp(doc){
+  const stack=(doc&&doc.undoStack)||[];
+  for(let i=stack.length-1;i>=0;i--){
+    const op=stack[i];
+    if(op.deviceId===DEVICE_ID&&!op.undoneAt)return op;
+  }
+  return null;
+}
+function undoCasOk(doc,op){
+  if(!doc||!op)return false;
+  const stack=doc.undoStack||[];
+  const idx=stack.findIndex(o=>o.opId===op.opId);
+  return Object.entries(op.fields||{}).every(([f,v])=>{
+    const cur=doc[f]===undefined?null:doc[f];
+    if(JSON.stringify(cur)!==JSON.stringify(v.to??null))return false;
+    // 後続の未取消操作が同じ項目を変更していたら競合（他端末含む）
+    const later=idx>=0?stack.slice(idx+1):[];
+    if(later.some(o=>!o.undoneAt&&o.fields&&f in o.fields))return false;
+    const fr=(doc.fieldRevisions||{})[f];
+    if(fr===undefined||fr===op.revisionAfter)return true;
+    // 後続操作を取り消したundo自体のrevisionなら連鎖undoを許可する
+    return later.some(o=>o.undoneAt&&o.undoneRevision===fr&&o.fields&&f in o.fields);
+  });
+}
+async function txUpdate(key,mutator,entry,opts){
+  opts=opts||{};
   const ref=col.doc(key);
   const altKeys=entry?altKeysOf(entry):[];
   let result;
   await db.runTransaction(async tx=>{
-    // 旧キー（品目なしサイクルキー等）と新キーの両方を読み、旧→新の全フィールドを
-    // 原子的に引き継いでから操作する（旧残高8,000円の減算で0円化しない）
+    // 旧キー（品目なしサイクルキー等）と新キーの両方を読み、旧→新の入力フィールドを
+    // 原子的に引き継いでから操作する（旧残高8,000円の減算で0円化しない）。
+    // archived旧キーは継承対象にせず、アーカイブ／統合メタは継承しない（P0-5）。
     let merged={};const altDocs=[];
     for(const k of altKeys){
       const as=await tx.get(col.doc(k));
-      if(as.exists){merged={...merged,...as.data()};altDocs.push(k)}
+      if(as.exists&&!as.data().archivedAt){merged={...merged,...stripMeta(as.data())};altDocs.push(k)}
     }
     const snap=await tx.get(ref);
-    const cur={...merged,...(snap.exists?snap.data():{})};
+    const own=snap.exists?snap.data():{};
+    const cur=own.archivedAt?{...own}:{...merged,...own};
+    // 状態操作の前提確認（P1-6）: 表示時revisionと現在が違えば上書きせず競合を明示する。
+    // 他端末が既に同じ終状態にしていた場合だけ冪等に成功扱いにする。
+    if(opts.expectedRevision!==undefined&&opts.expectedRevision!==null
+      &&(cur.revision||0)!==opts.expectedRevision){
+      if(opts.allowIf&&opts.allowIf({...cur})){
+        result={conflict:false,already:true,currentRevision:cur.revision||0};return;
+      }
+      result={conflict:true,expectedRevision:opts.expectedRevision,
+        currentRevision:cur.revision||0,
+        message:'他の端末が先に更新していたため、上書きしませんでした。最新の状態を確認してください'};
+      return;
+    }
     const upd=mutator({...cur});
-    if(!upd)return;
+    if(!upd){result=result||{conflict:false,applied:[]};return}
     result=upd.__result;delete upd.__result;
-    // 旧キーにしかない入力フィールドは新キーへ移行して保持する（既存入力を上書きしない）
-    for(const f of USER_FIELDS)if(upd[f]===undefined&&cur[f]!==undefined)upd[f]=cur[f];
+    const undoFields=upd.__undoFields;delete upd.__undoFields;
+    const undoOf=upd.__undoOf;delete upd.__undoOf;
+    // 旧キーにしかない入力フィールドは新キーへ移行して保持する（既存入力を上書きしない）。
+    // 明示null/空文字（消去）も保持し、旧値で復活させない（P0-4）。
+    if(!own.archivedAt)
+      for(const f of INHERIT_FIELDS)if(upd[f]===undefined&&cur[f]!==undefined)upd[f]=cur[f];
     if(upd.balance!==undefined&&upd.balance!==cur.balance&&upd.balanceRevision===undefined)
       upd.balanceRevision=(cur.balanceRevision||0)+1;
     if(upd.count!==undefined&&upd.count!==cur.count&&upd.countRevision===undefined)
@@ -1875,6 +2255,34 @@ async function txUpdate(key,mutator,entry){
     upd.revision=(cur.revision||0)+1;
     upd.lastOpId=newOpId();upd.lastDeviceId=DEVICE_ID;
     upd.updatedAt=Date.now();
+    // フィールド別revision（undoのCAS・競合検知用）
+    const fieldRevisions={...(cur.fieldRevisions||{})};
+    for(const f of Object.keys(upd)){
+      if(['revision','lastOpId','lastDeviceId','updatedAt','fieldRevisions'].includes(f))continue;
+      if(JSON.stringify(cur[f]??null)!==JSON.stringify(upd[f]??null))fieldRevisions[f]=upd.revision;
+    }
+    upd.fieldRevisions=fieldRevisions;
+    if(undoFields&&Object.keys(undoFields).length){
+      const op={opId:upd.lastOpId,deviceId:DEVICE_ID,at:upd.updatedAt,
+        fields:undoFields,revisionAfter:upd.revision};
+      upd.undoStack=[...((cur.undoStack)||[]),op].slice(-30);
+      // 旧形式フィールドはこの操作の内容だけを映す（別操作のprevを残さない: P0-1）
+      upd.prevBalance=undoFields.balance?undoFields.balance.from:null;
+      upd.undoBalanceFrom=undoFields.balance?undoFields.balance.to:null;
+      upd.undoBalanceRevision=undoFields.balance?upd.revision:null;
+      upd.prevCount=undoFields.count?undoFields.count.from:null;
+      upd.undoCountFrom=undoFields.count?undoFields.count.to:null;
+      upd.undoCountRevision=undoFields.count?upd.revision:null;
+      upd.undoOpId=op.opId;upd.undoDeviceId=DEVICE_ID;
+    }
+    if(undoOf){
+      upd.undoStack=((cur.undoStack)||[]).map(o=>o.opId===undoOf
+        ?{...o,undoneAt:upd.updatedAt,undoneByDeviceId:DEVICE_ID,undoneRevision:upd.revision}:o);
+      // 旧形式のprevを残して過去の別操作を復活させない
+      upd.prevBalance=null;upd.prevCount=null;
+      upd.undoBalanceFrom=null;upd.undoCountFrom=null;
+      upd.undoOpId=null;upd.undoDeviceId=null;
+    }
     if(entry)Object.assign(upd,snapshotOf(entry));
     tx.set(ref,upd,{merge:true});
     // 旧ドキュメントの入力フィールドは消さず、統合先だけを記録する。
@@ -1885,13 +2293,18 @@ async function txUpdate(key,mutator,entry){
     const href=histCol.doc();
     tx.set(href,{key,at:Date.now(),deviceId:DEVICE_ID,opId:upd.lastOpId,
       revision:upd.revision,before:cur,after:{...cur,...upd}});
+    if(!result)result={conflict:false,revision:upd.revision,opId:upd.lastOpId};
+    else if(result.conflict===undefined)result={...result,conflict:false,revision:upd.revision};
   });
   entriesCache=null;
+  if(result&&result.conflict)notifyConflict(result.message
+    ||'他の端末の更新と競合したため、上書きしませんでした。最新の値を確認してください');
   return result;
 }
-async function setStatus(key,v){
+async function setStatus(key,v,expectedRevision){
   const x=entryByKey(key);
-  await txUpdate(key,cur=>{
+  const expected=expectedRevision!==undefined?expectedRevision:displayedRevision(key,x);
+  return txUpdate(key,cur=>{
     const upd={status:v};
     if(v==='arrived'&&!(x&&x.code==='3222'&&/食品|優待品/.test(cur.choice||''))){
       const ae=(x&&!(x.item&&(x.item.noAutoExpiry||x.item.noExpiry)))?autoExpiry(x):null;
@@ -1912,58 +2325,200 @@ async function setStatus(key,v){
     if(v==='expired'){upd.expiredAt=iso(today);upd.expiredConfirmedAt=iso(today)}
     if(v==='waiting'){upd.appliedAt=null;upd.guideAt=null}
     return upd;
-  },x);
+  },x,{expectedRevision:expected,
+    allowIf:cur=>cur.status===v&&!cur.archivedAt&&!cur.disposedAt
+      &&(v!=='applied'||!!cur.appliedAt)&&(v!=='used'||!!cur.completedAt)});
 }
-async function setHold(key,on){await txUpdate(key,()=>({holdFlag:on}),entryByKey(key))}
-async function disposeItem(key){
-  await txUpdate(key,()=>({status:'expired',disposedAt:iso(today),
-    expiredAt:iso(today),expiredConfirmedAt:iso(today),holdFlag:false}),entryByKey(key));
+async function setHold(key,on,expectedRevision){
+  const x=entryByKey(key);
+  const expected=expectedRevision!==undefined?expectedRevision:displayedRevision(key,x);
+  return txUpdate(key,()=>({holdFlag:on}),x,{expectedRevision:expected,
+    allowIf:cur=>!!cur.holdFlag===!!on&&!cur.archivedAt});
 }
-async function clearNeedsReviewFlag(key,resolved){
-  // アーカイブ／解除に合わせて移行フラグの要確認を更新する（履歴にも残す）
+async function disposeItem(key,expectedRevision){
+  const x=entryByKey(key);
+  const expected=expectedRevision!==undefined?expectedRevision:displayedRevision(key,x);
+  return txUpdate(key,()=>({status:'expired',disposedAt:iso(today),
+    expiredAt:iso(today),expiredConfirmedAt:iso(today),holdFlag:false}),x,
+    {expectedRevision:expected,allowIf:cur=>!!cur.disposedAt});
+}
+// アーカイブ／解除／移行競合の解決は、対象ドキュメントと移行フラグを
+// 単一トランザクションで更新する（P1-6）。revision前提確認も行う。
+async function archiveTx(key,integratedInto,expectedRevision,unarchive){
+  const x=entryByKey(key);
+  const expected=expectedRevision!==undefined?expectedRevision:displayedRevision(key,x);
+  let result;
   await db.runTransaction(async tx=>{
+    const snap=await tx.get(col.doc(key));
+    const cur=snap.exists?snap.data():{};
     const metaSnap=await tx.get(col.doc(META_KEY));
-    if(!metaSnap.exists)return;
-    const meta=metaSnap.data(),flags={...(meta.legacyMigrated||{})};
-    let changed=false;
-    for(const okey of Object.keys(flags)){
-      const f=flags[okey];
-      if(f&&(f.invalidTarget===key||(f.conflictKeys||[]).includes(key))){
-        const others=(f.conflictKeys||[]).filter(k=>k!==key&&!(state[k]||{}).archivedAt);
-        flags[okey]={...f,needsReview:resolved?others.length>0:true,
-          resolvedAt:resolved?Date.now():null};
-        changed=true;
-      }
+    const meta=metaSnap.exists?metaSnap.data():{};
+    const flags={...(meta.legacyMigrated||{})};
+    // フラグ上の未解決キー群の現在値を全て読む（書込み前）
+    const involved=new Map();
+    for(const [okey,f] of Object.entries(flags)){
+      const keys=[f&&f.target,f&&f.invalidTarget,...((f&&f.conflictKeys)||[]),...((f&&f.unresolvedKeys)||[])].filter(Boolean);
+      if(f&&keys.includes(key))involved.set(okey,{flag:f,keys:[...new Set(keys)]});
     }
-    if(!changed)return;
-    tx.set(col.doc(META_KEY),{legacyMigrated:flags,updatedAt:Date.now()},{merge:true});
-    tx.set(histCol.doc(),{key,at:Date.now(),deviceId:DEVICE_ID,
-      type:resolved?'stored-archive':'stored-unarchive',before:{legacyMigrated:meta.legacyMigrated},
-      after:{legacyMigrated:flags}});
+    const docs={};
+    for(const {keys} of involved.values())
+      for(const k of keys)if(!(k in docs)){
+        if(k===key){docs[k]=cur;continue}
+        const s=await tx.get(col.doc(k));docs[k]=s.exists?s.data():null;
+      }
+    let keepDoc=null;
+    if(integratedInto&&!(integratedInto in docs)){
+      const s=await tx.get(col.doc(integratedInto));
+      keepDoc=s.exists?s.data():null;docs[integratedInto]=keepDoc;
+    }else if(integratedInto)keepDoc=docs[integratedInto];
+    if((cur.revision||0)!==expected
+      &&!(unarchive?!cur.archivedAt:!!cur.archivedAt)){
+      result={conflict:true,expectedRevision:expected,currentRevision:cur.revision||0,
+        message:'他の端末が先に更新していたため、上書きしませんでした。最新の状態を確認してください'};
+      return;
+    }
+    if(!unarchive&&integratedInto&&keepDoc&&keepDoc.archivedAt){
+      result={conflict:true,message:'統合先がアーカイブ済みのため統合できませんでした'};
+      return;
+    }
+    const now=Date.now();
+    const upd=unarchive
+      ?{archivedAt:null,archiveReason:null,integratedInto:null,integratedAt:null}
+      :{archivedAt:iso(today),holdFlag:false,
+        archiveReason:integratedInto?'統合先あり（'+integratedInto+'）':'手動アーカイブ',
+        ...(integratedInto?{integratedInto,integratedAt:now}:{})};
+    upd.revision=(cur.revision||0)+1;
+    upd.lastOpId=newOpId();upd.lastDeviceId=DEVICE_ID;upd.updatedAt=now;
+    upd.fieldRevisions={...(cur.fieldRevisions||{}),archivedAt:upd.revision};
+    if(x)Object.assign(upd,snapshotOf(x));
+    tx.set(col.doc(key),upd,{merge:true});
+    docs[key]={...cur,...upd};
+    let flagChanged=false;
+    for(const [okey,{flag,keys}] of involved){
+      if(unarchive){
+        flags[okey]={...flag,needsReview:true,resolvedAt:null,resolvedKeepKey:null};
+      }else{
+        const remaining=keys.filter(k=>!(docs[k]&&docs[k].archivedAt));
+        if(remaining.length<=1){
+          flags[okey]={...flag,needsReview:false,resolvedAt:now,
+            resolvedKeepKey:remaining[0]||integratedInto||null,
+            target:remaining[0]||flag.target,
+            resolvedConflictKeys:keys};
+        }else{
+          flags[okey]={...flag,needsReview:true,unresolvedKeys:remaining};
+        }
+      }
+      flagChanged=true;
+    }
+    if(flagChanged)
+      tx.set(col.doc(META_KEY),{legacyMigrated:flags,updatedAt:now},{merge:true});
+    tx.set(histCol.doc(),{key,at:now,deviceId:DEVICE_ID,opId:upd.lastOpId,
+      type:unarchive?'stored-unarchive':'stored-archive',
+      before:cur,after:{...cur,...upd},
+      ...(flagChanged?{beforeFlags:meta.legacyMigrated,afterFlags:flags}:{})});
+    result={conflict:false,revision:upd.revision};
   });
   entriesCache=null;
+  if(result&&result.conflict)notifyConflict(result.message);
+  return result;
 }
-async function archiveStored(key,integratedInto){
+async function archiveStored(key,integratedInto,expectedRevision){
   // 削除・上書きはせず、アーカイブとして明示的に閉じる（統合先があれば記録する）
-  await txUpdate(key,()=>({archivedAt:iso(today),holdFlag:false,
-    archiveReason:integratedInto?'統合先あり（'+integratedInto+'）':'手動アーカイブ',
-    ...(integratedInto?{integratedInto,integratedAt:Date.now()}:{})}),entryByKey(key));
-  await clearNeedsReviewFlag(key,true);
+  if(typeof integratedInto==='number'){expectedRevision=integratedInto;integratedInto=null}
+  return archiveTx(key,integratedInto||null,expectedRevision,false);
 }
-async function unarchiveStored(key){
-  await txUpdate(key,()=>({archivedAt:null,archiveReason:null}),entryByKey(key));
-  await clearNeedsReviewFlag(key,false);
+async function unarchiveStored(key,expectedRevision){
+  return archiveTx(key,null,expectedRevision,true);
 }
-async function resolveStoredDuplicate(key,keepKey){return archiveStored(key,keepKey)}
-async function setChoice(key,v){
+async function resolveStoredDuplicate(key,keepKey,expectedRevision){
+  return archiveStored(key,keepKey,expectedRevision);
+}
+// 移行競合の解消UI用（P0-7）: 未解決記録の一覧と、正しい残高の選択。
+function migrationConflictFor(entry){
+  if(!entry)return null;
+  const found=migrationFlagForKey(entry.key);
+  if(!found)return null;
+  const keys=[...new Set([found.flag.sourceKey,found.flag.target,found.flag.invalidTarget,
+    ...(found.flag.conflictKeys||[]),...(found.flag.unresolvedKeys||[])].filter(Boolean))]
+    .filter(k=>hasUserData(state[k])||k===found.flag.target);
+  return{okey:found.okey,keys,
+    records:keys.map(k=>{const d=state[k]||{};
+      return{key:k,balance:typeof d.balance==='number'?d.balance:null,
+        count:typeof d.count==='number'?d.count:null,status:d.status||null,
+        editedExpiry:d.editedExpiry||null,memo:d.memo||null,archivedAt:d.archivedAt||null}})};
+}
+async function resolveMigrationConflict(okey,keepKey,expectedRevision){
+  // 本人が選んだ記録を正として確定し、他の未解決記録は削除せずアーカイブする。
+  // 全て単一トランザクション。keepKeyのrevision前提確認を行う（P1-6）。
+  let result;
+  await db.runTransaction(async tx=>{
+    const metaSnap=await tx.get(col.doc(META_KEY));
+    const meta=metaSnap.exists?metaSnap.data():{};
+    const flags={...(meta.legacyMigrated||{})};
+    const flag=flags[okey];
+    if(!flag||!flag.needsReview){result={conflict:false,already:true};return}
+    const keys=[...new Set([flag.target,flag.invalidTarget,
+      ...(flag.conflictKeys||[]),...(flag.unresolvedKeys||[])].filter(Boolean))];
+    if(!keys.includes(keepKey)){
+      result={conflict:true,message:'選択した記録が未解決一覧にありません'};return}
+    const docs={};
+    for(const k of keys){const s=await tx.get(col.doc(k));docs[k]=s.exists?s.data():null}
+    const keep=docs[keepKey]||{};
+    if(expectedRevision!==undefined&&expectedRevision!==null
+      &&(keep.revision||0)!==expectedRevision){
+      result={conflict:true,expectedRevision,currentRevision:keep.revision||0,
+        message:'他の端末が先に更新していたため、確定しませんでした。最新の残高を確認してください'};
+      return;
+    }
+    const now=Date.now();
+    for(const k of keys){
+      if(k===keepKey)continue;
+      const d=docs[k];if(!d||d.archivedAt)continue;
+      tx.set(col.doc(k),{archivedAt:iso(today),holdFlag:false,
+        archiveReason:'移行競合の解決で選択されなかった記録（正: '+keepKey+'）',
+        integratedInto:keepKey,integratedAt:now,
+        revision:(d.revision||0)+1,lastOpId:newOpId(),lastDeviceId:DEVICE_ID,updatedAt:now},
+        {merge:true});
+    }
+    flags[okey]={...flag,needsReview:false,target:keepKey,resolvedAt:now,
+      resolvedKeepKey:keepKey,resolvedConflictKeys:keys,unresolvedKeys:[]};
+    tx.set(col.doc(META_KEY),{legacyMigrated:flags,updatedAt:now},{merge:true});
+    tx.set(histCol.doc(),{key:keepKey,at:now,deviceId:DEVICE_ID,
+      type:'migration-conflict-resolved',before:{flag,docs},
+      after:{flag:flags[okey],keepKey}});
+    result={conflict:false,keepKey};
+  });
+  entriesCache=null;
+  if(result&&result.conflict)notifyConflict(result.message);
+  return result;
+}
+async function setChoice(key,v,expectedRevision){
   const x=entryByKey(key);
-  await txUpdate(key,cur=>{
+  const expected=expectedRevision!==undefined?expectedRevision:displayedRevision(key,x);
+  return txUpdate(key,cur=>{
     // 選択と申込完了は別操作。選択しただけでは申込済みにしない（失権警告を消さない）
     const upd={choice:v};
     if(x&&x.code==='3222'&&/食品|優待品/.test(v)&&['arrived','unused','partial','used'].includes(cur.status)&&!cur.completedAt){
       upd.completedAt=iso(today);upd.holdFlag=false}
     return upd;
-  },x);
+  },x,{expectedRevision:expected,allowIf:cur=>cur.choice===v&&!cur.archivedAt});
+}
+async function setAeonRefundMethod(code,owner,method,expectedRevision){
+  // 返金方式は名義ごとにbase文書へ保存する（P1-4）。revision前提確認付き。
+  const field=owner==='美樹'?'aeonRefundMethodMiki':'aeonRefundMethodAnju';
+  const expected=expectedRevision!==undefined?expectedRevision:(state[code]||{}).revision||0;
+  return txUpdate(code,()=>({[field]:method}),null,
+    {expectedRevision:expected,allowIf:cur=>cur[field]===method});
+}
+async function saveSharesAtRecord(code,owner,recordKey,value,expectedRevision){
+  // 基準日株数は銘柄×名義×権利分の共通データとしてbase文書に保存する（P1-7）
+  const field=owner==='美樹'?'sharesAtRecordMiki':'sharesAtRecordAnju';
+  const expected=expectedRevision!==undefined?expectedRevision:(state[code]||{}).revision||0;
+  return txUpdate(code,cur=>{
+    const map={...(cur[field]||{})};
+    if(value===null||value===undefined)delete map[recordKey];else map[recordKey]=value;
+    return{[field]:map};
+  },null,{expectedRevision:expected});
 }
 function numVal(id){const el=$(id);if(!el||el.value.trim()==='')return null;
   if(!/^\d+$/.test(el.value.trim()))return undefined; // 小数・マイナス等を別値に変換しない
@@ -1987,6 +2542,7 @@ async function saveEdit(key){
   let conflicts=[];
   const result=await txUpdate(key,cur=>{
     conflicts=[];const upd={},applied=[];
+    if(cur.archivedAt&&!(x&&x.archived)){conflicts.push('アーカイブ済み');return null}
     const put=(field,newVal,origVal,label)=>{
       let curVal=cur[field]===undefined?null:cur[field];
       if(curVal===null&&origVal==='')curVal=''; // 未入力と空文字は同じ
@@ -2003,18 +2559,17 @@ async function saveEdit(key){
     }
     if(memo.present&&memo.changed)put('memo',memo.value,memo.orig||'','メモ');
     if(sharesRecChanged)put('sharesAtRecord',sharesRec,origNum(sharesRecEl),'基準日株数');
+    // 残高と枚数を同時変更した場合は1操作としてundo対象にする（P0-1）
+    const undoFields={};
     if(balChanged){
       put('balance',bal,origNum(balEl),'残高');
-      if('balance' in upd){upd.prevBalance=typeof cur.balance==='number'?cur.balance:null;
-        upd.undoBalanceFrom=bal;upd.balanceRevision=(cur.balanceRevision||0)+1;
-        upd.undoBalanceRevision=upd.balanceRevision;upd.undoOpId=newOpId();upd.undoDeviceId=DEVICE_ID}
+      if('balance' in upd)undoFields.balance={from:typeof cur.balance==='number'?cur.balance:null,to:bal};
     }
     if(cntChanged){
       put('count',cnt,origNum(cntEl),'残り枚数');
-      if('count' in upd){upd.prevCount=typeof cur.count==='number'?cur.count:null;
-        upd.undoCountFrom=cnt;upd.countRevision=(cur.countRevision||0)+1;
-        upd.undoCountRevision=upd.countRevision;upd.undoOpId=newOpId();upd.undoDeviceId=DEVICE_ID}
+      if('count' in upd)undoFields.count={from:typeof cur.count==='number'?cur.count:null,to:cnt};
     }
+    if(Object.keys(undoFields).length)upd.__undoFields=undoFields;
     if(!Object.keys(upd).length)return null;
     upd.__result={applied,conflicts:[...conflicts]};
     return upd;
@@ -2084,165 +2639,248 @@ async function saveJudge(groupKey){
   return result||{applied:[],conflicts:conf||[]};
 }
 async function setNum(key,field,val,orig){
-  if(val.trim()!==''&&!/^\d+$/.test(val.trim()))return; // 不正な数値は保存しない
+  if(val.trim()!==''&&!/^\d+$/.test(val.trim()))return{conflict:false}; // 不正な数値は保存しない
   const n=val.trim()===''?null:parseInt(val.trim(),10);
   let conflict=false;
-  await txUpdate(key,cur=>{
+  const result=await txUpdate(key,cur=>{
     conflict=false;
+    if(cur.archivedAt||cur.disposedAt){conflict=true;return null}
     const curVal=typeof cur[field]==='number'?cur[field]:null;
     if(orig!==undefined&&curVal!==orig&&curVal!==n){conflict=true;return null}
     const upd={};upd[field]=n;
-    upd[field==='balance'?'prevBalance':'prevCount']=curVal;
-    upd[field==='balance'?'undoBalanceFrom':'undoCountFrom']=n;
-    const revField=field==='balance'?'balanceRevision':'countRevision';
-    upd[revField]=(cur[revField]||0)+1;
-    upd[field==='balance'?'undoBalanceRevision':'undoCountRevision']=upd[revField];
-    upd.undoOpId=newOpId();upd.undoDeviceId=DEVICE_ID;
+    upd.__undoFields={[field]:{from:curVal,to:n}};
+    upd.__result={conflict:false};
     return upd;
   },entryByKey(key));
   if(conflict)notifyConflict('他の端末が先に更新していたため、上書きしませんでした。最新の値を確認してください');
-  return{conflict};
+  return{...(result||{}),conflict};
 }
 async function adjust(key,field,delta){
-  await txUpdate(key,cur=>{
+  let conflict=false;
+  const result=await txUpdate(key,cur=>{
+    conflict=false;
+    if(cur.archivedAt||cur.disposedAt){conflict=true;return null}
     if(typeof cur[field]!=='number')return null; // 未入力から減算して0円を保存しない
     const next=Math.max(0,cur[field]+delta);
     const upd={};upd[field]=next;
-    upd[field==='balance'?'prevBalance':'prevCount']=cur[field];
-    upd[field==='balance'?'undoBalanceFrom':'undoCountFrom']=next;
-    const revField=field==='balance'?'balanceRevision':'countRevision';
-    upd[revField]=(cur[revField]||0)+1;
-    upd[field==='balance'?'undoBalanceRevision':'undoCountRevision']=upd[revField];
-    upd.undoOpId=newOpId();upd.undoDeviceId=DEVICE_ID;
-    if(delta<0&&next>0&&(cur.status==='arrived'||cur.status==='unused'))upd.status='partial';
+    const undoFields={[field]:{from:cur[field],to:next}};
+    if(delta<0&&next>0&&(cur.status==='arrived'||cur.status==='unused')){
+      upd.status='partial';
+      undoFields.status={from:cur.status,to:'partial'}; // 同時変更も1操作で戻す
+    }
+    upd.__undoFields=undoFields;
+    upd.__result={conflict:false};
     return upd;
   },entryByKey(key));
+  if(conflict)notifyConflict('アーカイブ／廃棄済みのため変更しませんでした');
+  return{...(result||{}),conflict};
 }
-async function undoNum(key){
-  // 自端末の操作（操作ID・端末ID・フィールドrevision・現在値が一致）だけを取り消す（P1-7）。
-  // 旧形式（undoDeviceIdなし）のundoは他端末の変更を消す恐れがあるため実行しない。
-  let undone=[];
-  await txUpdate(key,cur=>{
-    undone=[];const upd={};
-    if(cur.undoDeviceId!==DEVICE_ID||!cur.undoOpId)return null;
-    if(cur.prevBalance!==undefined&&cur.undoBalanceFrom!==undefined
-      &&cur.balance===cur.undoBalanceFrom
-      &&(cur.balanceRevision||0)===(cur.undoBalanceRevision||0)){
-      upd.balance=cur.prevBalance;
-      upd.prevBalance=typeof cur.balance==='number'?cur.balance:null;
-      upd.undoBalanceFrom=cur.prevBalance;
-      upd.balanceRevision=(cur.balanceRevision||0)+1;
-      upd.undoBalanceRevision=upd.balanceRevision;undone.push('balance')}
-    if(cur.prevCount!==undefined&&cur.undoCountFrom!==undefined
-      &&cur.count===cur.undoCountFrom
-      &&(cur.countRevision||0)===(cur.undoCountRevision||0)){
-      upd.count=cur.prevCount;
-      upd.prevCount=typeof cur.count==='number'?cur.count:null;
-      upd.undoCountFrom=cur.prevCount;
-      upd.countRevision=(cur.countRevision||0)+1;
-      upd.undoCountRevision=upd.countRevision;undone.push('count')}
-    if(!undone.length)return null;
-    upd.undoOpId=newOpId();upd.undoDeviceId=DEVICE_ID;
-    upd.__result={undone:[...undone]};
+async function undoNum(key,opId){
+  // 操作単位undo（P0-1）: 自端末の最新未取消操作だけを対象にし、その操作で
+  // 変更した項目だけをCAS（現在値＋フィールドrevision一致）で戻す。
+  // 旧形式（undoStackなし）のundoは、どの項目が同一操作か分からず他端末の
+  // 変更を消す恐れがあるため実行しない。
+  let undone=[],conflict=false;
+  const result=await txUpdate(key,cur=>{
+    undone=[];conflict=false;
+    const op=undoableOp(cur);
+    if(!op)return null;
+    if(opId&&op.opId!==opId){conflict=true;return null}
+    if(!undoCasOk(cur,op)){conflict=true;return null}
+    const upd={};
+    for(const [f,v] of Object.entries(op.fields)){
+      upd[f]=v.from??null;undone.push(f);
+    }
+    upd.__undoOf=op.opId;
+    upd.__result={undone:[...undone],conflict:false,opId:op.opId};
     return upd;
   },entryByKey(key));
-  return{undone};
+  if(conflict)notifyConflict('他の端末の更新と競合したため、戻しませんでした。最新の値を確認してください');
+  return{...(result||{}),undone,conflict};
 }
 
 // ===== 移行（P0-1: フラグ＋トランザクションで一度だけ） =====
 function simpleHash(str){let h=0;for(let i=0;i<str.length;i++)h=((h<<5)-h+str.charCodeAt(i))|0;
   return(h>>>0).toString(36)}
+function migrationConflictKind(legacy,doc){
+  // 旧記録と移行先候補の競合判定（P0-4）。明示null/空文字（消去）と欠損を区別する。
+  if(!doc||!hasUserData(legacy))return null;
+  const legacyNewer=typeof legacy.updatedAt==='number'&&typeof doc.updatedAt==='number'
+    &&legacy.updatedAt>doc.updatedAt;
+  const docNewer=typeof legacy.updatedAt==='number'&&typeof doc.updatedAt==='number'
+    &&doc.updatedAt>legacy.updatedAt;
+  let explicitEmpty=false,valueDiff=false;
+  for(const f of CONFLICT_FIELDS){
+    if(!(f in legacy)||!(f in doc))continue;
+    const a=legacy[f],b=doc[f];
+    if(JSON.stringify(a??null)===JSON.stringify(b??null))continue;
+    if((a===null||a==='')&&(b===null||b===''))continue;
+    if(a===null||a===''||b===null||b==='')explicitEmpty=true;
+    else valueDiff=true;
+  }
+  if(!explicitEmpty&&!valueDiff)return null;
+  // 移行済みドキュメントのその後の編集・消去は通常操作であり競合にしない。
+  // ただし旧記録の方が新しく編集されている場合は、どちらが正か分からないため要確認。
+  if(doc.migratedFrom==='legacy'&&!legacyNewer)return null;
+  if(docNewer&&explicitEmpty&&!valueDiff)return null; // 消去が新しい
+  return explicitEmpty?'explicit-empty':'value';
+}
 async function migrateLegacy(){
-  // 誤移行済みデータの救済（P0-1）:
-  // - 誤移行先・旧記録・正しい移行先のどれも削除／上書きせず、確定できないものは両方保持して要確認にする
-  // - 既存ドキュメントへは欠けているフィールドだけを補い、競合する値は書かない
-  // - フラグ修復と履歴を同一トランザクションで行い、複数端末で繰り返しても増減しない（冪等）
+  // 誤移行済みデータの救済（P0-4/P0-7）:
+  // - 判断材料（base/名義/旧記録/移行先候補/誤移行先/フラグ）は全て
+  //   トランザクション内で読み直し、そこから移行先・競合を再計算する。
+  //   トランザクション外の古いスナップショットを書き込まない。
+  // - 明示null/空文字（消去した入力）とフィールド欠損を区別し、消した入力を復活させない。
+  //   補完するのは欠損フィールドだけ。競合は全て要確認にする。
+  // - 誤移行候補と救済先は両方を要確認とし、確定残高に集計しない（未解決額は別表示）。
+  //   本人が正しい残高を選ぶ解消UI（resolveMigrationConflict）で確定する。
+  // - archived旧記録は入力継承対象にしない（P0-5）。
+  // - フラグ修復・救済・履歴を同一トランザクションで行い、再実行しても増減しない（冪等）。
   if(migrating||!db)return;migrating=true;
   try{
     for(const x of DATA){
       const owners=ownersFor(x).filter(o=>!o.unknown);
       for(const o of owners){
         const okey=okeyOf(x.code,o.name);
-        const legacy=legacyOf(x,o.name,owners.length===1);
-        const flag=metaFlags()[okey];
-        if(flag&&flag.v===2&&flag.needsReview)continue; // 要確認は手動解決まで再書込みしない
-        const flagValid=flagTargetValid(x,o.name,flag);
-        const wrongTarget=flag&&!flagValid?flag.target:(flag&&flag.invalidTarget)||null;
-        if(!hasUserData(legacy)&&!wrongTarget)continue;
-        if(flagValid&&state[flag.target]&&!flag.needsReview
-          &&(state[flag.target].migratedFrom==='legacy'
-            ||!fieldsConflict(legacy,state[flag.target])||!hasUserData(legacy)))continue;
-        const candidate=legacyTarget(x,o.name,owners.length===1,legacy);
-        if(!candidate&&!wrongTarget)continue;
-        const entry=(candidate&&entries().find(e=>e.key===candidate))
-          ||{...x,owner:o.name,cycle:null,item:(x.items||[{}])[0]};
+        const legacy0=legacyOf(x,o.name,owners.length===1);
+        const flag0=metaFlags()[okey];
+        if(flag0&&flag0.v===2&&flag0.needsReview)continue; // 要確認は手動解決まで再書込みしない
+        const wrong0=flag0&&!flagTargetValid(x,o.name,flag0)?flag0.target:(flag0&&flag0.invalidTarget)||null;
+        if(!hasUserData(legacy0)&&!(wrong0&&hasUserData(state[wrong0])))continue;
+        if(legacy0.archivedAt&&!(wrong0&&hasUserData(state[wrong0])))continue;
+        // 事前フィルタ（表示状態ベース）: 既に整合している分はトランザクションを開かない。
+        // DBだけが変わっている場合は、候補不在・競合・補完要否のいずれかで拾い、
+        // トランザクション内の最新値で再計算する。
+        const candidate0=legacyTarget(x,o.name,owners.length===1,legacy0);
+        const target0=candidate0?state[candidate0]:null;
+        const fillable0=target0&&MIGRATION_COPY_FIELDS.some(f=>!(f in target0)&&f in legacy0);
+        const needsWork=!!(wrong0&&hasUserData(state[wrong0]))
+          ||!flagTargetValid(x,o.name,flag0)||!candidate0||!target0||fillable0
+          ||!!migrationConflictKind(legacy0,target0);
+        if(!needsWork)continue;
         await db.runTransaction(async tx=>{
-          const metaSnap=await tx.get(col.doc(META_KEY));
-          const meta=metaSnap.exists?metaSnap.data():{};
+          // --- 全読取り（書込み前） ---
+          const fresh={...state};
+          const readKeys=new Set([META_KEY,x.code,okey]);
+          for(const k of Object.keys(state))if(k.startsWith(okey+'_'))readKeys.add(k);
+          const flagGuess=metaFlags()[okey];
+          if(flagGuess)for(const k of [flagGuess.target,flagGuess.invalidTarget,
+            ...(flagGuess.conflictKeys||[]),...(flagGuess.unresolvedKeys||[])])
+            if(k)readKeys.add(k);
+          const docs={};
+          const readDoc=async k=>{
+            if(k in docs)return docs[k];
+            const snap=await tx.get(col.doc(k));
+            docs[k]=snap.exists?snap.data():null;
+            if(docs[k])fresh[k]=docs[k];else delete fresh[k];
+            return docs[k];
+          };
+          for(const k of readKeys)await readDoc(k);
+          const meta=docs[META_KEY]||{};
           const flags={...(meta.legacyMigrated||{})};
-          const curFlag=flags[okey];
+          const curFlag=flags[okey]||null;
           if(curFlag&&curFlag.v===2&&curFlag.needsReview)return; // 他端末が先に要確認化済み
-          const readDoc=async k=>{if(!k)return null;
-            const snap=await tx.get(col.doc(k));return snap.exists?snap.data():null};
-          const candidateDoc=await readDoc(candidate);
-          const wrongDoc=await readDoc(wrongTarget);
+          const freshOwners=ownersFor(x,fresh).filter(oo=>!oo.unknown);
+          const sole=freshOwners.length===1;
+          const legacy=legacyOf(x,o.name,sole,fresh);
+          const wrongTarget=curFlag&&!flagTargetValid(x,o.name,curFlag)
+            ?curFlag.target:(curFlag&&curFlag.invalidTarget)||null;
+          if(wrongTarget)await readDoc(wrongTarget);
+          let candidate=legacyTarget(x,o.name,sole,legacy,fresh);
           const unconfirmedKey=okey+'_unconfirmed_main';
-          const unconfirmedDoc=unconfirmedKey===candidate?candidateDoc:await readDoc(unconfirmedKey);
-          const okeySnap=await tx.get(col.doc(okey)); // Firestoreは書込み前の読み取りが必須
-          if(curFlag&&flagTargetValid(x,o.name,curFlag)&&!curFlag.needsReview){
-            const targetDoc=curFlag.target===candidate?candidateDoc:await readDoc(curFlag.target);
-            if(targetDoc&&(targetDoc.migratedFrom==='legacy'
-              ||!fieldsConflict(legacy,targetDoc)||!hasUserData(legacy)))return; // 他端末が移行済み
-          }
-          let holding=candidate,conflict=false;
-          if(candidate&&candidateDoc&&candidateDoc.migratedFrom!=='legacy'
-            &&fieldsConflict(legacy,candidateDoc)){
-            conflict=true;
-            holding=unconfirmedKey!==candidate
-              &&!(unconfirmedDoc&&fieldsConflict(legacy,unconfirmedDoc))?unconfirmedKey:null;
-          }
-          if(!hasUserData(legacy))holding=null;
-          const needsReview=!!(wrongTarget&&wrongDoc&&hasUserData(wrongDoc))||conflict||!holding;
-          if(holding){
-            const holdingDoc=holding===candidate?candidateDoc:unconfirmedDoc;
-            if(!holdingDoc){
-              const upd={migratedFrom:'legacy',migratedFromKey:okey,updatedAt:Date.now(),
-                ...snapshotOf(entry)};
-              for(const f of USER_FIELDS)if(legacy[f]!==undefined)upd[f]=legacy[f];
-              if(upd.status==='hold'){upd.holdFlag=true;upd.status=upd.prevStatus||'arrived'}
-              tx.set(col.doc(holding),upd,{merge:true});
-            }else{
-              const fill={};
-              for(const f of USER_FIELDS)
-                if((holdingDoc[f]===undefined||holdingDoc[f]===null||holdingDoc[f]==='')
-                  &&legacy[f]!==undefined&&legacy[f]!==null&&legacy[f]!=='')fill[f]=legacy[f];
-              if(Object.keys(fill).length){
-                if(!holdingDoc.migratedFrom)fill.migratedFrom='legacy';
-                fill.migratedFromKey=holdingDoc.migratedFromKey||okey;
-                fill.updatedAt=Date.now();
-                tx.set(col.doc(holding),fill,{merge:true});
+          if(candidate)await readDoc(candidate);
+          await readDoc(unconfirmedKey);
+          // 候補が新たに判明したキーだった場合に備え、最新状態でもう一度だけ再計算する
+          candidate=legacyTarget(x,o.name,sole,legacy,fresh);
+          if(candidate)await readDoc(candidate);
+          const candidateDoc=candidate?docs[candidate]:null;
+          const wrongDoc=wrongTarget?docs[wrongTarget]:null;
+          const unconfirmedDoc=docs[unconfirmedKey];
+          const legacySourceKey=hasUserData(docs[okey])?okey
+            :(hasUserData(docs[x.code])&&(sole||o.name==='美樹')?x.code:okey);
+          // --- 再計算（最新値のみで判断） ---
+          const legacyActive=hasUserData(legacy)&&!legacy.archivedAt;
+          const wrongActive=!!(wrongTarget&&wrongDoc&&hasUserData(wrongDoc)&&!wrongDoc.archivedAt);
+          if(!legacyActive&&!wrongActive)return;
+          const conflictKind=legacyActive?migrationConflictKind(legacy,candidateDoc):null;
+          let holding=null,holdingDoc=null;
+          if(legacyActive&&candidate){
+            if(candidateDoc&&conflictKind){
+              // 候補と競合する旧残高は、未確認キーへ退避して両方保持する
+              if(unconfirmedKey!==candidate
+                &&!(unconfirmedDoc&&migrationConflictKind(legacy,unconfirmedDoc))){
+                holding=unconfirmedKey;holdingDoc=unconfirmedDoc;
               }
+            }else{
+              holding=candidate;holdingDoc=candidateDoc;
             }
           }
-          const flagNew={target:holding||wrongTarget||candidate,v:2,at:Date.now(),sourceKey:okey,
-            repairedFrom:flag?flag.target||null:null,
-            invalidTarget:wrongTarget&&wrongTarget!==holding?wrongTarget:null,
-            conflictKeys:[wrongTarget,conflict?candidate:null].filter(Boolean),
-            needsReview,result:needsReview?'needs-review':(flag?'repaired':'migrated')};
+          const needsReview=wrongActive||!!conflictKind||(legacyActive&&!holding);
+          // 補完対象（欠損フィールドだけ。明示null/空文字は上書きしない）
+          let fill=null;
+          if(holding&&holdingDoc){
+            fill={};
+            for(const f of MIGRATION_COPY_FIELDS)
+              if(!(f in holdingDoc)&&f in legacy)fill[f]=legacy[f];
+            if(!Object.keys(fill).length)fill=null;
+          }
+          const alreadyOk=curFlag&&curFlag.v===2&&!curFlag.needsReview
+            &&curFlag.target===holding&&holding&&holdingDoc&&!fill&&!needsReview;
+          if(alreadyOk)return; // 冪等: 整合済みなら何も書かない
+          const now=Date.now();
+          if(holding){
+            // スナップショットは候補キーから組み立てる（古い画面のentriesに依存しない）
+            const cm=holding.match(/_(g?)(\d{4})(\d{2})_(.+)$/);
+            const item=(x.items||[]).find(it=>cm&&it.id===cm[4])||(x.items||[{}])[0]||{id:'main'};
+            const probe={...x,owner:o.name,key:holding,
+              cycle:cm?{recordMonth:+cm[3],recordYear:+cm[2],
+                recordDate:new Date(+cm[2],+cm[3],0),
+                label:cm[2]+'年'+(+cm[3])+'月末分',suffix:(cm[1]||'')+cm[2]+cm[3]}:null,item};
+            if(!holdingDoc){
+              const upd={migratedFrom:'legacy',migratedFromKey:okey,updatedAt:now,
+                revision:1,lastOpId:newOpId(),lastDeviceId:DEVICE_ID,...snapshotOf(probe)};
+              for(const f of MIGRATION_COPY_FIELDS)if(f in legacy)upd[f]=legacy[f];
+              if(upd.status==='hold'){upd.holdFlag=true;upd.status=upd.prevStatus||'arrived'}
+              tx.set(col.doc(holding),upd,{merge:true});
+            }else if(fill){
+              const upd={...fill,updatedAt:now,
+                revision:(holdingDoc.revision||0)+1,
+                lastOpId:newOpId(),lastDeviceId:DEVICE_ID};
+              if(!holdingDoc.migratedFrom)upd.migratedFrom='legacy';
+              upd.migratedFromKey=holdingDoc.migratedFromKey||okey;
+              tx.set(col.doc(holding),upd,{merge:true});
+            }
+          }
+          const unresolvedKeys=[...new Set([
+            wrongActive?wrongTarget:null,
+            conflictKind?candidate:null,
+            // 救済先が通常キーなら要確認対象。未確認キーは元々確定残高に入らない
+            needsReview&&holding&&holding!==unconfirmedKey?holding:null,
+          ].filter(Boolean))];
+          const flagNew={target:holding||wrongTarget||candidate,v:2,at:now,sourceKey:okey,
+            repairedFrom:curFlag?curFlag.target||null:null,
+            invalidTarget:wrongActive&&wrongTarget!==holding?wrongTarget:null,
+            conflictKeys:unresolvedKeys,
+            unresolvedKeys,
+            needsReview,result:needsReview?'needs-review':(curFlag?'repaired':'migrated'),
+            resolvedAt:needsReview?null:now,
+            resolvedKeepKey:needsReview?null:holding};
           flags[okey]=flagNew;
-          tx.set(col.doc(META_KEY),{legacyMigrated:flags,updatedAt:Date.now()},{merge:true});
-          if(holding&&okeySnap.exists&&okey!==holding)
-            tx.set(col.doc(okey),{migratedInto:holding,migratedAt:flagNew.at},{merge:true});
+          tx.set(col.doc(META_KEY),{legacyMigrated:flags,updatedAt:now},{merge:true});
+          if(holding&&!needsReview&&docs[okey]&&okey!==holding)
+            tx.set(col.doc(okey),{migratedInto:holding,migratedAt:now},{merge:true});
           const histId='migration-'+okey+'-'+simpleHash(JSON.stringify(
-            [flag&&flag.target,holding,wrongTarget,flagNew.result]));
-          tx.set(histCol.doc(histId),{type:'legacy-migration-repair',key:okey,at:flagNew.at,
-            deviceId:DEVICE_ID,before:{flag:flag||null,legacy,wrongTargetDoc:wrongDoc||null,
+            [curFlag&&curFlag.target,holding,wrongTarget,flagNew.result,
+             legacy,candidateDoc,wrongDoc]));
+          tx.set(histCol.doc(histId),{type:'legacy-migration-repair',key:okey,at:now,
+            deviceId:DEVICE_ID,before:{flag:curFlag,legacy,wrongTargetDoc:wrongDoc||null,
               candidateDoc:candidateDoc||null},
             after:{flag:flagNew,holding}});
         });
       }
     }
-  }catch(e){/* 次回スナップショットで再試行。v2要確認フラグがある分は重複しない */}
+  }catch(e){console.error('migrateLegacy failed',e);
+    /* 次回スナップショットで再試行。v2要確認フラグがある分は重複しない */}
   migrating=false;entriesCache=null;
 }
 
@@ -2288,6 +2926,11 @@ globalThis.__yutaiTest={
   ownersFor,storedKeyCoverage,minSinceFor,unitOf,typeTotalsHtml,hasReceivedRecord,expiredConfirmed,holdFlag,applyModeOf,applyCheckNeeded,choiceOptionsOf,procUnknown,softbankAnchor,softbankDeadline,nttYears,grantCycles,cycleOf,arrivalMonthForItem,
   archiveStored,unarchiveStored,resolveStoredDuplicate,migrateLegacy,setStatus,disposeItem,
   undoNum,setNum,adjust,saveJudge,saveEdit,txUpdate,stateOf,entryByKey,
+  setHold,setChoice,setAeonRefundMethod,saveSharesAtRecord,saveSharesAtRecordFromDetail,saveNoStart,
+  resolveMigrationConflict,migrationConflictFor,migrationConflictKind,unresolvedRows,unresolvedTotalsHtml,
+  choiceWaitingInfo,isChoiceWaiting,choiceDeadlineOf,softbankRightInfo,softbankResolved,
+  refundMethodOf,refundMethodInfo,refundMethodsOf,grantPairFor,undoableOp,undoCasOk,revOf,
+  displayedRevision,registryStartOf,hasActiveUserData,explicitFieldsConflict,
   setDeviceId(v){DEVICE_ID=v},getDeviceId(){return DEVICE_ID},
   setDbForTest(dbMock,colMock,histMock){db=dbMock;col=colMock;histCol=histMock;migrating=false},
 };

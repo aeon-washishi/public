@@ -7,8 +7,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式サイトで株主優待の有無を明示する記載を確認できなかった。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "1605",
@@ -30,8 +31,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "ETFであり、運用会社公式資料に株主優待制度の明示を確認できなかった。商品性だけで制度なしと断定しない。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "VYM",
@@ -39,8 +41,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "米国ETFであり、運用会社公式資料に株主優待制度の明示を確認できなかった。商品性だけで制度なしと断定しない。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "1928",
@@ -99,8 +102,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "米国ETFであり、運用会社公式資料に株主優待制度の明示を確認できなかった。商品性だけで制度なしと断定しない。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "6087",
@@ -115,8 +119,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式サイトで株主優待の有無を明示する記載を確認できなかった。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "4502",
@@ -124,8 +129,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式サイトで株主優待の有無を明示する記載を確認できなかった。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "3036",
@@ -202,11 +208,11 @@
   {
    "code": "8630",
    "name": "SOMPOHD",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.sompo-hd.com/faq/return/answer03/",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式FAQの質問項目とグループ会社公式ページで実施していない旨を確認。FAQ回答本文は取得テキストに含まれなかったため、証拠一覧に取得制約を明記。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "8804",
@@ -225,11 +231,11 @@
   {
    "code": "8593",
    "name": "三菱HCキャピタル",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.mitsubishi-hc-capital.com/inquiry/faq/shareholder-benefits.html",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式FAQで株主優待制度を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "8566",
@@ -292,11 +298,11 @@
   {
    "code": "4503",
    "name": "アステラス製薬",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.astellas.com/content/astellas-com/global/ja/investors/stock-and-analyst-information.html",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "報告表の公式URLに基づく判定。2026-12-26の取得テキストでは該当文を直接抽出できなかったため、証拠一覧に取得制約を明記。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "9887",
@@ -329,11 +335,11 @@
   {
    "code": "8058",
    "name": "三菱商事",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.mitsubishicorp.com/jp/ja/ir/shareholder/faq/",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式FAQで株主優待制度がない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "5201",
@@ -341,8 +347,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式サイトで株主優待の有無を明示する記載を確認できなかった。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "4665",
@@ -354,11 +361,11 @@
   {
    "code": "7751",
    "name": "キヤノン",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://global.canon/ja/ir/faq.html",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式FAQで株主優待制度を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "8877",
@@ -377,11 +384,11 @@
   {
    "code": "8031",
    "name": "三井物産",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.mitsui.com/jp/ja/ir/information/reduction/index.html",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式ページで株主優待制度を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "9658",
@@ -417,8 +424,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式サイトで株主優待の有無を明示する記載を確認できなかった。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "3382",
@@ -451,11 +459,11 @@
   {
    "code": "4206",
    "name": "アイカ工業",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.aica.co.jp/company/ir/stock/stockinfo/",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式ページで株主優待制度を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "9989",
@@ -503,7 +511,7 @@
    "code": "9201",
    "name": "日本航空",
    "systemStatus": "active",
-   "source": "https://www.jal.com/sites/ja/investor/stakeholder/pdf_sites/202605_02.pdf",
+   "source": "https://www.jal.com/ja/investor/stakeholder/pdf/202605.pdf",
    "checkedAt": "2026-12-26"
   },
   {
@@ -539,16 +547,18 @@
    "name": "KHネオケム",
    "systemStatus": "unverified",
    "source": null,
-   "checkedAt": "2026-12-26"
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found",
+   "note": "公式IRで優待ページも「制度なし」の明記も確認できていないため、制度なしと断定しない。"
   },
   {
    "code": "5021",
    "name": "コスモエネルギーHD",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.cosmo-energy.co.jp/ja/ir/stock/dividend.html",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式ページで株主優待を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "8267",
@@ -574,20 +584,20 @@
   {
    "code": "8130",
    "name": "サンゲツ",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://qa.sangetsu.co.jp/public/faq_detail.html?id=10816",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式FAQで株主優待制度を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "6505",
    "name": "東洋電機製造",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.toyodenki.co.jp/ir/faq.html",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式FAQで株主優待制度を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "8309",
@@ -595,17 +605,18 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式サイトで株主優待の有無を明示する記載を確認できなかった。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "9163",
    "name": "ナレルグループ",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://nareru-group.co.jp/ir/faq/",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式FAQで株主優待制度を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "7164",
@@ -619,20 +630,20 @@
   {
    "code": "6785",
    "name": "鈴木",
-   "systemStatus": "unverified",
-   "source": null,
-   "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "systemStatus": "abolished",
+   "source": "https://pdf.irpocket.com/C6785/bU43/Fwgl/exfs.pdf#page=1",
+   "lastRecord": "2024-06",
+   "note": "2023年5月15日発表で廃止。2024年6月30日時点の株主名簿記載株主への進呈が最後。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "3393",
    "name": "スターティアHD",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.startiaholdings.com/ir/faq/",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式FAQで株主優待制度を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "8801",
@@ -723,11 +734,11 @@
   {
    "code": "9025",
    "name": "鴻池運輸",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.konoike.net/ir/learn/faq-03/",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式FAQで株主優待制度を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "7723",
@@ -735,8 +746,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式サイトで株主優待の有無を明示する記載を確認できなかった。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "3088",
@@ -765,8 +777,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式サイトで株主優待の有無を明示する記載を確認できなかった。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "7513",
@@ -785,11 +798,11 @@
   {
    "code": "7949",
    "name": "小松ウオール",
-   "systemStatus": "unverified",
-   "source": null,
-   "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "systemStatus": "abolished",
+   "source": "https://www.komatsuwall.co.jp/ir/library/press/pdf/h20110720-1.pdf#page=1",
+   "lastRecord": "2011-03",
+   "note": "2011年7月20日発表で廃止。2011年3月31日時点の株主名簿記載株主への進呈が最後。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "6371",
@@ -811,8 +824,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "二次情報では2013年9月基準分をもって廃止とされるが、公式廃止告知を確認できなかったため廃止と断定しない。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "5902",
@@ -831,11 +845,11 @@
   {
    "code": "9739",
    "name": "NSW",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.nsw.co.jp/ir/faq.html",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式FAQで株主優待制度を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "8101",
@@ -890,17 +904,17 @@
    "code": "2752",
    "name": "フジオフードG本社",
    "systemStatus": "active",
-   "source": "https://yutachip.com/fujiofood/",
+   "source": "https://fujiogroup.com/ir/hospitality.html",
    "checkedAt": "2026-12-26"
   },
   {
    "code": "7994",
    "name": "オカムラ",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://ir.okamura.co.jp/faq/",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式FAQで株主優待制度を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "1870",
@@ -908,8 +922,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "二次情報の株主総会メモはあるが、公式の明示を確認できなかった。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "9795",
@@ -935,11 +950,14 @@
   {
    "code": "2410",
    "name": "キャリアDC",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://cdc.type.jp/ir/stock/",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "恒常的な株主優待制度は導入されていないが、年度により任意実施される場合がある。2026年9月期は未定、2025年9月期・2024年9月期は実施なし。自動生成せず、年度公表を確認する。",
+   "checkedAt": "2026-12-26",
+   "annualDiscretionary": true,
+   "annualImplementationStatus": "undecided",
+   "annualImplementationRecord": "2026-09"
   },
   {
    "code": "2594",
@@ -951,20 +969,20 @@
   {
    "code": "7202",
    "name": "いすゞ自動車",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.isuzu.co.jp/faq/ir/",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式FAQで株主優待制度がない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "4709",
    "name": "IDホールディングス",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.idnet-hd.co.jp/ir/dividend.html",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式ページで株主優待制度を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "5401",
@@ -976,11 +994,11 @@
   {
    "code": "4205",
    "name": "日本ゼオン",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.zeon.co.jp/ir/faq/",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式FAQで株主優待制度がない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "3962",
@@ -995,8 +1013,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "二次情報では制度廃止とされるが、公式廃止告知と最終基準日を確認できなかったため廃止と断定しない。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "7337",
@@ -1011,8 +1030,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式サイトで株主優待の有無を明示する記載を確認できなかった。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "3771",
@@ -1027,8 +1047,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式サイトで株主優待の有無を明示する記載を確認できなかった。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "8117",
@@ -1063,11 +1084,11 @@
   {
    "code": "4674",
    "name": "クレスコ",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.cresco.co.jp/ja/ir/stockholder/dividend.html",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式ページで株主優待制度を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "9368",
@@ -1082,8 +1103,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "二次情報が競合し、公式の明示・廃止告知を確認できなかった。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "5411",
@@ -1105,8 +1127,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式サイトで株主優待の有無を明示する記載を確認できなかった。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "9946",
@@ -1125,11 +1148,11 @@
   {
    "code": "4183",
    "name": "三井化学",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://jp.mitsuichemicals.com/jp/ir/faq/index.htm",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式FAQで株主優待制度を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "7575",
@@ -1137,8 +1160,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式サイトで株主優待の有無を明示する記載を確認できなかった。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "8214",
@@ -1164,26 +1188,26 @@
   {
    "code": "5334",
    "name": "日本特殊陶業",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.niterragroup.com/ir/faq/",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式FAQで現在株主優待制度がない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "9743",
    "name": "丹青社",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.tanseisha.co.jp/ir/faq",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式FAQで株主優待制度を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "3222",
    "name": "U.S.M.H",
    "systemStatus": "active",
-   "source": "https://b-ship.jp/1053/",
+   "source": "https://www.usmh.co.jp/ir/benefit_program",
    "checkedAt": "2026-12-26"
   },
   {
@@ -1208,8 +1232,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式サイトで株主優待の有無を明示する記載を確認できなかった。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "4763",
@@ -1240,8 +1265,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "二次情報では制度なしとされるが、公式の明示を確認できなかった。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "6571",
@@ -1253,11 +1279,11 @@
   {
    "code": "5020",
    "name": "ENEOSホールディングス",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.hd.eneos.co.jp/ir/stock/dividend.html",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式ページで株主優待制度を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "8929",
@@ -1272,8 +1298,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "二次情報では制度なしとされるが、公式の明示を確認できなかった。株主限定キャンペーンの二次情報も恒常制度とは扱わない。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "9765",
@@ -1285,11 +1312,11 @@
   {
    "code": "1926",
    "name": "ライト工業",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.raito.co.jp/ir/faq/",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式FAQで株主優待制度を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "8892",
@@ -1304,8 +1331,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "二次情報では投資主優待なしとされるが、公式の明示を確認できなかった。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "9997",
@@ -1329,8 +1357,9 @@
    "systemStatus": "unverified",
    "source": null,
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "二次情報では制度なしとされるが、公式の明示を確認できなかった。",
+   "checkedAt": "2026-12-26",
+   "classificationBasis": "official-statement-not-found"
   },
   {
    "code": "9831",
@@ -1349,11 +1378,11 @@
   {
    "code": "6584",
    "name": "三桜工業",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://pdf.irpocket.com/C6584/xoA3/B8w2/StCp/qekZ.pdf",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式の株主総会Q&Aで株主優待導入を検討選択肢として扱っており、現行制度はないと判定。直接の「実施しておりません」文ではないため証拠一覧に明記。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "6200",
@@ -1372,11 +1401,11 @@
   {
    "code": "8572",
    "name": "アコム",
-   "systemStatus": "unverified",
-   "source": null,
+   "systemStatus": "no-system",
+   "source": "https://www.acom.co.jp/corp/ir/shareholder/",
    "lastRecord": null,
-   "note": null,
-   "checkedAt": null
+   "note": "公式ページで株主優待制度を実施していない旨を確認。",
+   "checkedAt": "2026-12-26"
   },
   {
    "code": "9434",
@@ -1393,7 +1422,7 @@
    "checkedAt": "2026-12-26"
   }
  ],
- "amountTableNote": "amount-tables.json由来のverifiedは前回整備時点（2026-12-26）の照合であり、今回の再検証で全件再照合したものではない。partialは公式原文との照合未完了。",
+ "amountTableNote": "verifiedは2026-12-26までに公式ページ・公式開示で区分を確認した表。partialは公式原文との照合未完了または表に含められない特典があり、各表のunverifiedReasonに理由を明記する。",
  "stocks": [
   {
    "code": "1605",
@@ -1420,7 +1449,7 @@
      "expiry": null,
      "isPrimary": true,
      "applyMode": "none",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": true
     },
     {
@@ -1433,7 +1462,7 @@
      "amountNote": "金額換算なし（抽選）",
      "note": "100株以上で応募資格。QUOカードの400株以上・1年以上の要件とは別。",
      "applyMode": "lottery",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": false
     }
    ],
@@ -1482,8 +1511,8 @@
     ],
     "note": "400株以上を1年以上継続保有が必須。継続保有年数は6月末・12月末名簿に同一株主番号で400株以上連続記載（1年以上3回・2年以上5回・3年以上7回）。",
     "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
     "source": "https://www.inpex.com/ir/shareholder/benefits.html",
+    "unverifiedReason": "公式ページで対象・継続保有回数・施設見学会抽選は確認できたが、QUOカード金額区分表をテキスト抽出できなかったため、区分金額の公式原文照合は未完了。",
     "verifiedAt": null
    },
    "eligibility": {
@@ -1750,11 +1779,11 @@
    "arrival": "9月末分は翌年3月ごろ進呈（案内は12月上旬、エントリーは翌年2月末まで）",
    "expiry_rule": "Vポイントの有効期限は1年間。ポイントを利用（貯める・使う・交換する）たびに有効期限が1年間延長され、期限内に利用がないと失効する",
    "expiry_month_day": null,
-   "procedure_deadline_rule": "エントリーは基準日翌年2月末まで（2026年9月30日基準分は2026年12月2日〜2027年2月28日）",
+   "procedure_deadline_rule": "2026年9月末基準の初回分は2026年12月2日〜2027年2月28日23:59にエントリー。公式の一般ルールは基準日翌年2月末日23:59（閏年は2月29日）だが、将来分は年度ごとの公表で確認する。2027年2月28日を毎年固定の期限として再利用しない。",
    "procedure_month_day": null,
-   "holding_condition": "2026年9月末初回は分割前100株以上、2027年9月末以降は分割後200株以上。Vポイントは継続保有1年以上＋エントリー・Oliveアカウント契約・基準日翌年2月末時点でOlive口座残高15万円以上（2,000株以上・5年以上は30,000円相当、初回は1,000株以上）。円定期預金金利上乗せクーポン・イベント抽選は保有期間条件なし（残高条件なし）",
+   "holding_condition": "2026年9月末初回は分割前100株以上、2027年9月末以降は分割後200株以上。Vポイントは継続保有1年以上＋エントリー・Oliveアカウント契約・基準日翌年2月末時点でOlive口座残高15万円以上（2,000株以上・5年以上は30,000円相当、初回は1,000株以上）。円定期預金金利上乗せクーポンは保有期間・残高条件なし。イベント抽選は保有期間条件なしだが残高15万円条件あり。いずれも進呈・送付時点のOlive契約等が必要。",
    "source": "https://www.smfg.co.jp/investor/benefits/",
-   "note": "円定期預金金利上乗せクーポンとイベント抽選招待の利用期限は公式ページで確認できなかった（未確認）。",
+   "note": "Vポイントはポイント単位で、円相当表示は換算目安（交換先等により1ポイント＝1円にならない場合がある）。実受領はエントリー、Olive契約、対象特典ごとの残高15万円条件、進呈時点の契約・ID連携等を満たした場合に限る。クーポンは残高条件なしで、2026年9月末基準の初回分のみ利用期間2027年4月1日〜6月30日が確定している。",
    "split": {
     "effectiveDate": "2026-10-01",
     "ratio": 2,
@@ -1785,10 +1814,10 @@
       ],
       "label": "受給要件（Vポイント：1年以上＋Olive契約・残高15万円等）"
      },
-     "note": "エントリー、Oliveアカウント契約、基準日翌年2月末時点でOlive口座残高15万円以上が必要（残高・契約はアプリで判定できないため要確認）。Vポイントの有効期限は利用のたびに1年間延長されるため自動期限は作らず、アプリで確認する。",
+     "note": "Vポイントはポイント単位で進呈され、金額表の円相当は公式表示の換算目安。交換先・利用方法により1ポイント＝1円にならない場合がある。実受領には期間内エントリー、基準日翌年2月末23:59時点のOliveアカウント契約とエントリー口座残高15万円以上、進呈時点のOlive契約、ID連携等が必要で、株数・保有期間だけでは確定しない。有効期限は1年で、貯める・使う・交換するたびに1年延長されるため自動期限は作らずアプリで確認する。",
      "isPrimary": true,
      "applyMode": "required",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": false
     },
     {
@@ -1810,13 +1839,22 @@
       ],
       "label": "受給要件（クーポン・抽選：保有期間条件なし）"
      },
-     "note": "保有期間条件なし。エントリーとOliveアカウント契約が必要（残高15万円条件はVポイント等の特典のみ）。イベント抽選は別品目。",
+     "note": "保有期間条件なし。エントリーとOliveアカウント契約が必要だが、残高15万円条件はクーポンには適用されない。利用にはSMBCダイレクト／アプリでの申込が必要。2026年9月末基準の初回分は2027年4月1日〜6月30日に利用可能（年度別確定情報。将来分へ一般化しない）。イベント抽選は別品目。",
+     "expiryByRecord": {
+      "2026-09": "2027-06-30"
+     },
+     "usablePeriodByRecord": {
+      "2026-09": {
+       "from": "2027-04-01",
+       "to": "2027-06-30"
+      }
+     },
      "applyMode": "required",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": false,
      "amountTable": {
       "label": "円定期預金金利上乗せクーポン",
-      "note": "2027年9月末基準以降は200株以上（初回2026年9月末は100株以上）、保有期間条件なし。3ヵ月もの円定期預金に+年1.0%（税引前）、預入上限1,000万円、1回限り。エントリーとOliveアカウント契約必須（残高15万円条件は特典1・3のみ）。イベント抽選招待も200株以上が対象だが抽選のため金額換算なし。",
+      "note": "2027年9月末基準以降は200株以上（初回2026年9月末は100株以上）、保有期間条件なし。3ヵ月もの円定期預金に+年1.0%（税引前）、預入上限1,000万円、1回限り。エントリーとOliveアカウント契約必須で、残高15万円条件はクーポンには適用されない。2026年9月末基準の初回分は2027年4月1日〜6月30日に利用可能。イベント抽選招待は残高15万円条件があり抽選のため金額換算なし。",
       "effectiveFromRecord": "2027-09",
       "priorTable": {
        "label": "円定期預金金利上乗せクーポン（2026年9月末初回・分割前株数）",
@@ -1836,9 +1874,8 @@
        ],
        "note": "2026年9月末基準の初回は分割前100株以上、2027年9月末基準以降は200株以上。保有期間条件なし。エントリーとOliveアカウント契約必須（残高15万円条件はVポイント等の特典のみ）。イベント抽選招待も同株数で対象だが抽選のため金額換算なし。",
        "source": "https://www.smfg.co.jp/investor/benefits/",
-       "status": "partial",
-       "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-       "verifiedAt": null
+       "status": "verified",
+       "verifiedAt": "2026-12-26"
       },
       "rows": [
        {
@@ -1855,9 +1892,8 @@
       ],
       "source": "https://www.smfg.co.jp/investor/benefits/",
       "unit": "%上乗せ（年）",
-      "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "verifiedAt": null
+      "status": "verified",
+      "verifiedAt": "2026-12-26"
      }
     },
     {
@@ -1879,20 +1915,37 @@
       ],
       "label": "受給要件（イベント抽選：保有期間条件なし）"
      },
-     "note": "エントリーとOliveアカウント契約が必要。抽選のため金額換算なし。",
+     "note": "エントリーとOliveアカウント契約に加え、基準日翌年2月末時点でOlive口座残高15万円以上が必要（残高条件はVポイントとイベント抽選に適用）。抽選のため金額換算なし。当選・実受領はチケット送付で確定する。",
      "applyMode": "lottery",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": false
     }
    ],
    "procedure": {
-    "kind": "annual-fixed",
-    "monthDay": "02-28",
-    "yearOffset": 1
+    "kind": "record-specific",
+    "appliesToRecords": [
+     "2026-09"
+    ],
+    "deadline": "2027-02-28",
+    "deadlineTime": "23:59",
+    "entryPeriod": {
+     "from": "2026-12-02",
+     "to": "2027-02-28"
+    },
+    "generalRule": {
+     "kind": "annual-month-end",
+     "month": 2,
+     "yearOffset": 1,
+     "time": "23:59",
+     "status": "official-general-rule-subject-to-annual-announcement",
+     "note": "公式の一般ルールは基準日翌年2月末日23:59（閏年は2月29日）。将来分は年度ごとの公表で確認する。"
+    },
+    "futureTreatment": "unpublished-until-annual-announcement-and-app-annual-month-end-support",
+    "source": "https://www.smfg.co.jp/investor/benefits/"
    },
    "amountTable": {
     "label": "Vポイント",
-    "note": "2027年9月末基準以降の分割後株数（2026年9月末初回は100株/1,000株）。年1回9月末基準。期間内エントリー必須、基準日翌年2月末23:59時点でOliveアカウント契約とエントリー口座残高15万円以上が必要。継続保有は同一株主番号で9月末・3月末名簿に連続記載され、期間中を通して所定株数以上であること。2,000株でも5年未満は下位区分の5,000円相当（1年以上）。両区分該当時は上位のみ。",
+    "note": "Vポイント単位で進呈され、円相当は公式表示の換算目安。交換先・利用方法により1ポイント＝1円にならない場合がある。2027年9月末基準以降の分割後株数（2026年9月末初回は100株/1,000株）。年1回9月末基準。実受領には期間内エントリー、基準日翌年2月末23:59時点のOliveアカウント契約とエントリー口座残高15万円以上、進呈時点のOlive契約・ID連携等が必要。継続保有は同一株主番号で9月末・3月末名簿に連続記載され、期間中を通して所定株数以上であること。2,000株でも5年未満は下位区分の5,000円相当（1年以上）。両区分該当時は上位のみ。",
     "effectiveFromRecord": "2027-09",
     "priorTable": {
      "label": "Vポイント（2026年9月末初回・分割前株数）",
@@ -1927,9 +1980,8 @@
      ],
      "note": "2026年9月末基準の初回は分割前100株以上（上位区分は1,000株以上）。2027年9月末基準以降は分割後200株以上（上位2,000株以上）。1年以上継続保有に加え、エントリー・Oliveアカウント契約・基準日翌年2月末時点でOlive口座残高15万円以上が必要。",
      "source": "https://www.smfg.co.jp/investor/benefits/",
-     "status": "partial",
-     "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-     "verifiedAt": null
+     "status": "verified",
+     "verifiedAt": "2026-12-26"
     },
     "rows": [
      {
@@ -2015,7 +2067,7 @@
      "expiry": null,
      "isPrimary": true,
      "applyMode": "choice-only",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": false
     }
    ],
@@ -2041,8 +2093,8 @@
     ],
     "note": "300株以上。2年以上は3月31日・9月30日名簿に同一株主番号で5回以上連続記載。株数による増額区分なし。",
     "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
     "source": "https://www.fgl.co.jp/ir/stock/benefit.html",
+    "unverifiedReason": "公式ページで対象・選択方法・継続保有条件・既定贈呈は確認できたが、金額区分表をテキスト抽出できなかったため、区分金額の公式原文照合は未完了。",
     "verifiedAt": null
    },
    "eligibility": {
@@ -2114,9 +2166,8 @@
       ],
       "note": "1回の基準日分20,000ポイントのうち第2回発行分。3月末基準分は9月、9月末基準分は翌年3月に発行。",
       "source": "https://www.colowide.co.jp/ir/stock_info/stockholder/",
-      "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "verifiedAt": null
+      "status": "verified",
+      "verifiedAt": "2026-12-26"
      }
     }
    ],
@@ -2206,8 +2257,8 @@
     ],
     "note": "200株以上を1年以上継続保有が必須（1年未満は対象外）。株数による増額区分なし。",
     "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-    "source": "https://kddi-yutai.au.com/close",
+    "source": "https://www.kddi.com/corporate/ir/individual/stockholder/?bid=co-ir-ivtp-yutai",
+    "unverifiedReason": "公式株主優待ページを取得したが、金額区分表の本文をテキスト抽出できなかったため、2026-12-26時点では公式原文との直接照合を完了できていない。",
     "verifiedAt": null
    },
    "eligibility": {
@@ -2267,9 +2318,8 @@
      ],
      "note": "初回基準日2027年3月31日分のみ7,500円相当。翌年度以降は毎年2,500円相当。100株以上を3年以上継続保有（名簿連続7回以上）が要件。",
      "source": "https://www.tokiomarinehd.com/newsroom/release/pdf/20261209.pdf",
-     "status": "partial",
-     "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-     "verifiedAt": null
+     "status": "verified",
+     "verifiedAt": "2026-12-26"
     },
     "rows": [
      {
@@ -2367,8 +2417,8 @@
       "source": "https://www.abist.co.jp/ir/timely_disclosure/",
       "unit": "円",
       "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "verifiedAt": null
+      "verifiedAt": null,
+      "unverifiedReason": "公式適時開示一覧で2026年11月11日付「2027年9月期の株主優待制度（予定）に関するお知らせ」の掲載は確認できたが、公式PDF本文を取得できず（取得時に429）、株数区分の詳細は野村證券等二次情報によるためpartial。"
      }
     },
     {
@@ -2452,8 +2502,8 @@
       "source": "https://www.abist.co.jp/ir/timely_disclosure/",
       "unit": "円",
       "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "verifiedAt": null
+      "verifiedAt": null,
+      "unverifiedReason": "公式適時開示一覧で2026年11月11日付「2027年9月期の株主優待制度（予定）に関するお知らせ」の掲載は確認できたが、公式PDF本文を取得できず（取得時に429）、株数区分の詳細は野村證券等二次情報によるためpartial。"
      }
     }
    ],
@@ -2804,7 +2854,7 @@
      },
      "isPrimary": true,
      "applyMode": "none",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": true
     },
     {
@@ -2825,7 +2875,7 @@
       ]
      },
      "applyMode": "none",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": true,
      "amountTable": {
       "label": "継続保有優待分",
@@ -2841,13 +2891,45 @@
           ]
          ]
         }
+       },
+       {
+        "min": 6000,
+        "byMonth": {
+         "*": [
+          [
+           1,
+           4000
+          ]
+         ]
+        }
+       },
+       {
+        "min": 12000,
+        "byMonth": {
+         "*": [
+          [
+           1,
+           6000
+          ]
+         ]
+        }
+       },
+       {
+        "min": 18000,
+        "byMonth": {
+         "*": [
+          [
+           1,
+           8000
+          ]
+         ]
+        }
        }
       ],
-      "note": "800株以上を同一株主番号で連続3回以上（約1年以上）保有した場合に年2回各2,000円分。条件を満たさない回は0円。",
-      "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "source": "https://www.createrestaurants.com/ir/stock/shareholder/",
-      "verifiedAt": null
+      "note": "800株以上を1年以上継続保有した場合に年2回追加（800株以上2,000円分、6,000株以上4,000円分、12,000株以上6,000円分、18,000株以上8,000円分）。条件を満たさない回は0円。",
+      "status": "verified",
+      "verifiedAt": "2026-12-26",
+      "source": "https://www.createrestaurants.com/ir/stock/shareholder/"
      }
     }
    ],
@@ -2883,6 +2965,18 @@
     [
      2000,
      "株主様ご優待券14,000円分を年2回＋継続保有優待2,000円分を年2回（1年以上）"
+    ],
+    [
+     6000,
+     "株主様ご優待券20,000円分を年2回＋継続保有優待4,000円分を年2回（1年以上）"
+    ],
+    [
+     12000,
+     "株主様ご優待券24,000円分を年2回＋継続保有優待6,000円分を年2回（1年以上）"
+    ],
+    [
+     18000,
+     "株主様ご優待券30,000円分を年2回＋継続保有優待8,000円分を年2回（1年以上）"
     ]
    ],
    "amountTable": {
@@ -2976,13 +3070,45 @@
         ]
        ]
       }
+     },
+     {
+      "min": 6000,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         20000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 12000,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         24000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 18000,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         30000
+        ]
+       ]
+      }
      }
     ],
     "note": "年2回（2月末・8月末）各回の金額。継続保有優待分は別品目。",
-    "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-    "source": "https://www.createrestaurants.com/ir/stock/shareholder/",
-    "verifiedAt": null
+    "status": "verified",
+    "verifiedAt": "2026-12-26",
+    "source": "https://www.createrestaurants.com/ir/stock/shareholder/"
    },
    "eligibility": {
     "minShares": 100,
@@ -3053,7 +3179,7 @@
     ],
     "note": "通常分は9月末・3月末基準に各7,500円分。300株以上を6か月以上継続保有（同一株主番号で2回連続記載）が条件。特別分は別品目。次期以降は通常優待として年間最低30,000円分の方針（2026年6月12日発表）のため、2027年9月末基準分以降の各回金額は公表後に要更新。",
     "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
+    "unverifiedReason": "現行の通常分7,500円分は開示写しで確認できたが、公式原文URLを取得できず、2027年9月末基準分以降の各回配分も未公表のためpartial。",
     "source": "https://monex-open-disclose.ifis.co.jp/e5b/140120260318584768.pdf",
     "verifiedAt": null
    },
@@ -3178,8 +3304,8 @@
     ],
     "note": null,
     "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
     "source": "https://www.blind.co.jp/_assets/img/company/ir/library/report_26_01.pdf",
+    "unverifiedReason": "引用した公式中間報告書の抽出本文にQUOカード区分表がなく、公式サイトでも区分表を特定できなかったため、金額区分は公式原文で未確認。",
     "verifiedAt": null
    },
    "eligibility": {
@@ -3197,13 +3323,13 @@
     9
    ],
    "arrival": "3月末分は6月上旬、9月末分は12月中旬",
-   "expiry_rule": "通常・長期保有優待は約1年間（2026年12月配布分は2028年1月31日まで）、特別優待は2027年8月31日まで",
+   "expiry_rule": "2026年9月末基準の通常・長期保有優待は2028年1月31日まで、特別優待は2027年8月31日まで（年度別確定情報）。将来分の通常・長期分は約1年間が目安だが確定日は未公表で、パスポート裏面の有効期限を優先する。",
    "expiry_month_day": null,
    "procedure_deadline_rule": null,
    "procedure_month_day": null,
    "holding_condition": "100株以上を3年以上継続保有（3月末・9月末名簿に同一株主番号で連続7回以上記載）。9月末時点で株主名簿に掲載されていない場合は配布なし",
    "source": "https://www.olc.co.jp/ja/ir/benefit.html",
-   "note": "通常優待・長期保有優待・上場30周年特別優待は品目を分けて管理する。入園予約が必要。",
+   "note": "通常優待・長期保有優待・上場30周年特別優待は品目を分けて管理する。入園予約が必要。期限は券面確認を優先する。",
    "shares": 200,
    "items": [
     {
@@ -3220,12 +3346,16 @@
        2
       ]
      },
+     "expiryByRecord": {
+      "2026-09": "2028-01-31"
+     },
+     "expiryFaceCheck": true,
      "noApply": true,
      "amountNote": "金額換算なし",
-     "note": "100株以上を3年以上継続保有（3月末・9月末名簿に同一株主番号で連続7回以上記載）で毎年12月に1枚追加。2026年12月配布分の有効期限は2028年1月31日。保有開始日未入力の場合は判定不能とし、到着予定には出さない。",
+     "note": "100株以上を3年以上継続保有（3月末・9月末名簿に同一株主番号で連続7回以上記載）で毎年12月に1枚追加。2026年9月末基準・2026年12月配布分の有効期限は2028年1月31日。将来分の期限は年度ごとに公表・券面で確認し、パスポート裏面の有効期限を優先する。保有開始日未入力の場合は判定不能とし、到着予定には出さない。",
      "isPrimary": true,
      "applyMode": "none",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "amountTable": {
       "label": "長期保有優待（1デーパスポート）",
       "unit": "枚",
@@ -3244,9 +3374,8 @@
       ],
       "note": "100株以上を3年以上継続保有（3月末・9月末名簿に同一株主番号で連続7回以上記載）で毎年12月に通常分へ追加して1枚。株数が増えても1枚。9月末時点で株主名簿に掲載されていない場合は配布なし。",
       "source": "https://www.olc.co.jp/ja/ir/benefit.html",
-      "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "verifiedAt": null
+      "status": "verified",
+      "verifiedAt": "2026-12-26"
      }
     },
     {
@@ -3263,12 +3392,16 @@
        1
       ]
      },
+     "expiryByRecord": {
+      "2026-09": "2027-08-31"
+     },
+     "expiryFaceCheck": true,
      "noApply": true,
      "amountNote": "金額換算なし",
      "reqExempt": true,
-     "note": "2026年9月30日基準で100株以上保有の株主に通常分へ追加して1枚。2026年12月8日発送、有効期限2027年8月31日。今回限り。",
+     "note": "2026年9月30日基準で100株以上保有の株主に通常分へ追加して1枚。2026年12月8日発送、有効期限2027年8月31日。今回限り。パスポート裏面の有効期限を優先する。",
      "applyMode": "none",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "amountTable": {
       "label": "上場30周年特別優待（1デーパスポート）",
       "unit": "枚",
@@ -3287,9 +3420,8 @@
       ],
       "note": "2026年9月30日基準で100株以上保有の株主に今回限り通常・長期分へ追加して1枚（2026年12月発送、有効期限2027年8月31日）。継続保有条件なし。",
       "source": "https://www.olc.co.jp/ja/ir/benefit.html",
-      "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "verifiedAt": null
+      "status": "verified",
+      "verifiedAt": "2026-12-26"
      }
     },
     {
@@ -3305,12 +3437,16 @@
       "9": 2000
      },
      "expiry": null,
+     "expiryByRecord": {
+      "2026-09": "2028-01-31"
+     },
+     "expiryFaceCheck": true,
      "noApply": true,
      "amountNote": "金額換算なし",
      "reqExempt": true,
-     "note": "通常優待は3月末500株以上で1枚、9月末2,000株以上で1枚から（100株では通常分の配布なし）。有効期限は約1年間（2026年12月配布分は2028年1月31日）。",
+     "note": "通常優待は3月末500株以上で1枚、9月末2,000株以上で1枚から（100株では通常分の配布なし）。2026年9月末基準・2026年12月配布分の有効期限は2028年1月31日。将来分は約1年間が目安だが確定日は未公表として扱い、年度ごとの公表とパスポート裏面の有効期限を優先する。",
      "applyMode": "none",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "amountTable": {
       "label": "通常優待（1デーパスポート）",
       "unit": "枚",
@@ -3437,9 +3573,8 @@
       ],
       "note": "3月末は500株以上で1枚から、9月末は2,000株以上で1枚から（500株以上2,000株未満の9月末は0枚）。継続保有条件なし。",
       "source": "https://www.olc.co.jp/ja/ir/benefit.html",
-      "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "verifiedAt": null
+      "status": "verified",
+      "verifiedAt": "2026-12-26"
      }
     }
    ],
@@ -3503,7 +3638,7 @@
      "expiry": null,
      "isPrimary": true,
      "applyMode": "required",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": false
     },
     {
@@ -3514,7 +3649,7 @@
      "noApply": false,
      "note": "抽選の応募期限は別途案内される。TOYOTA Wallet残高の受け取り期限とは別。",
      "applyMode": "lottery",
-     "applyModeVerified": false
+     "applyModeVerified": true
     }
    ],
    "procedure": {
@@ -3553,7 +3688,15 @@
        "*": [
         [
          0,
-         null
+         500
+        ],
+        [
+         1,
+         1000
+        ],
+        [
+         3,
+         3000
         ],
         [
          5,
@@ -3563,11 +3706,10 @@
       }
      }
     ],
-    "note": "1,000株以上・5年未満の金額は公式区分表で未確認のため金額未確認とする。抽選応募資格は別品目。",
-    "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-    "source": "https://tscubic.com/-/media/tfc/ts3web/file/toyota-wallet/assets/pdf/lp/investor/benefit/2026/shareholder_benefit_2026.pdf",
-    "verifiedAt": null
+    "note": "100株以上は保有期間に応じて500円・1,000円・3,000円。1,000株以上かつ5年以上は30,000円で、5年未満は100株以上の区分を適用する。抽選応募資格は別品目。",
+    "status": "verified",
+    "verifiedAt": "2026-12-26",
+    "source": "https://tscubic.com/-/media/tfc/ts3web/file/toyota-wallet/assets/pdf/lp/investor/benefit/2026/shareholder_benefit_2026.pdf"
    },
    "eligibility": {
     "minShares": 100,
@@ -3715,7 +3857,7 @@
      "expiry": null,
      "isPrimary": true,
      "applyMode": "required",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": false
     }
    ],
@@ -3788,10 +3930,9 @@
      }
     ],
     "note": "2026年12月期以降の基準（2025年12月4日発表）。1年未満は対象外。1年以上=12月末名簿に同一株主番号で連続2回以上、3年以上=連続4回以上（いずれも100株以上）。2025年12月期分までは旧基準（100株1,000/2,000pt、300株2,000/3,000pt等）。",
-    "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-    "source": "https://global.yamaha-motor.com/jp/ir/individual/yutai/pdf/2026_yutai.pdf",
-    "verifiedAt": null
+    "status": "verified",
+    "verifiedAt": "2026-12-26",
+    "source": "https://global.yamaha-motor.com/jp/ir/individual/yutai/pdf/2026_yutai.pdf"
    },
    "eligibility": {
     "minShares": 100,
@@ -4671,8 +4812,8 @@
     ],
     "note": "100株以上を1年以上継続保有が必須（期末・中間期末名簿に同一株主番号で連続3回以上、3年以上は連続7回以上）。1枚で対象メニュー1食。株数による増額区分なし。",
     "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-    "source": "https://www.matsuyafoods-holdings.co.jp/wordpress/wp-content/uploads/2026/06/260626_ir_06.pdf",
+    "source": "https://www.matsuyafoods-holdings.co.jp/wordpress/wp-content/uploads/2020/02/200228_ir_01.pdf",
+    "unverifiedReason": "10枚・12枚の区分は公式の2020年発表で確認し、2026年発行・期限は公式通知で確認できたが、現行の公式区分表ページを特定できなかったためpartial。",
     "verifiedAt": null
    },
    "eligibility": {
@@ -4859,7 +5000,7 @@
      "expiry": null,
      "isPrimary": true,
      "applyMode": "choice-only",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": false
     }
    ],
@@ -4903,10 +5044,9 @@
      }
     ],
     "note": "2026年2月末基準分からの変更後基準（2026年1月8日発表）。保有期間条件なし。",
-    "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-    "source": "https://mamorukokoro.com/tsuruha-yutai-2026/",
-    "verifiedAt": null
+    "status": "verified",
+    "verifiedAt": "2026-12-26",
+    "source": "https://www2.jpx.co.jp/disc/33910/140120260107530437.pdf"
    },
    "eligibility": {
     "minShares": 100,
@@ -5007,8 +5147,8 @@
      "note": "2026年3月末分は100株以上で対象、2026年9月末分は経過措置（2026年3月末・9月末名簿に同一株主番号で連続2回以上・100株以上継続）で現行内容。現行制度で確認できている金額は100株以上300株未満・継続保有3年以上1,500円分のみで、それ以外の区分は推測せず金額未確認とする。2027年3月末分から連続3回以上（1年以上）が最低要件。",
      "source": "https://www.duskin.co.jp/ir/investor/yutai/pdf/20260318_01.pdf",
      "status": "partial",
-     "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-     "verifiedAt": null
+     "verifiedAt": null,
+     "unverifiedReason": "現行制度・経過措置分の金額は100株以上300株未満・3年以上1,500円分のみ確認でき、それ以外の区分は公式資料で未確認のためpartial。"
     },
     "rows": [
      {
@@ -5408,7 +5548,7 @@
     ],
     "note": "2026年1月30日発表の拡充後基準（2026年3月末基準分から適用）。3年以上は200株以上（または500株以上）を3月31日・9月30日名簿に連続7回以上記載。",
     "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
+    "unverifiedReason": "公式原文の区分表を取得できず、金額区分は二次情報の要約による照合にとどまるためpartial。",
     "source": "https://yutaikobouzu.com/2026/07/29/12451/",
     "verifiedAt": null
    },
@@ -5671,10 +5811,9 @@
      }
     ],
     "note": "継続保有期間は2月末基準日に同一株主番号で連続記載された期間。",
-    "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-    "source": "https://yutai.kangenritsu-compass.com/c/3382",
-    "verifiedAt": null
+    "status": "verified",
+    "verifiedAt": "2026-12-26",
+    "source": "https://www.7andi.com/library/group/quarterly/162/pdf/162_02.pdf"
    },
    "eligibility": {
     "minShares": 100,
@@ -5766,7 +5905,7 @@
      "expiry": null,
      "isPrimary": true,
      "applyMode": "none",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": true
     }
    ],
@@ -5833,10 +5972,9 @@
      }
     ],
     "note": "継続保有期間中のすべての基準日（3月31日・6月30日・9月30日・12月31日）で株数条件を満たし同一株主番号で継続記録されていること。",
-    "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-    "source": "https://www.inabata.co.jp/themes/inabata/investor/library/file/tsushin_2603.pdf",
-    "verifiedAt": null
+    "status": "verified",
+    "verifiedAt": "2026-12-26",
+    "source": "https://www.inabata.co.jp/themes/inabata/investor/library/file/tsushin_2603.pdf"
    },
    "eligibility": {
     "minShares": 100,
@@ -5930,8 +6068,8 @@
      "note": "初回2026年12月31日基準分は連続保有（半年）要件なし。2027年12月末基準分からは半年以上継続保有（6月30日・12月31日名簿に連続記載）が必要。",
      "source": "https://www.kao.com/jp/investor-relations/stock-information/shareholder-benefits/",
      "status": "partial",
-     "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-     "verifiedAt": null
+     "verifiedAt": null,
+     "unverifiedReason": "初回2026年12月末基準分も100〜399株は抽選制で、製品内容・金額相当・当選人数が公式ページで未公表のためpartial。"
     },
     "rows": [
      {
@@ -6143,9 +6281,8 @@
       ],
       "note": "年1回（2月末基準）。100円券×25/50/100/150/200枚。1,000円（税込）以上の精算で1,000円毎に1枚利用可。",
       "source": "https://www.aeon-hokkaido.jp/corporation/ir/stock_04/",
-      "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "verifiedAt": null
+      "status": "verified",
+      "verifiedAt": "2026-12-26"
      }
     },
     {
@@ -6208,9 +6345,8 @@
       ],
       "note": "年1回（2月末基準）。500株以上を3年以上継続保有（2月末・8月末名簿に同一株主番号で500株以上7回以上連続記載）が条件。500〜1,999株2,000円分、2,000〜2,999株4,000円分、3,000〜4,999株6,000円分、5,000株以上10,000円分。別途500株以上の個人株主はイオンラウンジ利用可（金額換算対象外）。",
       "source": "https://www.aeon-hokkaido.jp/corporation/ir/stock_04/",
-      "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "verifiedAt": null
+      "status": "verified",
+      "verifiedAt": "2026-12-26"
      }
     },
     {
@@ -6601,14 +6737,14 @@
     3,
     9
    ],
-   "arrival": "5月（発行）",
-   "expiry_rule": "3月31日基準分は6月1日〜翌年11月30日まで有効（1年半）",
+   "arrival": "3月末基準分は5月に発行、9月末基準分は11月に発行",
+   "expiry_rule": "3月末基準分は同年6月1日〜翌年11月30日まで有効。9月末基準分は同年12月1日〜翌々年5月31日まで有効（いずれも1年半）。2026年9月末基準分は2026年12月1日〜2028年5月31日。",
    "expiry_month_day": null,
    "procedure_deadline_rule": null,
    "procedure_month_day": null,
    "holding_condition": null,
-   "source": "https://www.jal.com/sites/ja/investor/stakeholder/pdf_sites/202605_02.pdf",
-   "note": "100株では9月30日基準分の株主割引券発行なし。3年以上継続保有の追加発行は300株以上が対象。JALグループ指定旅行商品の割引は株主さま専用サイト経由で、申込期限は出発日基準（海外は出発5〜7日前、国内ダイナミックパッケージは出発前日16:59まで）。 実際の期限は券面記載が正。",
+   "source": "https://www.jal.com/ja/investor/stakeholder/pdf/202605.pdf",
+   "note": "100株では9月30日基準分の株主割引券発行なし。3年以上継続保有の追加発行は300株以上が対象。JALグループ指定旅行商品の割引は株主さま専用サイト経由で、申込期限は出発日基準。実際の期限は券面記載が正。",
    "shares": 100,
    "items": [
     {
@@ -6620,11 +6756,16 @@
        11,
        30,
        1
+      ],
+      "9": [
+       5,
+       31,
+       2
       ]
      },
      "isPrimary": true,
      "applyMode": "none",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": true
     }
    ],
@@ -6869,10 +7010,10 @@
      }
     ],
     "note": "3月31日・9月30日の各基準日ごとに発行（100〜199株は9月末基準分の発行なし）。3年（7基準日）連続で同一株主番号で保有する株主には基準日ごとに、300〜999株は1枚、1,000〜9,999株は2枚、10,000株以上は3枚を追加発行（表の3年区分に反映、ただし1,000株超の基本枚数は下記算式）。1,100〜99,999株は基本5枚＋1,000株超過分500株ごとに1枚、100,000株以上は203枚＋100,000株超過分1,000株ごとに1枚（3月・9月とも同算式）。このほかJALグループ指定旅行商品の割引（海外パッケージツアー8%OFF、海外・国内ダイナミックパッケージ3%OFF）等があるが表には含まない。",
-    "source": "https://www.jal.com/sites/ja/investor/stakeholder/pdf_sites/202605_02.pdf",
+    "source": "https://www.jal.com/ja/investor/stakeholder/pdf/202605.pdf",
+    "unverifiedReason": "1,100株以上の基本枚数は算式（500株ごと・1,000株ごとに1枚追加）のため表の行には収録せず注記に記載した。旅行商品割引等の率型特典も表に含めていないため、表全体としてはpartial。",
     "status": "partial",
-    "verifiedAt": null,
-    "unverifiedReason": "1,100株以上の基本枚数は算式（500株ごと・1,000株ごとに1枚追加）のため表の行には収録せず注記に記載した。旅行商品割引等の率型特典も表に含めていない。"
+    "verifiedAt": null
    },
    "eligibility": {
     "minShares": 100,
@@ -7121,8 +7262,8 @@
       "note": "年1回（3月31日基準、100株以上・国内居住）。金額は年間に獲得可能な最大値で、実際の獲得は健康増進活動実績次第。100株以上400株未満最大2,000円相当、400株以上800株未満最大3,500円相当、800株以上最大5,500円相当。",
       "source": "https://www.daiichilife-group.com/investor/share/benefit.html",
       "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "verifiedAt": null
+      "verifiedAt": null,
+      "unverifiedReason": "QOLismのベースポイント（入力の1,000円相当を毎年進呈）は公式IRページで確認できず、金額表は公式の年間最大値のみ。実際の獲得額は活動実績次第で確定額ではない。"
      }
     },
     {
@@ -7154,8 +7295,8 @@
       "note": "初回登録時に500ポイント（1ポイント＝1円として利用可）付与。毎年の権利確定ごとの付与ではない。会員制サービス自体の利用権は金額換算対象外。",
       "source": "https://www.daiichilife-group.com/investor/share/benefit.html",
       "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "verifiedAt": null
+      "verifiedAt": null,
+      "unverifiedReason": "QOLismのベースポイント（入力の1,000円相当を毎年進呈）は公式IRページで確認できず、金額表は公式の年間最大値のみ。実際の獲得額は活動実績次第で確定額ではない。"
      }
     }
    ],
@@ -7253,7 +7394,7 @@
      },
      "isPrimary": true,
      "applyMode": "none",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": true
     },
     {
@@ -7272,7 +7413,7 @@
       ]
      },
      "applyMode": "none",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": true,
      "amountTable": {
       "label": "長期保有追加分",
@@ -7295,10 +7436,9 @@
        }
       ],
       "note": "8月末基準のみ。1年以上2年未満=半期名簿に同一株主番号で連続3・4回、2年以上=連続5回以上。",
-      "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "source": "https://www.biccamera.co.jp/ir/library/pdf2026/20260518.pdf",
-      "verifiedAt": null
+      "status": "verified",
+      "verifiedAt": "2026-12-26",
+      "source": "https://www.biccamera.co.jp/ir/library/pdf2026/20260518.pdf"
      }
     }
    ],
@@ -7376,10 +7516,9 @@
      }
     ],
     "note": "長期保有追加分（8月末基準）は別品目。",
-    "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-    "source": "https://www.biccamera.co.jp/ir/library/pdf2026/20260518.pdf",
-    "verifiedAt": null
+    "status": "verified",
+    "verifiedAt": "2026-12-26",
+    "source": "https://www.biccamera.co.jp/ir/library/pdf2026/20260518.pdf"
    },
    "eligibility": {
     "minShares": 100,
@@ -7395,14 +7534,14 @@
     2,
     8
    ],
-   "arrival": "新規株主のカードは基準日から約2か月後、返金は4月・10月",
+   "arrival": "新規株主のカードは基準日から約2か月後。還元は電子交付＋WAON POINT選択で3月下旬・9月下旬（スピード還元）、返金引換証等は4月・10月",
    "expiry_rule": "期限なし（株主として100株以上保有している間）",
    "expiry_month_day": null,
    "procedure_deadline_rule": null,
    "procedure_month_day": null,
    "holding_condition": null,
    "source": "https://www.aeon.info/ir/stock/benefit/",
-   "note": "返金引換証には別途店頭取扱期間があり、期間経過後は郵送による返金手続きとなる（取扱開始日から2年が目安とされるが公式ページでは未確認）。売却後は次の権利確定日まで利用可とされる。",
+   "note": "オーナーズカード還元は同じ半期分について、電子交付＋WAON POINT還元（3月下旬・9月下旬）と返金引換証等（4月・10月）が選択関係にあり二重受給ではない。還元方法未選択時は現金キャッシュバックが既定。返金引換証の店頭取扱期間は引換証・デジタル明細で確認する。",
    "shares": 300,
    "items": [
     {
@@ -7412,7 +7551,7 @@
      "expiry": null,
      "isPrimary": true,
      "applyMode": "none",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": true
     },
     {
@@ -7434,9 +7573,9 @@
       "needCount": 7,
       "label": "受給要件（3年以上・7回以上連続記載かつ2月末1,500株以上）"
      },
-     "note": "2月末基準・5月下旬送付・申込不要。3年以上は2月末/8月末名簿に同一株主番号で7回以上連続記載。公式原文の再確認は未完了（2026-12-26）。",
+     "note": "2月末基準・5月下旬送付・申込不要。3年以上は2月末/8月末名簿に同一株主番号で7回以上連続記載。2026-12-26に公式ページで区分・条件を確認済み。",
      "applyMode": "none",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": true,
      "amountTable": {
       "label": "長期保有株主優待（イオンギフトカード）",
@@ -7500,9 +7639,8 @@
       ],
       "note": "年1回・2月末基準のみ。3年以上継続保有（2月末・8月末名簿に同一株主番号で7回以上連続記載）かつ1,500株以上が対象。毎年5月下旬頃発送。",
       "source": "https://www.aeon.info/ir/stock/benefit/",
-      "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "verifiedAt": null
+      "status": "verified",
+      "verifiedAt": "2026-12-26"
      }
     }
    ],
@@ -7754,10 +7892,10 @@
       }
      }
     ],
-    "note": "2026年3月末基準分までの旧制度（200〜599株はマックカード1,000円分、600株以上の金額は未確認）。2027年3月末基準分からの新制度は進呈ポイント数等が2027年2月中旬公表予定のため金額未確認。",
+    "note": "2026年3月末基準分までの旧制度（200〜599株はマックカード1,000円分、600株以上の金額は公式原文で未確認）。2027年3月末基準分からの新制度は進呈ポイント数等が2027年2月中旬公表予定のため金額未確認。",
     "effectiveUntilRecord": "2026-03",
     "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
+    "unverifiedReason": "旧制度の上位区分と新制度の進呈ポイント数を公式原文で確認できていない。新制度の詳細は2027年2月中旬公表予定のため、それまでpartialとする。",
     "source": "https://mamorukokoro.com/starzen-yutai-2026-mac-card-arrival/",
     "verifiedAt": null
    },
@@ -9165,7 +9303,7 @@
      },
      "isPrimary": true,
      "applyMode": "none",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": true
     },
     {
@@ -9184,7 +9322,7 @@
       ]
      },
      "applyMode": "none",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": true,
      "amountTable": {
       "label": "保有期間優待追加分",
@@ -9207,10 +9345,9 @@
        }
       ],
       "note": "8月末基準のみ。1年以上2年未満=連続3・4回、2年以上=連続5回以上（いずれも直近8月末に100株以上）。",
-      "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "source": "https://www.kojima.net/corporation/ir/welcome.html",
-      "verifiedAt": null
+      "status": "verified",
+      "verifiedAt": "2026-12-26",
+      "source": "https://www.kojima.net/corporation/ir/welcome.html"
      }
     }
    ],
@@ -9272,6 +9409,12 @@
      {
       "min": 3000,
       "byMonth": {
+       "2": [
+        [
+         0,
+         6000
+        ]
+       ],
        "8": [
         [
          0,
@@ -9283,6 +9426,12 @@
      {
       "min": 5000,
       "byMonth": {
+       "2": [
+        [
+         0,
+         6000
+        ]
+       ],
        "8": [
         [
          0,
@@ -9292,11 +9441,10 @@
       }
      }
     ],
-    "note": "2026年8月末基準分からの拡充後基準（2026年7月13日発表）。3,000株以上の2月末分の金額は公式表で未確認のため金額未確認とする。保有期間優待追加分（8月末基準）は別品目。",
-    "source": "https://www.kojima.net/corporation/ir/welcome.html",
-    "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-    "verifiedAt": null
+    "note": "2月末分は1,000株以上6,000円分（3,000株以上・5,000株以上の上位区分は8月末分のみ）。8月末分は3,000株以上16,000円分、5,000株以上21,000円分。保有期間優待追加分（8月末基準）は別品目。",
+    "status": "verified",
+    "verifiedAt": "2026-12-26",
+    "source": "https://www.kojima.net/corporation/ir/welcome.html"
    },
    "eligibility": {
     "minShares": 100,
@@ -9328,7 +9476,7 @@
      "expiry": null,
      "isPrimary": true,
      "applyMode": "choice-only",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": false
     }
    ],
@@ -9384,8 +9532,8 @@
     ],
     "note": "100株以上を1年以上継続保有が必須（2月末・8月末名簿に同一株主番号で連続3回以上、3年以上は連続7回以上）。",
     "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
     "source": "https://www.lifecorp.jp/company/ir/stock/dividend/index.html",
+    "unverifiedReason": "公式ページで対象・選択方法・既定の商品券送付は確認できたが、金額区分表が画像表示でテキスト抽出できなかったため、区分金額の公式原文照合は未完了。",
     "verifiedAt": null
    },
    "eligibility": {
@@ -9913,8 +10061,8 @@
        "1": "2026-01"
       },
       "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "verifiedAt": null
+      "verifiedAt": null,
+      "unverifiedReason": "公式ページ掲載は2026年7月末分と2026年1月末分で、次回1月末分の確定内容は未掲載のため1月分の将来区分は未確認。other品目（温泉・レンタル・ゴルフ・学習・グループ施設10%割引等）は券種ごとに条件が異なり単一の金額・枚数表にできないため表化していない（7月末分1,000株以上で温泉1枚・レンタル3枚・ゴルフ無料1枚・個別指導50%割引1枚・10%割引1枚は公式確認済み）。"
      }
     },
     {
@@ -9946,8 +10094,8 @@
       "source": "https://n-p-d.co.jp/ir/complimentary/",
       "unit": "枚",
       "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "verifiedAt": null
+      "verifiedAt": null,
+      "unverifiedReason": "公式ページ掲載は2026年7月末分と2026年1月末分で、次回1月末分の確定内容は未掲載のため1月分の将来区分は未確認。other品目（温泉・レンタル・ゴルフ・学習・グループ施設10%割引等）は券種ごとに条件が異なり単一の金額・枚数表にできないため表化していない（7月末分1,000株以上で温泉1枚・レンタル3枚・ゴルフ無料1枚・個別指導50%割引1枚・10%割引1枚は公式確認済み）。"
      }
     },
     {
@@ -10184,7 +10332,7 @@
      "expiry": null,
      "isPrimary": true,
      "applyMode": "none",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": true
     }
    ],
@@ -10213,10 +10361,9 @@
      }
     ],
     "note": "1年以上=6月30日・12月31日名簿に同一株主番号で連続3〜6回、3年以上=連続7回以上（いずれも100株以上）。株数による増額区分なし。",
-    "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-    "source": "https://www.inx.co.jp/english/ir/stocks/dividend.html",
-    "verifiedAt": null
+    "status": "verified",
+    "verifiedAt": "2026-12-26",
+    "source": "https://www.inx.co.jp/english/ir/stocks/dividend.html"
    },
    "eligibility": {
     "minShares": 100,
@@ -10293,19 +10440,19 @@
    "code": "2752",
    "name": "フジオフードG本社",
    "type": "食事券",
-   "benefit": "年2回（6月末・12月末基準）、各回3,000円相当の株主優待商品1セット（食事券3,000円分または自社関連商品等から選択）",
+   "benefit": "年2回（6月末・12月末基準）、100株以上3,000円相当、300株以上6,000円相当、1,000株以上12,000円相当の株主優待商品（食事券・自社関連商品等から選択）",
    "record_months": [
     6,
     12
    ],
-   "arrival": "6月末分は9月下旬〜10月下旬、12月末分は翌年4月下旬〜5月下旬（2026年12月末基準分から）",
+   "arrival": "6月末分は案内8月上旬・優待品9月下旬〜10月下旬、12月末分は案内翌年3月中旬・優待品4月下旬〜5月下旬（2026年12月末基準分から）",
    "expiry_rule": "お食事券は6月末基準分が翌年12月31日まで、12月末基準分が翌々年6月30日まで",
    "expiry_month_day": null,
-   "procedure_deadline_rule": null,
+   "procedure_deadline_rule": "2026年12月末基準分から申込は株主パスポートアプリ。アプリ申込がない場合はお食事券が送付されるため、食事券以外を選ぶ場合のみ申込が必要。申込期限の固定月日は案内で確認する。",
    "procedure_month_day": null,
    "holding_condition": null,
-   "source": "https://yutachip.com/fujiofood/",
-   "note": "選択制のため、食品等を選ぶ場合は別途申込期限あり（例：2026年6月末基準分は2026年8月21日必着）。2026年12月末基準分から申込は株主パスポートアプリ、未申込の場合はお食事券が届く 実際の期限は券面記載が正。",
+   "source": "https://fujiogroup.com/ir/hospitality.html",
+   "note": "2026年12月15日発表で、2026年12月末基準分から申込方法・発送時期が変更された。対象・優待内容・贈呈基準に変更はない。実際の期限は券面記載が正。",
    "shares": 200,
    "items": [
     {
@@ -10314,8 +10461,19 @@
      "type": "食事券",
      "expiry": null,
      "isPrimary": true,
-     "applyMode": "required",
-     "applyModeVerified": false,
+     "applyMode": {
+      "byRecord": [
+       [
+        "2026-06",
+        "required"
+       ],
+       [
+        "2026-12",
+        "choice-only"
+       ]
+      ]
+     },
+     "applyModeVerified": true,
      "noApply": false
     }
    ],
@@ -10357,11 +10515,10 @@
       }
      }
     ],
-    "note": "年2回（6月末・12月末）各回の金額（1セット3,000円相当）。",
-    "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-    "source": "https://yutachip.com/fujiofood/",
-    "verifiedAt": null
+    "note": "年2回（6月末・12月末）各回の金額（1セット3,000円相当）。2026年12月末基準分からアプリ申込がなければお食事券が送付される。",
+    "status": "verified",
+    "verifiedAt": "2026-12-26",
+    "source": "https://ssl4.eir-parts.net/doc/2752/tdnet/2929856/00.pdf"
    },
    "eligibility": {
     "minShares": 100,
@@ -10794,8 +10951,8 @@
      "note": "2026年9月末基準分までは分割前株数の旧区分（100株以上500円分）。2027年1月1日効力発生の1株→2株分割により、保有100株は200株となり2027年3月末基準分は分割後区分の1,000円分。200株以上の旧区分金額は未確認のため推測しない。",
      "source": "https://www.softcreate-holdings.co.jp/cms/html/pdf/press/sof261207-1.pdf",
      "status": "partial",
-     "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-     "verifiedAt": null
+     "verifiedAt": null,
+     "unverifiedReason": "分割前旧区分は100株以上500円分のみ確認でき、200株以上の旧区分金額は公式資料で未確認のためpartial。"
     },
     "source": "https://www.softcreate-holdings.co.jp/cms/html/pdf/press/sof261207-1.pdf",
     "status": "verified",
@@ -11671,8 +11828,8 @@
       "source": "https://advance.quote.nomura.co.jp/meigara/nomura2/users/kabunushi/yutai_d.asp?RCODE=9882",
       "unit": "枚",
       "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "verifiedAt": null
+      "verifiedAt": null,
+      "unverifiedReason": "公式株主優待ページ（yellowhat.jp/corp/ir/benefit.html）で制度の存在は確認できたが区分表がテキスト取得できず、金額・枚数区分は二次情報（野村證券・松井証券）によるためpartial。"
      }
     }
    ],
@@ -12006,19 +12163,19 @@
    "code": "3222",
    "name": "U.S.M.H",
    "type": "優待券",
-   "benefit": "買い物優待券100円券30枚（3,000円分）を年2回、または食品等の優待品から選択",
+   "benefit": "買い物優待券または食品等の優待品を選択（100株以上3,000円分、500株以上6,000円分、1,000株以上10,000円分、2,000株以上20,000円分、3,000株以上30,000円分を各回）。1,000株以上を3年以上継続保有すると2月末基準分に1,000円分追加。金額はいずれも買い物優待券選択時の額面で、食品等の優待品の現物価値ではない。",
    "record_months": [
     2,
     8
    ],
-   "arrival": "2月末分は6月中旬、8月末分は12月中旬（優待券）",
+   "arrival": "案内は2月末分が5月上旬頃、8月末分が10月下旬頃。買い物優待券は2月末分が6月中旬、8月末分が12月中旬頃発送。食品等の優待品は2月末分が6月中旬〜8月下旬、8月末分が12月中旬〜翌年1月下旬頃発送。",
    "expiry_rule": "2月末基準分は同年12月31日まで、8月末基準分は翌年6月30日まで",
    "expiry_month_day": null,
-   "procedure_deadline_rule": "食品等の優待品は要申込（案内は2月末分が5月頃・8月末分が10月頃、発送は6〜8月・12〜1月頃）。申込期限は公式に固定日の公表がなく案内で確認。期限を過ぎると買い物優待券が発送される",
+   "procedure_deadline_rule": "食品等の優待品は案内のはがき返送またはWeb申込が必要。選択期限の固定月日は公式ページに公表がなく未確認のため、送付される案内で確認する。未申込・期限超過・選択欄未記入の場合は買い物優待券が送付される。",
    "procedure_month_day": null,
-   "holding_condition": null,
-   "source": "https://b-ship.jp/1053/",
-   "note": "食品等の優待品を選択する場合は別途申込期限があり、期限を過ぎると優待券が発送される。長期保有優待は1,000株以上・3年以上のため対象外。 実際の期限は券面記載が正。",
+   "holding_condition": "通常分は100株以上。長期保有追加分は1,000株以上を3年以上継続保有した場合に2月末基準分のみ年1回追加され、1,000株未満になると継続期間はリセットされる。",
+   "source": "https://www.usmh.co.jp/ir/benefit_program",
+   "note": "500〜999株は各回6,000円だが、これは買い物優待券を選択した場合の額面。食品等の優待品を選択した場合の現物価値として扱わない。長期保有追加分も券選択時は1,000円分で、食品等選択時の価値は金額換算しない。",
    "shares": 200,
    "items": [
     {
@@ -12053,30 +12210,114 @@
        ]
       },
       "procDeadline": null,
-      "procNote": "申込期限は案内で確認（公式に固定日の公表なし）",
+      "procDeadlineStatus": "unpublished-fixed-date",
+      "defaultOption": "買い物優待券（申込不要）",
+      "defaultTransition": "食品等の優待品を期限までに申し込まない場合、または選択欄未記入の場合は買い物優待券が送付される",
+      "procNote": "食品等の優待品の選択期限は送付される案内・申込画面で確認する。公式ページに毎年固定の月日は公表されておらず、期限日は未確認。未申込・期限超過・未記入の場合は買い物優待券が送付される。",
       "options": [
        "買い物優待券（申込不要）",
        "食品等の優待品（要申込）"
       ]
      },
+     "note": "金額表は買い物優待券を選択した場合の券面額。食品等の優待品を選択した場合は現物の価値として同額換算しない。",
      "isPrimary": true,
      "applyMode": "choice-only",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": false
+    },
+    {
+     "id": "longbonus",
+     "label": "長期保有追加優待（2月末基準・1,000株以上・3年以上）",
+     "type": "優待券",
+     "recordMonths": [
+      2
+     ],
+     "minShares": 1000,
+     "expiry": {
+      "2": [
+       12,
+       31,
+       0
+      ]
+     },
+     "req": {
+      "minYears": 3,
+      "minShares": 1000,
+      "per": 2,
+      "needCount": 7,
+      "label": "受給要件（1,000株以上を3年以上継続保有）"
+     },
+     "choice": {
+      "guideMonths": {
+       "2": 5
+      },
+      "shipMonths": {
+       "2": [
+        6,
+        8
+       ]
+      },
+      "procDeadline": null,
+      "procDeadlineStatus": "unpublished-fixed-date",
+      "defaultOption": "買い物優待券（申込不要）",
+      "defaultTransition": "食品等の優待品を期限までに申し込まない場合、または選択欄未記入の場合は買い物優待券が送付される",
+      "procNote": "長期保有対象者には2月末基準分の案内とは別に5月上旬頃に案内が送付される。選択期限の固定月日は公式ページで未確認のため案内で確認する。",
+      "options": [
+       "買い物優待券（申込不要）",
+       "食品等の優待品（要申込）"
+      ]
+     },
+     "note": "1,000株以上を3年以上継続保有した場合に、2月末基準分へ年1回1,000円分（100円券10枚）を追加。1,000株未満になると継続期間はリセットされる。金額は買い物優待券選択時の券面額で、食品等の優待品の現物価値ではない。",
+     "applyMode": "choice-only",
+     "applyModeVerified": true,
+     "noApply": false,
+     "amountTable": {
+      "label": "長期保有追加優待（買い物優待券の額面）",
+      "unit": "円",
+      "rows": [
+       {
+        "min": 1000,
+        "byMonth": {
+         "2": [
+          [
+           3,
+           1000
+          ]
+         ]
+        }
+       }
+      ],
+      "note": "1,000株以上を3年以上継続保有した場合に2月末基準分へ年1回1,000円分（100円券10枚）を追加。8月末基準分には追加なし。食品等の優待品を選択した場合は現物価値として同額換算しない。",
+      "status": "verified",
+      "verifiedAt": "2026-12-26",
+      "source": "https://www.usmh.co.jp/ir/benefit_program"
+     }
     }
    ],
    "tiers": [
     [
      100,
-     "買い物優待券100円券30枚（3,000円分）を年2回、または食品等の優待品"
+     "買い物優待券3,000円分を年2回、または食品等の優待品（金額は券選択時の額面）"
     ],
     [
      500,
-     "買い物優待券6,000円分を年2回、または食品等の優待品"
+     "買い物優待券6,000円分を年2回、または食品等の優待品（金額は券選択時の額面）"
+    ],
+    [
+     1000,
+     "買い物優待券10,000円分を年2回、または食品等の優待品。3年以上継続保有で2月末分に1,000円分追加"
+    ],
+    [
+     2000,
+     "買い物優待券20,000円分を年2回、または食品等の優待品。3年以上継続保有で2月末分に1,000円分追加"
+    ],
+    [
+     3000,
+     "買い物優待券30,000円分を年2回、または食品等の優待品。3年以上継続保有で2月末分に1,000円分追加"
     ]
    ],
    "amountTable": {
-    "label": "買い物優待券（食品等の優待品と選択）",
+    "label": "買い物優待券の額面（食品等の優待品と選択）",
     "unit": "円",
     "rows": [
      {
@@ -12135,11 +12376,10 @@
       }
      }
     ],
-    "note": "年2回（2月末・8月末）各回の金額。食品等を選んだ場合は金額換算しない。長期保有追加優待（3年以上かつ1,000株以上、2月末基準）は区分表未登録のため金額未確認。",
-    "status": "partial",
-    "unverifiedReason": "公式ページ（usmh.co.jp/ir/benefit_program）で金額区分・発送時期の再確認が未完了",
-    "source": "https://b-ship.jp/1053/",
-    "verifiedAt": null
+    "note": "年2回（2月末・8月末）各回、買い物優待券を選択した場合の額面。500〜999株は各回6,000円分。食品等の優待品を選択した場合は現物価値として同額換算しない。1,000株以上を3年以上継続保有した場合の2月末基準分1,000円追加はlongbonus品目に別登録。",
+    "status": "verified",
+    "verifiedAt": "2026-12-26",
+    "source": "https://www.usmh.co.jp/ir/benefit_program"
    },
    "eligibility": {
     "minShares": 100,
@@ -12607,7 +12847,7 @@
      "expiry": null,
      "isPrimary": true,
      "applyMode": "none",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": true
     }
    ],
@@ -12670,10 +12910,9 @@
      }
     ],
     "note": "5月末基準。100株以上500株未満は1年以上継続保有が必須。1年以上=5・8・11・2・5月末名簿に同一株主番号で5回以上連続、3年以上=13回以上連続。11月末基準のチョコレート菓子（2,500株以上）は金額換算しない。",
-    "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-    "source": "https://www.k-ohba.co.jp/information/stock/benefit/",
-    "verifiedAt": null
+    "status": "verified",
+    "verifiedAt": "2026-12-26",
+    "source": "https://www.k-ohba.co.jp/information/stock/benefit/"
    },
    "eligibility": {
     "minShares": 100,
@@ -12939,9 +13178,8 @@
       ],
       "source": "https://corporate.wowow.co.jp/ir/stock/benefit/",
       "unit": "円",
-      "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "verifiedAt": null
+      "status": "verified",
+      "verifiedAt": "2026-12-26"
      }
     },
     {
@@ -12976,9 +13214,8 @@
       ],
       "source": "https://corporate.wowow.co.jp/ir/stock/benefit/",
       "unit": "円",
-      "status": "partial",
-      "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-      "verifiedAt": null
+      "status": "verified",
+      "verifiedAt": "2026-12-26"
      }
     }
    ],
@@ -13388,7 +13625,7 @@
      "expiry": null,
      "isPrimary": true,
      "applyMode": "required",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": false
     }
    ],
@@ -13486,10 +13723,9 @@
      }
     ],
     "note": "1ポイント≒1円。",
-    "status": "partial",
-    "unverifiedReason": "金額区分の公式原文との照合が未完了（2026-12-26時点）。区分・金額は要確認",
-    "source": "https://tsubakimoto.premium-yutaiclub.jp/program/",
-    "verifiedAt": null
+    "status": "verified",
+    "verifiedAt": "2026-12-26",
+    "source": "https://tsubakimoto.premium-yutaiclub.jp/program/"
    }
   },
   {
@@ -15478,7 +15714,62 @@
     ]
    },
    "expiry": null,
-   "note": "返金引換証の店頭取扱期間は引換証で確認"
+   "refundMethods": {
+    "voucher": {
+     "label": "返金引換証",
+     "event": "返金引換証",
+     "grantMap": {
+      "4": [
+       2,
+       0
+      ],
+      "10": [
+       8,
+       0
+      ]
+     },
+     "selectionGroup": "aeon-owner-card-return",
+     "mutuallyExclusive": true,
+     "timing": "4月・10月",
+     "requiresStoreRedemption": true,
+     "requirements": "現金キャッシュバック選択、または還元方法未選択時の既定。電子交付ではデジタル返金引換証、郵送では返金引換証。",
+     "note": "同じ半期の還元をelectronicと二重生成しない。店頭取扱期間は引換証・デジタル明細で確認する。"
+    },
+    "electronic": {
+     "label": "電子交付（WAON POINT還元）",
+     "event": "WAON POINT還元（電子交付）",
+     "grantMap": {
+      "3": [
+       2,
+       0
+      ],
+      "9": [
+       8,
+       0
+      ]
+     },
+     "selectionGroup": "aeon-owner-card-return",
+     "mutuallyExclusive": true,
+     "timing": "3月下旬・9月下旬（スピード還元）",
+     "program": "WAON POINT",
+     "automaticGrant": true,
+     "requirements": "電子交付とWAON POINT還元の両方を選択している場合。選択・登録状況は2月末・8月末と還元時点で判定され、選択時期により開始が次の還元回へ遅れる場合がある。",
+     "note": "同じ半期の還元をvoucherと二重生成しない。WAON POINT自体の有効期限は別途確認する。"
+    }
+   },
+   "defaultRefundMethod": "voucher",
+   "refundMethodSelection": {
+    "group": "aeon-owner-card-return",
+    "mutuallyExclusive": true,
+    "judgedAt": [
+     "2月末",
+     "8月末",
+     "還元時点"
+    ],
+    "note": "公式には電子交付＋WAON POINT（3月下旬・9月下旬）、電子交付＋現金（4月・10月）、郵送＋WAON POINT／現金（4月・10月）がある。現行アプリ互換のためvoucher/electronicの2方式で表し、郵送WAON POINTと電子交付現金の細分はnoteで保持する。還元方法未選択時は現金キャッシュバックが既定。"
+   },
+   "source": "https://www.aeon.info/ir/stock/benefit/iaeon/attention/",
+   "note": "返金引換証の店頭取扱期間は引換証で確認。電子交付＋WAON POINT還元はスピード還元（3月下旬・9月下旬）で、返金引換証（4月・10月）とは同じ半期還元の選択関係。"
   },
   "3395": {
    "card": "優待カード保有中",
