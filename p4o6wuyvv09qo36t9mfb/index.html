@@ -23,7 +23,7 @@ h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:20px;margin:0;
 .chip{border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:6px 10px;background:rgba(255,255,255,.12);color:#fff;font-size:13px;line-height:1.35;cursor:pointer;text-align:left;backdrop-filter:blur(2px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip.light{background:#fff;color:#16233a;border-color:#b9c6d8;font-weight:700;backdrop-filter:none}.chip.light.on{background:#16294d;color:#fff;border-color:#16294d}.chip.warn{background:#e8c476;color:#16233a;font-weight:700}.chip.danger{background:#d92d20;color:#fff;font-weight:800;border-color:rgba(255,255,255,.4);box-shadow:0 2px 10px rgba(217,45,32,.45)}.chip small{display:block;font-size:10px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #upd{font-size:12px;color:#5a6b84;padding:6px 16px}
-.search{padding:8px 12px}.search input{width:100%;padding:12px;border:1px solid #c9d3e0;border-radius:12px;font-size:16px;color:#16233a;background:#fff}
+.search{padding:8px 12px;position:relative}.search input{width:100%;padding:12px 44px 12px 12px;border:1px solid #c9d3e0;border-radius:12px;font-size:16px;color:#16233a;background:#fff}
 .tabs{display:flex;gap:6px;padding:0 12px 8px}.tabs button{flex:1;padding:10px 1px;border:0;border-radius:10px;background:#e3e9f2;color:#16233a;font-size:12px;cursor:pointer}
 .tabs button.on{background:#16294d;color:#fff;font-weight:700}
 h2{font-size:16px;margin:8px 16px}
@@ -64,10 +64,11 @@ a{color:#175cd3}.empty{text-align:center;color:#5a6b84;padding:30px}
 .itemdet{border-top:1px dashed #d7e0ec;margin-top:10px;padding-top:8px}
 .itemdet{border-top:1px dashed #d7e0ec;margin-top:10px;padding-top:8px}
 .tt b{font-size:14px}.tt small{display:block;font-size:11px;color:#5a6b84}
+#qclear{position:absolute;right:20px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:none;border-radius:50%;background:#e6ecf4;color:#40506a;font-size:18px;line-height:1;cursor:pointer;display:none}
 </style></head><body>
-<header><svg class="mail" width="54" height="40" viewBox="0 0 54 40" aria-hidden="true"><rect x="2" y="6" width="50" height="32" rx="5" fill="#f7ead2"/><path d="M3 8 L27 26 L51 8" fill="none" stroke="#c98a3d" stroke-width="3"/></svg><h1>優待生活</h1><div id="catch">今日も優待が届くかも</div><div class="sum" id="sum"></div></header>
+<header><svg class="mail" width="54" height="40" viewBox="0 0 54 40" aria-hidden="true"><rect x="2" y="6" width="50" height="32" rx="5" fill="#f7ead2"/><path d="M3 8 L27 26 L51 8" fill="none" stroke="#c98a3d" stroke-width="3"/></svg><h1>優待生活</h1><div id="catch"></div><div class="sum" id="sum"></div></header>
 <div id="upd">接続中…</div>
-<div class="search"><input id="q" placeholder="会社名・コードで検索（例：イオン、8267）"></div>
+<div class="search"><input id="q" placeholder="会社名・コードで検索（例：イオン、8267）"><button id="qclear" aria-label="検索をクリア" onclick="clearSearch()">×</button></div>
 <div class="tabs" id="tabs"></div>
 <h2 id="head"></h2><div id="typeTotals"></div><div id="list"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -78,7 +79,7 @@ const CFG={"apiKey": "AIzaSyByelMKXlBERLyD35nMppiyYt5NCLjHi1U", "projectId": "pr
 // 受領記録・残高・状態は Firebase yutai-ledger、画面はこのファイルから生成される index.html。
 let MASTER={stocks:[],allHoldings:[],expAuto:{},req:{},long:{},cont:{},longSpecial:{}};
 let DATA=[],ALL_HOLDINGS=[],EXP_AUTO={},REQ={},LONG={},CONT={},LONG_SPECIAL={},SYSTEM_REGISTRY=[];
-let state={},stateLoaded=false,entriesCache=null,view='soon',query='',expanded=null,nostartOnly=false,pendingRender=false,migrating=false;
+let state={},stateLoaded=false,entriesCache=null,view='soon',query='',expanded=null,nostartOnly=false,pendingRender=false,migrating=false,renderedOnce=false;
 let today=new Date();today.setHours(0,0,0,0);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1178,7 +1179,13 @@ function noStartRows(){
   return[...seen.values()].filter(x=>!holdingStartOf(x))
     .sort((a,b)=>a.code.localeCompare(b.code)||a.owner.localeCompare(b.owner,'ja'));
 }
-function groupCount(k){if(k==='nostart')return noStartRows().length;return groups(entries().filter(FILTERS[k].fn)).length}
+let countsFor=null,countsCache={};
+function groupCount(k){
+  const es=entries();
+  if(countsFor!==es){countsFor=es;countsCache={}} // entriesが作り直されたら件数も再計算
+  if(k in countsCache)return countsCache[k];
+  return countsCache[k]=(k==='nostart'?noStartRows().length:groups(es.filter(FILTERS[k].fn)).length);
+}
 // ===== 区分（受給対象／株数不足／優待なし／廃止）と金額の自動計算 =====
 function eligibilityOf(x){return eligibilityFor(x)}
 function hasReceivedRecord(x){
@@ -1674,8 +1681,23 @@ function detail(g){
   }
   return h+'</div>';
 }
+function clearSearch(){query='';$('q').value='';const c=$('qclear');if(c)c.style.display='none';render()}
+let renderTimer=null;
+function scheduleRender(){
+  if(!renderedOnce){render();return} // 初回は即描画
+  clearTimeout(renderTimer);renderTimer=setTimeout(render,250); // 連続スナップショットをまとめる
+}
 function render(){
+  try{renderInner()}
+  catch(e){console.error(e);
+    // 描画で例外が出ても「読み込み中」のまま止まらないようにする
+    const cur=$('list').innerHTML;
+    if(!cur||cur.includes('読み込み中'))$('list').innerHTML='<div class="empty">表示でエラーが発生しました。ページを再読み込みしてください。<br>'+esc(e&&e.message)+'</div>';
+  }
+}
+function renderInner(){
   if(!stateLoaded){$('list').innerHTML='<div class="empty">名義別データを読み込み中です…</div>';return}
+  renderedOnce=true;
   const cur=today.getMonth()+1,nxt=cur%12+1;
   const br={cur:0,nxt:0};groups(entries().filter(FILTERS.soon.fn)).forEach(g=>{const r=soonReason(g.items[0]);if(r)br[r]++});
   const e30=groupCount('expiry30'),p30=groupCount('proc30'),e90=groupCount('expiry90'),p90=groupCount('proc90');
@@ -2191,14 +2213,17 @@ async function init(){
   firebase.initializeApp(CFG);
   db=firebase.firestore();col=db.collection('yutai-ledger');
   histCol=db.collection('yutai-ledger-history');
-  $('q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();render()});
+  $('q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();
+    const c=$('qclear');if(c)c.style.display=e.target.value?'block':'none';render()});
   col.onSnapshot(snap=>{
     state={};snap.forEach(d=>state[d.id]=d.data());stateLoaded=true;entriesCache=null;
-    migrateLegacy();
     const t=new Date();$('upd').textContent='● リアルタイム共有中・最終更新 '+t.toLocaleTimeString('ja-JP');
     const ae=document.activeElement;
-    if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')&&ae.id!=='q'){pendingRender=true;return}
-    render();
+    // 初回表示前は入力欄にフォーカスがあっても描画する（読み込み中のまま止まらない）
+    if(renderedOnce&&ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')&&ae.id!=='q'){pendingRender=true}
+    else scheduleRender();
+    // 移行処理は描画の後。移行の書込みでスナップショットが連続しても描画を圧迫しない
+    setTimeout(migrateLegacy,0);
   },err=>{$('upd').textContent='接続エラー：'+err.message});
   document.addEventListener('focusout',()=>{if(pendingRender){pendingRender=false;setTimeout(render,300)}});
   // 日付が変わったら期限・到着判定を再評価する（開きっぱなし対策）
