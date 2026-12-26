@@ -1168,15 +1168,17 @@ const FILTERS={
  proc90:{label:'申込期限90日以内',fn:x=>{const p=days(procOf(x));return!!unappliedReason(x)&&p!==null&&p<=90&&p>=0&&!reqExcluded(x)&&!reqUnknown(x)&&!dailyExcluded(x)}},
 };
 function holdingStartOf(x){const st=stateOf(x)||{};return x.owner==='美樹'?st.holdingStartMiki:st.holdingStartAnju}
-function noStart(x){return !x.isCard&&!x.sold&&!holdingStartOf(x)}
+// 保有開始日の入力対象は、名義が確定し受給条件を満たす（または受領実績のある）分だけ。
+// 名義未確認・名義別株数未取得・株数不足・廃止は入力しても判定に使えないため数えない。
+function noStart(x){return !x.isCard&&!x.sold&&!x.ownerUnknown&&!x.sharesUnknown&&!x.abolished&&!shareInsufficient(x)&&!holdingStartOf(x)}
 function noStartRows(){
   const seen=new Map();
   for(const x of entries()){
-    if(x.isCard||x.sold)continue;
+    if(!noStart(x))continue;
     const k=x.code+'_'+x.owner;
     if(!seen.has(k))seen.set(k,x);
   }
-  return[...seen.values()].filter(x=>!holdingStartOf(x))
+  return[...seen.values()]
     .sort((a,b)=>a.code.localeCompare(b.code)||a.owner.localeCompare(b.owner,'ja'));
 }
 let countsFor=null,countsCache={};
