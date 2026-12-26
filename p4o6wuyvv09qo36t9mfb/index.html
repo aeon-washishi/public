@@ -54,7 +54,17 @@ function expiryOf(x){const s=state[x.code]||{};if(s.editedExpiry)return new Date
  const cands=[...r.matchAll(/(\d{1,2})月(\d{1,2})日/g)].map(m=>nextDate(m[1]+'-'+m[2]))
   .concat([...r.matchAll(/(\d{1,2})月末/g)].map(m=>{const d=new Date(today.getFullYear(),+m[1],0);return d<today?new Date(today.getFullYear()+1,+m[1],0):d}));
  return cands.length?cands.sort((a,b)=>a-b)[0]:null}
-function procOf(x){return nextDate(x.procedure_month_day)}
+function procOf(x){const s=state[x.code]||{};if(s.editedProc)return new Date(s.editedProc+'T00:00:00');return nextDate(x.procedure_month_day)}
+// 届いた時点の期限自動計算（明示ルールのみ。推測しない）
+const EXP_AUTO={"1925": {"3": [6, 30, 1]}, "8316": {"rel": 12}, "7616": {"rel": 12}, "6087": {"9": [2, 0, 1]}, "4661": {"9": [1, 31, 2]}, "3003": {"rel": 6}, "9887": {"3": [6, 30, 1]}, "3391": {"2": [11, 30, 0]}, "4665": {"3": [12, 31, 0], "9": [6, 30, 1]}, "9989": {"3": [3, 31, 1]}, "7512": {"rel": 12}, "3591": {"3": [6, 30, 1], "9": [6, 30, 1]}, "9201": {"3": [11, 30, 1]}, "7458": {"3": [2, 0, 1], "9": [8, 31, 1]}, "8750": {"3": [6, 30, 1]}, "3048": {"2": [11, 30, 0], "8": [5, 31, 1]}, "8801": {"3": [3, 31, 1]}, "8198": {"2": [6, 30, 1]}, "3543": {"2": [5, 31, 1], "8": [11, 30, 1]}, "2698": {"2": [11, 30, 1], "8": [11, 30, 1]}, "3612": {"2": [5, 0, 1], "8": [11, 0, 1]}, "3088": {"3": [3, 31, 2], "9": [3, 31, 2]}, "2653": {"2": [6, 30, 1], "8": [12, 31, 1]}, "8570": {"2": [4, 30, 1]}, "7513": {"2": [11, 0, 0], "8": [5, 0, 1]}, "3395": {"3": [6, 30, 1]}, "2730": {"3": [6, 30, 1]}, "2752": {"6": [12, 31, 1], "12": [6, 30, 2]}, "8278": {"2": [6, 30, 1]}, "9946": {"2": [11, 30, 0], "8": [5, 31, 1]}, "9882": {"3": [6, 30, 1], "9": [12, 31, 1]}, "8214": {"3": [12, 31, 0], "9": [6, 30, 1]}, "3050": {"2": [5, 31, 1]}, "3222": {"2": [12, 31, 0], "8": [6, 30, 1]}, "4927": {"12": [5, 31, 3]}, "6571": {"6": [6, 30, 1]}, "9997": {"3": [12, 31, 0], "9": [6, 30, 1]}, "9831": {"3": [12, 0, 0], "9": [6, 0, 1]}, "4839": {"9": [12, 31, 0]}, "4755": {"rel": 6}, "9876": {"2": [5, 10, 1]}, "3387": {"2": [11, 30, 0], "8": [5, 31, 1]}, "9432": {"rel": 12}};
+function iso(dt){return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')}
+function tranche(x){let best=null;(x.record_months||[]).forEach(m=>{[0,-1].forEach(dy=>{const dt=new Date(today.getFullYear()+dy,m,0);if(dt<=today&&(!best||dt>best))best=dt})});return best}
+function autoExpiry(x){const a=EXP_AUTO[x.code];if(!a)return null;
+ if(a.rel){const dt=new Date(today);dt.setMonth(dt.getMonth()+a.rel);return iso(dt)}
+ const tr=tranche(x);if(!tr)return null;const v=a[tr.getMonth()+1];if(!v)return null;
+ const[m,day,yo]=v;const dt=day?new Date(tr.getFullYear()+yo,m-1,day):new Date(tr.getFullYear()+yo,m,0);return iso(dt)}
+function autoProc(x){const p=nextDate(x.procedure_month_day);return p?iso(p):null}
+
 function isChoice(x){return /選択|いずれか/.test(x.benefit||'')}
 function soonReason(x){if(st(x)!=='waiting')return null;const cur=today.getMonth()+1,nxt=cur%12+1,am=arrivalMonths(x);
  if(am.includes(cur))return'cur';if(am.includes(nxt))return'nxt';
@@ -62,12 +72,13 @@ function soonReason(x){if(st(x)!=='waiting')return null;const cur=today.getMonth
  if((e!==null&&e<=90)||(p!==null&&p<=90))return'near';return null}
 const FILTERS={
  soon:{label:'もうすぐ届く',fn:x=>!!soonReason(x)},
- unused:{label:'未使用',fn:x=>st(x)==='arrived'},
+ unused:{label:'未使用',fn:x=>st(x)==='arrived'||st(x)==='hold'},
+ hold:{label:'保留中',fn:x=>st(x)==='hold'},
  used:{label:'使用済み',fn:x=>st(x)==='used'},
  all:{label:'すべて',fn:()=>true},
- expiry90:{label:'期限90日以内',fn:x=>{const e=days(expiryOf(x));return st(x)!=='used'&&e!==null&&e<=90}},
- proc90:{label:'手続き90日以内',fn:x=>{const p=days(procOf(x));return st(x)==='waiting'&&p!==null&&p<=90}},
- choiceWarn:{label:'選び忘れ注意',fn:x=>{const p=days(procOf(x));return isChoice(x)&&st(x)==='waiting'&&!(state[x.code]||{}).choice&&p!==null&&p<=60}}
+ expiry90:{label:'使う期限90日以内',fn:x=>{const e=days(expiryOf(x));return st(x)!=='used'&&e!==null&&e<=90}},
+ proc90:{label:'申込期限90日以内',fn:x=>{const p=days(procOf(x));return st(x)!=='used'&&st(x)!=='skip'&&p!==null&&p<=90}},
+ choiceWarn:{label:'選び忘れ注意',fn:x=>{const p=days(procOf(x));return isChoice(x)&&(st(x)==='waiting'||st(x)==='hold')&&!(state[x.code]||{}).choice&&p!==null&&p<=60}}
 };
 function count(k){return DATA.filter(FILTERS[k].fn).length}
 function fmt(dt){return dt?(dt.getMonth()+1)+'/'+dt.getDate():''}
@@ -91,13 +102,15 @@ function longJudge(x){if(!x.holding_condition)return null;const L=LONG[x.code];
  return{label:`長期優遇：あと約${months}か月で対象（${reach.getFullYear()}年${reach.getMonth()+1}月見込み）${regNote}`,cls:'yellow'}}
 function badge(x){const e=days(expiryOf(x)),p=days(procOf(x));
  if(st(x)==='skip')return'<span class="badge">今回は届かない</span>';
- if(e!==null&&e<=90)return`<span class="badge ${e<=30?'red':'yellow'}">期限 ${fmt(expiryOf(x))}・あと${e}日</span>`;
- if(p!==null&&p<=90)return`<span class="badge ${p<=30?'red':'yellow'}">手続き ${fmt(procOf(x))}・あと${p}日</span>`;
- return`<span class="badge">${esc(x.arrival||'到着時期未確認')}</span>`}
+ if(st(x)==='hold')return`<span class="badge yellow">保留中${p!==null?`・申込期限 ${fmt(procOf(x))}・あと${p}日`:''}</span>`;
+ if(e!==null&&e<=90)return`<span class="badge ${e<=30?'red':'yellow'}">使う期限 ${fmt(expiryOf(x))}・あと${e}日</span>`;
+ if(p!==null&&p<=90)return`<span class="badge ${p<=30?'red':'yellow'}">申込期限 ${fmt(procOf(x))}・あと${p}日</span>`;
+ return`<span class="badge">届く見込み：${esc(x.arrival||'未確認')}</span>`}
 function nextBtn(x){const s=st(x);
  if(s==='waiting')return`<button class="act" onclick="setStatus('${x.code}','arrived')">届いた</button>`;
  if(s==='arrived')return`<button class="act" onclick="setStatus('${x.code}','used')">使った</button>`;
  if(s==='used')return`<button class="act sub" onclick="setStatus('${x.code}','arrived')">戻す</button>`;
+ if(s==='hold')return`<button class="act" onclick="unhold('${x.code}')">保留を解除</button>`;
  return`<button class="act sub" onclick="setStatus('${x.code}','waiting')">やっぱり届く</button>`}
 function choiceOpts(x){const b=x.benefit||'';
  const m=b.split(/または|もしくは/);if(m.length>1)return m.map(s=>s.trim().slice(0,40));
@@ -107,9 +120,9 @@ function detail(x){const s=state[x.code]||{},e=expiryOf(x),p=procOf(x);
  let h=`<div class="det">
  <div>${esc(x.benefit)}</div>
  <div>権利確定月：${(x.record_months||[]).join('月・')}月 ／ 保有：${x.shares??'—'}株 ／ 種類：${esc(x.type)}</div>
- <div>到着見込み：${esc(x.arrival||'未確認')}</div>
- <div>利用期限：${esc(x.expiry_rule||'未確認・券面確認')}${e?'（次回 '+fmt(e)+'・あと'+days(e)+'日）':''}</div>
- ${x.procedure_deadline_rule?`<div>手続き期限：${esc(x.procedure_deadline_rule)}${p?'（'+fmt(p)+'・あと'+days(p)+'日）':''}</div>`:''}
+ <div>届く見込み：${esc(x.arrival||'未確認')}</div>
+ <div>使う期限（利用期限）：${esc(x.expiry_rule||'未確認・券面確認')}${e?'（次回 '+fmt(e)+'・あと'+days(e)+'日）':''}</div>
+ ${x.procedure_deadline_rule?`<div>申込期限：${esc(x.procedure_deadline_rule)}${p?'（'+fmt(p)+'・あと'+days(p)+'日）':''}</div>`:''}
  ${x.holding_condition?`<div>保有条件：${esc(x.holding_condition)}</div><div>${esc((longJudge(x)||{}).label||'')}</div><label>保有開始日（長期保有判定用）</label><input type="date" id="hs-${x.code}" value="${s.holdingStart||''}">`:''}
  ${st(x)==='skip'?`<div>今回は届きません。次回権利確定：${nextRec?nextRec.getFullYear()+'年'+(nextRec.getMonth()+1)+'月':''}／到着見込み：${esc(x.arrival||'')}</div>`:''}
  ${x.note?`<div>注記：${esc(x.note)}</div>`:''}
@@ -117,19 +130,25 @@ function detail(x){const s=state[x.code]||{},e=expiryOf(x),p=procOf(x);
  if(isChoice(x)){h+='<label>選択制優待：どちらにしましたか</label><div class="btns">'+
   choiceOpts(x).map(o=>`<button class="act ${s.choice===o?'':'sub'}" onclick="setChoice('${x.code}',this.dataset.v)" data-v="${esc(o)}">${s.choice===o?'✓ ':''}${esc(o)}</button>`).join('')+'</div>'+
   (s.choice?`<div>選択済み：${esc(s.choice)}（変更できます）</div>`:(p&&days(p)<0?'<div>申込期限を過ぎたため、既定の優待が届くはずです</div>':'<div>未選択です。申込期限に注意してください</div>'))}
- h+=`<label>期限（券面を見て直せます）</label><input type="date" id="exp-${x.code}" value="${s.editedExpiry||''}">
+ h+=`<label>使う期限（券面を見て直せます）${s.expirySource==='auto'?'・自動入力済み':''}</label><input type="date" id="exp-${x.code}" value="${s.editedExpiry||''}">
+ ${st(x)==='arrived'&&!s.editedExpiry&&!(x.expiry_rule||'').startsWith('期限なし')?'<div>使う期限は自動計算できません。券面で確認して入力してください</div>':''}
+ ${(x.expiry_rule||'').startsWith('期限なし')?'<div>この優待は期限なしです</div>':''}
+ <label>申込期限（手で入力・直せます）${s.procSource==='auto'?'・自動入力済み':''}</label><input type="date" id="proc-${x.code}" value="${s.editedProc||''}">
  <label>メモ（残高・残枚数など）</label><textarea id="memo-${x.code}" rows="2">${esc(s.memo||'')}</textarea>
  <div class="btns"><button class="act" onclick="saveEdit('${x.code}')">保存</button>
  ${st(x)==='waiting'?`<button class="act sub" onclick="skip('${x.code}')">今回は届かない（次回から）</button>`:''}
- ${st(x)!=='waiting'&&st(x)!=='skip'?`<button class="act sub" onclick="setStatus('${x.code}','waiting')">到着待ちに戻す</button>`:''}
+ ${st(x)!=='waiting'&&st(x)!=='skip'&&st(x)!=='hold'?`<button class="act sub" onclick="setStatus('${x.code}','waiting')">到着待ちに戻す</button>`:''}
+ ${st(x)!=='hold'&&st(x)!=='used'&&st(x)!=='skip'?`<button class="act sub" onclick="hold('${x.code}')">保留中にする</button>`:''}
+ ${st(x)==='hold'?`<button class="act sub" onclick="unhold('${x.code}')">保留を解除</button>`:''}
  </div></div>`;return h}
 function render(){
  const cur=today.getMonth()+1,nxt=cur%12+1;
  const br={cur:0,nxt:0,near:0};DATA.forEach(x=>{const r=soonReason(x);if(r)br[r]++});
  $('sum').innerHTML=
-  `<button class="chip" onclick="go('soon')">もうすぐ届く（${count('soon')}件）<small>内訳：${cur}月到着${br.cur}・${nxt}月到着${br.nxt}・期限/手続きが近い${br.near}（件）</small></button>`+
-  `<button class="chip" onclick="go('expiry90')">期限90日以内（${count('expiry90')}件）</button>`+
-  `<button class="chip" onclick="go('proc90')">手続き90日以内（${count('proc90')}件）</button>`+
+  `<button class="chip" onclick="go('soon')">もうすぐ届く（${count('soon')}件）<small>内訳：${cur}月到着${br.cur}・${nxt}月到着${br.nxt}・使う期限/申込期限が近い${br.near}（件）</small></button>`+
+  `<button class="chip" onclick="go('expiry90')">使う期限90日以内（${count('expiry90')}件）</button>`+
+  `<button class="chip" onclick="go('proc90')">申込期限90日以内（${count('proc90')}件）</button>`+
+  (count('hold')?`<button class="chip warn" onclick="go('hold')">保留中（${count('hold')}件）</button>`:'')+
   (count('choiceWarn')?`<button class="chip warn" onclick="go('choiceWarn')">選び忘れ注意（${count('choiceWarn')}件）</button>`:'');
  $('tabs').innerHTML=['soon','unused','used','all'].map(k=>
   `<button class="${view===k?'on':''}" onclick="go('${k}')">${FILTERS[k].label}（${count(k)}件）</button>`).join('');
@@ -148,12 +167,24 @@ function render(){
 }
 function go(k){view=k;render();window.scrollTo({top:0,behavior:'smooth'})}
 function toggle(c){expanded=expanded===c?null:c;render()}
-async function setStatus(code,v){await col.doc(code).set({status:v,updatedAt:Date.now()},{merge:true})}
+async function setStatus(code,v){const upd={status:v,updatedAt:Date.now()};
+ if(v==='arrived'){const x=DATA.find(d=>d.code===code),cur=state[code]||{};
+  const ae=autoExpiry(x);
+  if(ae&&(!cur.editedExpiry||cur.expirySource==='auto')){upd.editedExpiry=ae;upd.expirySource='auto'}
+  const ap=autoProc(x);
+  if(ap&&(!cur.editedProc||cur.procSource==='auto')){upd.editedProc=ap;upd.procSource='auto'}}
+ await col.doc(code).set(upd,{merge:true})}
+async function hold(code){await col.doc(code).set({status:'hold',prevStatus:st(DATA.find(d=>d.code===code)),updatedAt:Date.now()},{merge:true})}
+async function unhold(code){const cur=state[code]||{};await setStatus(code,cur.prevStatus&&cur.prevStatus!=='hold'?cur.prevStatus:'waiting')}
 async function setChoice(code,v){await col.doc(code).set({choice:v,updatedAt:Date.now()},{merge:true})}
 async function skip(code){const x=DATA.find(d=>d.code===code);
  const nextRec=(x.record_months||[]).map(m=>{let d=new Date(today.getFullYear(),m,0);if(d<today)d=new Date(today.getFullYear()+1,m,0);return d}).sort((a,b)=>a-b)[0];
  await col.doc(code).set({status:'skip',skipUntil:nextRec?nextRec.toISOString().slice(0,10):null,updatedAt:Date.now()},{merge:true})}
-async function saveEdit(code){const hs=$('hs-'+code);await col.doc(code).set({editedExpiry:$('exp-'+code).value||null,memo:$('memo-'+code).value,holdingStart:hs?(hs.value||null):null,updatedAt:Date.now()},{merge:true})}
+async function saveEdit(code){const hs=$('hs-'+code),pr=$('proc-'+code),cur=state[code]||{};
+ const ev=$('exp-'+code).value||null,pv=pr?(pr.value||null):(cur.editedProc||null);
+ await col.doc(code).set({editedExpiry:ev,expirySource:!ev?null:(ev===cur.editedExpiry?(cur.expirySource||'manual'):'manual'),
+ editedProc:pv,procSource:!pv?null:(pv===cur.editedProc?(cur.procSource||'manual'):'manual'),
+ memo:$('memo-'+code).value,holdingStart:hs?(hs.value||null):null,updatedAt:Date.now()},{merge:true})}
 $('q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();render()});
 col.onSnapshot(snap=>{state={};snap.forEach(d=>state[d.id]=d.data());
  const t=new Date();$('upd').textContent='● リアルタイム共有中・最終更新 '+t.toLocaleTimeString('ja-JP');
