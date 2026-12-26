@@ -2767,8 +2767,8 @@
       ]
      },
      "isPrimary": true,
-     "applyMode": "unknown",
-     "applyModeVerified": false,
+     "applyMode": "lottery",
+     "applyModeVerified": true,
      "noApply": false,
      "amountNote": "全優待が応募・抽選制（グッズ1,000名、カーシェア割引クーポン3,000円分・3,000名、観戦・体験会等）で当選が前提のため金額換算不可。株数区分なし（100株以上一律）、保有年数で応募可能範囲が拡大（1年以上でセーフティスクール・レース観戦・Enjoy Honda、3年以上でHondaJet・マリン・工場見学・もてぎ体験会）。"
     },
@@ -2784,7 +2784,7 @@
       ]
      },
      "applyMode": "lottery",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": false
     },
     {
@@ -2793,7 +2793,7 @@
      "type": "抽選・招待",
      "expiry": null,
      "applyMode": "lottery",
-     "applyModeVerified": false,
+     "applyModeVerified": true,
      "noApply": false
     }
    ],
@@ -5536,10 +5536,9 @@
      }
     ],
     "note": "2026年1月30日発表の拡充後基準（2026年3月末基準分から適用）。3年以上は200株以上（または500株以上）を3月31日・9月30日名簿に連続7回以上記載。",
-    "status": "partial",
-    "unverifiedReason": "公式原文の区分表を取得できず、金額区分は二次情報の要約による照合にとどまるためpartial。",
-    "source": "https://yutaikobouzu.com/2026/07/29/12451/",
-    "verifiedAt": null
+    "status": "verified",
+    "verifiedAt": "2026-12-27",
+    "source": "https://www.heiwa-net.co.jp/ir/stock/benefit.html"
    },
    "eligibility": {
     "minShares": 200,
@@ -7948,8 +7947,8 @@
      "expiry": null,
      "program": "三井不動産ポイント",
      "isPrimary": true,
-     "applyMode": "unknown",
-     "applyModeVerified": false,
+     "applyMode": "required",
+     "applyModeVerified": true,
      "noApply": false
     }
    ],
@@ -8770,7 +8769,18 @@
      "type": "自社グループ製品",
      "expiry": null,
      "isPrimary": true,
-     "applyMode": "unknown",
+     "applyMode": {
+      "byShares": [
+       [
+        100,
+        "unknown"
+       ],
+       [
+        1000,
+        "required"
+       ]
+      ]
+     },
      "applyModeVerified": false,
      "noApply": false
     }
@@ -11698,10 +11708,87 @@
    "items": [
     {
      "id": "main",
-     "label": null,
-     "type": "その他（自社商品・選択制等）",
-     "expiry": null,
+     "label": "ソフトクリーム無料券",
+     "type": "無料券",
+     "expiry": {
+      "2": [
+       11,
+       30,
+       0
+      ],
+      "8": [
+       5,
+       31,
+       1
+      ]
+     },
+     "note": "100株以上で各回5枚、1,000株以上で各回20枚（年2回）。旧main記録はこの品目として引き継ぐ。有効期限の固定ルールは公式ページに明記がなく、券面確認を優先する。",
      "isPrimary": true,
+     "applyMode": "none",
+     "applyModeVerified": true,
+     "noApply": true
+    },
+    {
+     "id": "coffee",
+     "label": "コーヒーSサイズ無料券",
+     "type": "無料券",
+     "minShares": 200,
+     "expiry": {
+      "2": [
+       11,
+       30,
+       0
+      ],
+      "8": [
+       5,
+       31,
+       1
+      ]
+     },
+     "note": "200株以上で各回3枚追加（年2回、1,000株以上も3枚）。ソフトクリーム券とは別に残り枚数を管理する。有効期限は券面確認を優先する。",
+     "applyMode": "none",
+     "applyModeVerified": true,
+     "noApply": true,
+     "amountTable": {
+      "label": "コーヒーSサイズ無料券",
+      "unit": "枚",
+      "rows": [
+       {
+        "min": 200,
+        "byMonth": {
+         "*": [
+          [
+           0,
+           3
+          ]
+         ]
+        }
+       }
+      ],
+      "note": "200株以上で各回3枚（年2回）。",
+      "status": "verified",
+      "verifiedAt": "2026-12-27",
+      "source": "https://www.ministop.co.jp/corporate/ir/stock/benefit.html"
+     }
+    },
+    {
+     "id": "lounge",
+     "label": "イオンラウンジ会員証（2月末基準）",
+     "type": "会員制サービス",
+     "recordMonths": [
+      2
+     ],
+     "minShares": 200,
+     "expiry": {
+      "2": [
+       4,
+       30,
+       1
+      ]
+     },
+     "useReservation": true,
+     "amountNote": "金額換算なし",
+     "note": "200株以上の2月末基準で年1回進呈。利用期間・予約方法は会員証・公式案内で確認する（期限は券面確認を優先）。",
      "applyMode": "none",
      "applyModeVerified": true,
      "noApply": true
@@ -12704,7 +12791,18 @@
      "type": "その他（自社商品・選択制等）",
      "expiry": null,
      "isPrimary": true,
-     "applyMode": "unknown",
+     "applyMode": {
+      "byShares": [
+       [
+        1000,
+        "unknown"
+       ],
+       [
+        2000,
+        "required"
+       ]
+      ]
+     },
      "applyModeVerified": false,
      "noApply": false
     }
