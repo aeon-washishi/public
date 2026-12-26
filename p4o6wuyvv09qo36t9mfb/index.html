@@ -73,7 +73,22 @@ function autoExpiry(x){const a=EXP_AUTO[x.code];if(!a)return null;
 function autoProc(x){const p=nextDate(x.procedure_month_day);return p?iso(p):null}
 
 function isChoice(x){return /選択|いずれか/.test(x.benefit||'')}
-function soonReason(x){if(st(x)!=='waiting')return null;const cur=today.getMonth()+1,nxt=cur%12+1,am=arrivalMonths(x);
+// 要件型: [最低保有年数, 最低株数]。満たさないと優待自体が届かない銘柄のみ（増額型は含めない）
+const REQ={"1605":[1,400],"8316":[1,200],"9433":[1,200],"8766":[3,100],"3036":[1,300],"7084":[0.5,300],"4661":[3,100],"7272":[1,100],"8804":[1,200],"9432":[2,100],"2498":[1,200],"3003":[2,300],"7278":[1,100],"9887":[1,100],"3231":[2,500],"4665":[1,100],"1762":[1,100],"7921":[2,100],"4452":[0.5,100],"4540":[3,100],"8801":[1,null],"2503":[1,null],"9039":[1,null],"3612":[0.5,null],"8194":[1,100],"5902":[1,100],"8101":[1,100],"4362":[3,null],"5869":[1,200],"9795":[0.5,100],"7804":[0.5,100],"9882":[1,100],"6571":[0.5,null],"9765":[1,100],"4839":[1,100],"9434":[1,100]};
+function nextRecord(x){const ds=(x.record_months||[]).map(m=>{let d=new Date(today.getFullYear(),m,0);if(d<today)d=new Date(today.getFullYear()+1,m,0);return d}).sort((a,b)=>a-b);return ds[0]||null}
+function reqExcluded(x){const r=REQ[x.code];if(!r||st(x)!=='waiting')return null;
+ const nr=nextRecord(x);if(!nr)return null;
+ const owners=ownersOf(x);
+ if(owners.some(o=>!o.start))return null; // 保有開始日未入力は除外しない
+ let earliest=null;
+ for(const o of owners){
+  if(r[1]&&(o.shares??0)<r[1])continue;
+  const reach=new Date(o.start+'T00:00:00');reach.setMonth(reach.getMonth()+Math.round(r[0]*12));
+  if(reach<=nr)return null; // 次回権利確定までに条件を満たす名義があれば届く
+  if(!earliest||reach<earliest)earliest=reach;
+ }
+ return earliest||nr}
+function soonReason(x){if(st(x)!=='waiting')return null;if(reqExcluded(x))return null;const cur=today.getMonth()+1,nxt=cur%12+1,am=arrivalMonths(x);
  if(am.includes(cur))return'cur';if(am.includes(nxt))return'nxt';
  const e=days(expiryOf(x)),p=days(procOf(x));
  if((e!==null&&e<=90)||(p!==null&&p<=90))return'near';return null}
@@ -132,6 +147,7 @@ function quickBar(x){const s=st(x),bal=balOf(x),cnt=cntOf(x),stt=state[x.code]||
  if(stt.prevBalance!==undefined||stt.prevCount!==undefined)h+='<button class="qbtn undo" onclick="undoNum(\''+x.code+'\')">戻す</button>';
  return h+'</div>'}
 function badge(x){const e=days(expiryOf(x)),p=days(procOf(x));
+ const rx=reqExcluded(x);if(rx)return`<span class="badge">長期保有の対象外・次回対象見込み ${rx.getFullYear()}年${rx.getMonth()+1}月ごろ（その後の権利確定分から）</span>`;
  if(st(x)==='skip')return'<span class="badge">今回は届かない</span>';
  if(st(x)==='hold')return`<span class="badge yellow">保留中${p!==null?`・申込期限 ${fmt(procOf(x))}・あと${p}日`:''}</span>`;
  if(e!==null&&e<=90)return`<span class="badge ${e<=30?'red':'yellow'}">使う期限 ${fmt(expiryOf(x))}・あと${e}日</span>`;
