@@ -9,7 +9,7 @@ header{background:#16294d;color:#fff;padding:14px 16px}h1{font-size:20px;margin:
 .chip.warn{background:#e8c476;color:#16233a;font-weight:700}.chip small{display:block;font-size:11px;opacity:.85}
 #upd{font-size:12px;color:#5a6b84;padding:6px 16px}
 .search{padding:8px 12px}.search input{width:100%;padding:12px;border:1px solid #c9d3e0;border-radius:12px;font-size:16px}
-.tabs{display:flex;gap:6px;padding:0 12px 8px}.tabs button{flex:1;padding:10px 2px;border:0;border-radius:10px;background:#e3e9f2;font-size:13px;cursor:pointer}
+.tabs{display:flex;gap:6px;padding:0 12px 8px}.tabs button{flex:1;padding:10px 1px;border:0;border-radius:10px;background:#e3e9f2;font-size:12px;cursor:pointer}
 .tabs button.on{background:#16294d;color:#fff;font-weight:700}
 h2{font-size:16px;margin:8px 16px}
 .row{background:#fff;margin:6px 12px;border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
@@ -92,8 +92,19 @@ function soonReason(x){if(st(x)!=='waiting')return null;if(reqExcluded(x))return
  if(am.includes(cur))return'cur';if(am.includes(nxt))return'nxt';
  const e=days(expiryOf(x)),p=days(procOf(x));
  if((e!==null&&e<=90)||(p!==null&&p<=90))return'near';return null}
+function needsApply(x){return isChoice(x)||/カタログ|選択/.test(x.type||'')||!!x.procedure_deadline_rule||!!x.procedure_month_day||!!(state[x.code]||{}).editedProc}
+function unappliedReason(x){const s=state[x.code]||{};
+ if(st(x)==='hold')return'保留中';
+ if(st(x)==='used'||st(x)==='skip'||s.choice)return null;
+ if(!needsApply(x))return null;
+ const p=days(procOf(x));
+ const actionable=st(x)==='arrived'||(p!==null&&p<=180)||!!soonReason(x);
+ if(!actionable)return null;
+ if(isChoice(x))return'未選択';
+ return'申込待ち'}
 const FILTERS={
  soon:{label:'もうすぐ届く',fn:x=>!!soonReason(x)},
+ unapplied:{label:'未申込',fn:x=>!!unappliedReason(x)},
  unused:{label:'未使用',fn:x=>st(x)==='arrived'||st(x)==='hold'},
  hold:{label:'保留中',fn:x=>st(x)==='hold'},
  used:{label:'使用済み',fn:x=>st(x)==='used'},
@@ -195,21 +206,23 @@ function render(){
  const br={cur:0,nxt:0,near:0};DATA.forEach(x=>{const r=soonReason(x);if(r)br[r]++});
  $('sum').innerHTML=
   `<button class="chip" onclick="go('soon')">もうすぐ届く（${count('soon')}件）<small>内訳：${cur}月到着${br.cur}・${nxt}月到着${br.nxt}・使う期限/申込期限が近い${br.near}（件）</small></button>`+
+  `<button class="chip warn" onclick="go('unapplied')">未申込（${count('unapplied')}件）<small>内訳：保留中${DATA.filter(x=>unappliedReason(x)==='保留中').length}・未選択${DATA.filter(x=>unappliedReason(x)==='未選択').length}・申込待ち${DATA.filter(x=>unappliedReason(x)==='申込待ち').length}（件）</small></button>`+
   `<button class="chip" onclick="go('expiry90')">使う期限90日以内（${count('expiry90')}件）</button>`+
   `<button class="chip" onclick="go('proc90')">申込期限90日以内（${count('proc90')}件）</button>`+
   (count('hold')?`<button class="chip warn" onclick="go('hold')">保留中（${count('hold')}件）</button>`:'')+
   (count('choiceWarn')?`<button class="chip warn" onclick="go('choiceWarn')">選び忘れ注意（${count('choiceWarn')}件）</button>`:'');
- $('tabs').innerHTML=['soon','unused','used','all'].map(k=>
+ $('tabs').innerHTML=['soon','unapplied','unused','used','all'].map(k=>
   `<button class="${view===k?'on':''}" onclick="go('${k}')">${FILTERS[k].label}（${count(k)}件）</button>`).join('');
  let rows=DATA.filter(FILTERS[view].fn);
  if(query)rows=rows.filter(x=>(x.name+x.code).toLowerCase().includes(query));
- rows.sort((a,b)=>{const ea=days(expiryOf(a))??9999,eb=days(expiryOf(b))??9999;return ea-eb});
+ rows.sort((a,b)=>{if(view==='unapplied'){const pa=days(procOf(a))??9999,pb=days(procOf(b))??9999;if(pa!==pb)return pa-pb}
+  const ea=days(expiryOf(a))??9999,eb=days(expiryOf(b))??9999;return ea-eb});
  $('head').textContent=`${FILTERS[view].label}（${count(view)}件）`+(query?`／検索結果 ${rows.length}件`:'');
  $('list').innerHTML=rows.length?rows.map(x=>{const e=days(expiryOf(x));
   const cls=FILTERS.choiceWarn.fn(x)?'warnrow':(e!==null&&e<=30&&st(x)!=='used'?'red':(e!==null&&e<=90&&st(x)!=='used'?'yellow':''));
   return`<div class="row ${cls}"><div class="r1" onclick="toggle('${x.code}')">
    <div style="min-width:0"><span class="name">${esc(x.name)}</span> <span class="code">${x.code}</span>
-   <div class="ben">${esc(x.benefit)}</div><div class="meta">${badge(x)}${(()=>{const j=longJudge(x);return j?` <span class="badge ${j.cls}">${esc(j.label)}</span>`:""})()}</div></div>
+   <div class="ben">${esc(x.benefit)}</div><div class="meta">${view==='unapplied'?`<span class="badge yellow">未申込：${unappliedReason(x)}${procOf(x)?'・申込期限 '+fmt(procOf(x))+'・あと'+days(procOf(x))+'日':''}</span> `:''}${badge(x)}${(()=>{const j=longJudge(x);return j?` <span class="badge ${j.cls}">${esc(j.label)}</span>`:""})()}</div></div>
    <div onclick="event.stopPropagation()">${nextBtn(x)}</div></div>
    ${quickBar(x)}${expanded===x.code?detail(x):''}</div>`}).join('')
   :'<div class="empty">該当する優待はありません</div>';
