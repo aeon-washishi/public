@@ -53,6 +53,8 @@ a{color:#175cd3}.empty{text-align:center;color:#5a6b84;padding:30px}
 .itemdet{border-top:1px dashed #d7e0ec;margin-top:10px;padding-top:8px}
 .itemdet{border-top:1px dashed #d7e0ec;margin-top:10px;padding-top:8px}
 .itemdet{border-top:1px dashed #d7e0ec;margin-top:10px;padding-top:8px}
+.itemdet{border-top:1px dashed #d7e0ec;margin-top:10px;padding-top:8px}
+.itemdet{border-top:1px dashed #d7e0ec;margin-top:10px;padding-top:8px}
 .tt b{font-size:14px}.tt small{display:block;font-size:11px;color:#5a6b84}
 </style></head><body>
 <header><svg class="mail" width="54" height="40" viewBox="0 0 54 40" aria-hidden="true"><rect x="2" y="6" width="50" height="32" rx="5" fill="#f7ead2"/><path d="M3 8 L27 26 L51 8" fill="none" stroke="#c98a3d" stroke-width="3"/></svg><h1>優待生活</h1><div id="catch">今日も優待が届くかも</div><div class="sum" id="sum"></div></header>
@@ -66,8 +68,8 @@ a{color:#175cd3}.empty{text-align:center;color:#5a6b84;padding:30px}
 const CFG={"apiKey": "AIzaSyByelMKXlBERLyD35nMppiyYt5NCLjHi1U", "projectId": "price-compare-db"};
 // 優待生活アプリ本体。制度データは master.json（build_master.py が生成）、
 // 受領記録・残高・状態は Firebase yutai-ledger、画面はこのファイルから生成される index.html。
-let MASTER={stocks:[],expAuto:{},req:{},long:{},cont:{},longSpecial:{}};
-let DATA=[],EXP_AUTO={},REQ={},LONG={},CONT={},LONG_SPECIAL={};
+let MASTER={stocks:[],allHoldings:[],expAuto:{},req:{},long:{},cont:{},longSpecial:{}};
+let DATA=[],ALL_HOLDINGS=[],EXP_AUTO={},REQ={},LONG={},CONT={},LONG_SPECIAL={};
 let state={},entriesCache=null,view='soon',query='',expanded=null,pendingRender=false,migrating=false;
 let today=new Date();today.setHours(0,0,0,0);
 const $=id=>document.getElementById(id);
@@ -260,6 +262,7 @@ function entries(){
       for(const c of[...pick.values()].sort((a,b)=>a.recordDate-b.recordDate))
         for(const item of items){
           if(item.recordMonths&&!item.recordMonths.includes(c.recordMonth))continue;
+          if(item.onlyRecordDates&&!item.onlyRecordDates.includes(c.recordYear+'-'+String(c.recordMonth).padStart(2,'0')))continue;
           push(c,item);
         }
       if(legacyKey===okey+'_unconfirmed_main'||state[okey+'_unconfirmed_main'])
@@ -522,27 +525,124 @@ function unappliedReason(x){
   return null;
 }
 const FILTERS={
- soon:{label:'もうすぐ届く',fn:x=>!!soonReason(x)},
- delayed:{label:'到着遅延',fn:x=>delayed(x)},
- unapplied:{label:'未申込',fn:x=>!!unappliedReason(x)&&!reqExcluded(x)},
- unused:{label:'未使用',fn:x=>['unused','partial'].includes(phaseOf(x))},
- expired:{label:'失効・期限切れ',fn:x=>phaseOf(x)==='expired'||(procOverdue(x)&&days(procOf(x))>=-365)},
- hold:{label:'保留中',fn:x=>holdFlag(x)},
+ soon:{label:'もうすぐ届く',fn:x=>!!soonReason(x)&&!dailyExcluded(x)},
+ delayed:{label:'到着遅延',fn:x=>delayed(x)&&!dailyExcluded(x)},
+ unapplied:{label:'未申込',fn:x=>!!unappliedReason(x)&&!reqExcluded(x)&&!dailyExcluded(x)},
+ unused:{label:'未使用',fn:x=>['unused','partial'].includes(phaseOf(x))&&!dailyExcluded(x)},
+ expired:{label:'失効・期限切れ',fn:x=>(phaseOf(x)==='expired'||(procOverdue(x)&&days(procOf(x))>=-365))&&!dailyExcluded(x)},
+ hold:{label:'保留中',fn:x=>holdFlag(x)&&!dailyExcluded(x)},
  used:{label:'使用済み',fn:x=>phaseOf(x)==='used'},
  all:{label:'すべて',fn:()=>true},
- expiry30:{label:'使う期限30日以内',fn:x=>{const e=days(expiryOf(x));return['unused','partial'].includes(phaseOf(x))&&e!==null&&e<=30&&e>=0}},
- proc30:{label:'申込期限30日以内',fn:x=>{const p=days(procOf(x));return!!unappliedReason(x)&&p!==null&&p<=30&&p>=0}},
- expiry90:{label:'使う期限90日以内',fn:x=>{const e=days(expiryOf(x));return['unused','partial'].includes(phaseOf(x))&&e!==null&&e<=90&&e>=0}},
- proc90:{label:'申込期限90日以内',fn:x=>{const p=days(procOf(x));return!!unappliedReason(x)&&p!==null&&p<=90&&p>=0}},
+ master:{label:'マスター',fn:()=>true},
+ expiry30:{label:'使う期限30日以内',fn:x=>{const e=days(expiryOf(x));return['unused','partial'].includes(phaseOf(x))&&e!==null&&e<=30&&e>=0&&!dailyExcluded(x)}},
+ proc30:{label:'申込期限30日以内',fn:x=>{const p=days(procOf(x));return!!unappliedReason(x)&&p!==null&&p<=30&&p>=0&&!dailyExcluded(x)}},
+ expiry90:{label:'使う期限90日以内',fn:x=>{const e=days(expiryOf(x));return['unused','partial'].includes(phaseOf(x))&&e!==null&&e<=90&&e>=0&&!dailyExcluded(x)}},
+ proc90:{label:'申込期限90日以内',fn:x=>{const p=days(procOf(x));return!!unappliedReason(x)&&p!==null&&p<=90&&p>=0&&!dailyExcluded(x)}},
 };
 function groupCount(k){return groups(entries().filter(FILTERS[k].fn)).length}
+// ===== 区分（受給対象／株数不足／優待なし／廃止）と金額の自動計算 =====
+function eligibilityOf(x){return x.eligibility||null}
+function shareInsufficient(x){
+  const e=eligibilityOf(x);
+  return !!(e&&e.minShares&&!x.sold&&(x.shares??0)<e.minShares);
+}
+function categoryOf(x){ // x: entry または stock（shares は名義別、stock の場合は合計）
+  if(x.abolished)return'abolished';
+  if(shareInsufficient(x))return'insufficient';
+  return'eligible';
+}
+const CATEGORY_LABEL={eligible:'受給対象',insufficient:'株数不足',none:'優待なし',abolished:'廃止'};
+function dailyExcluded(x){
+  // 株数不足は日常画面（もうすぐ届く/未申込/未使用等）に出さない。
+  // ただし既に受領記録・残高がある分は消さない（保有中優待の保護）。
+  if(!shareInsufficient(x))return false;
+  const st=stateOf(x)||{};
+  return !hasUserData(st)&&balOf(x)===null;
+}
+function holdingYearsAt(x){
+  const st=stateOf(x)||{};
+  const startStr=x.owner==='美樹'?st.holdingStartMiki:st.holdingStartAnju;
+  if(!startStr||!x.cycle)return null;
+  const minSince=x.owner==='美樹'?st.minSharesSinceMiki:st.minSharesSinceAnju;
+  const numChanged=x.owner==='美樹'?st.numberChangedMiki:st.numberChangedAnju;
+  const confirmed=x.owner==='美樹'?st.continuousConfirmedMiki:st.continuousConfirmedAnju;
+  if(numChanged&&!confirmed)return null; // 株主番号変更時は継続確認がなければ判定不能
+  const eff=new Date((minSince&&minSince>startStr?minSince:startStr)+'T00:00:00');
+  return (x.cycle.recordDate-eff)/(365.25*864e5);
+}
+function amountFor(x){
+  // 戻り値: {amount, unit, label, periodLabel} / {amount:0,...対象外} / {amount:null, reason}
+  const it=x.item||{};
+  if(it.fixedAmount!==undefined&&it.fixedAmount!==null)
+    return{amount:it.fixedAmount,unit:it.fixedUnit||'円',label:it.label||x.name,periodLabel:''};
+  const table=it.amountTable||(it.isPrimary?x.amountTable:null);
+  if(!table)return null;
+  const recKey=x.cycle?x.cycle.recordYear+'-'+String(x.cycle.recordMonth).padStart(2,'0'):null;
+  if(table.effectiveUntilRecord&&recKey&&recKey>table.effectiveUntilRecord)
+    return{amount:null,unit:table.unit,label:table.label,reason:'新制度の金額は未公表（詳細公表後に更新）'};
+  if(table.effectiveFromRecord&&recKey&&recKey<table.effectiveFromRecord)
+    return{amount:null,unit:table.unit,label:table.label,reason:'旧制度の金額は未確認'};
+  let row=null;for(const r of table.rows)if((x.shares??0)>=r.min)row=r;
+  if(!row)return{amount:0,unit:table.unit,label:table.label,reason:`対象外（${table.rows[0].min}株以上必要・保有${x.shares??0}株）`};
+  const periods=(x.cycle&&row.byMonth[String(x.cycle.recordMonth)])||row.byMonth['*'];
+  if(!periods)return{amount:null,unit:table.unit,label:table.label,reason:'この権利確定分の金額は未確認'};
+  const years=holdingYearsAt(x);
+  if(years===null){
+    const amounts=[...new Set(periods.map(p=>p[1]))];
+    if(amounts.length===1&&periods[0][0]===0)
+      return{amount:amounts[0],unit:table.unit,label:table.label,periodLabel:''};
+    return{amount:null,unit:table.unit,label:table.label,reason:'保有開始日が未入力のため金額未確認'};
+  }
+  if(years<0)return{amount:0,unit:table.unit,label:table.label,reason:'対象外（保有開始前の権利確定分）'};
+  let hit=null;for(const p of periods)if(years>=p[0])hit=p;
+  if(!hit)return{amount:0,unit:table.unit,label:table.label,
+    reason:`対象外（${periods[0][0]}年以上継続保有が必要・現在約${years.toFixed(1)}年）`};
+  if(hit[1]===null)return{amount:null,unit:table.unit,label:table.label,reason:'この区分の金額は未確認'};
+  const periodLabel=periods.length>1?`（保有${hit[0]===0?'':hit[0]+'年以上・'}約${years.toFixed(1)}年）`:'';
+  return{amount:hit[1],unit:table.unit,label:table.label,periodLabel};
+}
 function benefitFor(x){
+  if(x.abolished)return'株主優待制度は廃止済み（2025年3月末基準分が最後）';
+  if(shareInsufficient(x)){
+    const e=eligibilityOf(x);
+    return`株数不足：${e.minShares.toLocaleString('ja-JP')}株以上${e.minYears?'かつ'+e.minYears+'年以上継続保有':''}が必要（${x.owner} ${x.shares??0}株）`;
+  }
+  const a=amountFor(x);
+  if(a){
+    if(a.amount===null)return`金額未確認（${a.reason}）`;
+    if(a.amount===0)return a.reason||'対象外';
+    return`${a.label} ${yen(a.amount)}${a.unit}${a.unit==='円'?'分':''}${a.periodLabel}`;
+  }
   if(x.tiers&&x.shares){
     let hit=null;for(const t of x.tiers)if(x.shares>=t[0])hit=t;
     if(hit)return hit[1];
     return`対象外（${x.tiers[0][0]}株以上必要・保有${x.shares}株）`;
   }
-  return x.benefit;
+  // 主品目以外の品目（抽選・招待等）は品目名を表示する
+  if(x.item&&x.item.label&&!x.item.isPrimary)return x.item.label;
+  // 区分表がない銘柄は最大額を固定表示せず、金額未確認とする（制度内容は詳細で確認）
+  return'金額未確認（株数・保有期間の区分表が未登録）';
+}
+function masterRows(){
+  const byCode={};for(const s of DATA)byCode[s.code]=s;
+  const list=ALL_HOLDINGS.length?ALL_HOLDINGS:DATA.map(s=>({code:s.code,name:s.name,shares:s.shares}));
+  return list.map(h=>{
+    const s=byCode[h.code];
+    const b=state[h.code]||{};
+    const miki=b.sharesMiki,anju=b.sharesAnju;
+    const total=(miki||anju)?(miki||0)+(anju||0):h.shares;
+    let cat='none';
+    if(s){
+      if(s.abolished)cat='abolished';
+      else if(s.eligibility&&s.eligibility.minShares){
+        // 名義別に判定（どちらかの名義が最低株数を満たせば受給対象）
+        const owners=[miki,anju].filter(v=>v!==undefined&&v!==null);
+        const maxOwner=owners.length?Math.max(...owners):total;
+        cat=maxOwner>=s.eligibility.minShares?'eligible':'insufficient';
+      }else cat='eligible';
+    }
+    return{code:h.code,name:(s&&s.name)||h.name,shares:total,miki,anju,stock:s||null,category:cat};
+  });
 }
 function balOf(x){const v=(stateOf(x)||{}).balance;return typeof v==='number'?v:null}
 function cntOf(x){const v=(stateOf(x)||{}).count;return typeof v==='number'?v:null}
@@ -633,6 +733,9 @@ function choiceOpts(x){
 function detail(g){
   const x=g.items[0],s=stateOf(x)||{};
   let h=`<div class="det"><div>${esc(benefitFor(x))}</div>
+  <div>区分：${CATEGORY_LABEL[categoryOf(x)]}${x.benefit?` ／ 制度内容：${esc(x.benefit)}`:''}</div>
+  ${x.amountTable&&x.amountTable.note?`<div>金額区分表の注記：${esc(x.amountTable.note)}</div>`:''}
+  ${(x.systemChanges||[]).map(c=>`<div>制度変更（${esc(c.announced)}発表・${esc(c.effectiveRecord)}権利確定分から／${esc(c.kind)}）：${esc(c.detail)}</div>`).join('')}
   <div>${x.cycle?'対象：'+x.cycle.label+' ／ ':''}権利確定月：${(x.record_months||[]).join('月・')}月 ／ 保有：${x.owner} ${x.shares??'—'}株${x.sold?'（売却済み・受領分のみ管理）':''} ／ 種類：${esc(x.type)}</div>
   <div>届く見込み：${esc(x.arrival||'未確認')}</div>
   ${x.holding_condition?`<div>保有条件：${esc(x.holding_condition)}</div>`:''}
@@ -697,8 +800,9 @@ function render(){
     `<button class="chip${!e30&&e90?' warn':''}" onclick="go('expiry90')">使う期限90日以内（${e90}件）</button>`+
     `<button class="chip${!p30&&p90?' warn':''}" onclick="go('proc90')">申込期限90日以内（${p90}件）</button>`+
     (groupCount('hold')?`<button class="chip" onclick="go('hold')">保留中（${groupCount('hold')}件）</button>`:'');
-  $('tabs').innerHTML=['soon','unapplied','unused','used','all'].map(k=>
-    `<button class="${view===k?'on':''}" onclick="go('${k}')">${FILTERS[k].label}（${groupCount(k)}件）</button>`).join('');
+  $('tabs').innerHTML=['soon','unapplied','unused','used','all','master'].map(k=>
+    `<button class="${view===k?'on':''}" onclick="go('${k}')">${FILTERS[k].label}（${k==='master'?masterRows().length+'銘柄':groupCount(k)+'件'}）</button>`).join('');
+  if(view==='master'){renderMaster();return}
   let gs=groups(entries().filter(FILTERS[view].fn));
   if(query)gs=gs.filter(g=>(g.name+g.code).toLowerCase().includes(query));
   const urgency=g=>Math.min(...g.items.map(x=>{
@@ -721,13 +825,30 @@ function render(){
       const bal=balOf(it),e=expiryOf(it);
       return`<div class="meta">${esc(it.item.label||'')}：${PHASE_LABEL[phaseOf(it)]}${bal!==null?'・残高 '+yen(bal)+'円':'・残高未入力'}${e?'・期限 '+fmt(e):''}</div>`}).join(''):'';
     return`<div class="row ${worst}"><div class="r1" onclick="toggle('${g.groupKey}')">
-     <div style="min-width:0"><span class="name">${esc(g.name)}</span> <span class="code">${g.code}</span> <span class="badge">${g.owner} ${g.shares??'—'}株</span>${g.cycle?` <span class="badge">${g.cycle.label}</span>`:''}${g.sold?' <span class="badge">売却済み</span>':''}
+     <div style="min-width:0"><span class="name">${esc(g.name)}</span> <span class="code">${g.code}</span> <span class="badge">${g.owner} ${g.shares??'—'}株</span>${categoryOf(x)!=='eligible'?` <span class="badge yellow">${CATEGORY_LABEL[categoryOf(x)]}</span>`:''}${g.cycle?` <span class="badge">${g.cycle.label}</span>`:''}${g.sold?' <span class="badge">売却済み</span>':''}
      <div class="ben">${esc(benefitFor(x))}</div>
      <div class="meta">${g.items.map(it=>badge(it)).join(' ')}${(()=>{const j=longJudge(x);return j?` <span class="badge ${j.cls}">${esc(j.label)}</span>`:''})()}</div>
      ${itemLines}</div>
      <div onclick="event.stopPropagation()">${g.items.length===1?nextBtn(x):''}</div></div>
      ${g.items.length===1?quickBar(x):''}${expanded===g.groupKey?detail(g):''}</div>`;
   }).join(''):'<div class="empty">該当する優待はありません</div>';
+}
+function renderMaster(){
+  let rows=masterRows();
+  if(query)rows=rows.filter(r=>(r.name+r.code).toLowerCase().includes(query));
+  const counts={};for(const r of masterRows())counts[r.category]=(counts[r.category]||0)+1;
+  $('head').textContent=`マスター（全${masterRows().length}銘柄：受給対象${counts.eligible||0}・株数不足${counts.insufficient||0}・優待なし${counts.none||0}・廃止${counts.abolished||0}）`+(query?`／検索結果 ${rows.length}件`:'');
+  $('typeTotals').innerHTML='';
+  const order={eligible:0,insufficient:1,abolished:2,none:3};
+  rows.sort((a,b)=>order[a.category]-order[b.category]||a.code.localeCompare(b.code));
+  $('list').innerHTML=rows.length?rows.map(r=>{
+    const s=r.stock;
+    const own=[r.miki?`美樹 ${r.miki}株`:'',r.anju?`杏珠 ${r.anju}株`:''].filter(Boolean).join('・')||(r.shares!=null?`合計 ${r.shares}株`:'');
+    const req=s&&s.eligibility&&s.eligibility.minShares?`要${s.eligibility.minShares.toLocaleString('ja-JP')}株以上${s.eligibility.minYears?'・'+s.eligibility.minYears+'年以上継続保有':''}`:'';
+    const changes=s&&(s.systemChanges||[]).map(c=>`<div class="meta">制度変更（${esc(c.announced)}発表・${esc(c.effectiveRecord)}権利確定分から／${esc(c.kind)}）：${esc(c.detail)}</div>`).join('');
+    return`<div class="row"><div><span class="name">${esc(r.name)}</span> <span class="code">${r.code}</span> <span class="badge ${r.category==='insufficient'?'yellow':r.category==='abolished'?'red':''}">${CATEGORY_LABEL[r.category]}</span> <span class="badge">${esc(own)}</span>${req?` <span class="badge">${esc(req)}</span>`:''}
+     <div class="ben">${esc(s?s.benefit:'株主優待制度なし（マスター管理のみ）')}</div>${changes}</div></div>`;
+  }).join(''):'<div class="empty">該当する銘柄はありません</div>';
 }
 function go(k){view=k;render();window.scrollTo({top:0,behavior:'smooth'})}
 function toggle(c){expanded=expanded===c?null:c;render()}
@@ -868,7 +989,7 @@ async function init(){
     const res=await fetch('master.json',{cache:'no-store'});
     MASTER=await res.json();
   }catch(e){$('upd').textContent='制度データ（master.json）の読み込みに失敗しました';return}
-  DATA=MASTER.stocks||[];EXP_AUTO=MASTER.expAuto||{};REQ=MASTER.req||{};
+  DATA=MASTER.stocks||[];ALL_HOLDINGS=MASTER.allHoldings||[];EXP_AUTO=MASTER.expAuto||{};REQ=MASTER.req||{};
   LONG=MASTER.long||{};CONT=MASTER.cont||{};LONG_SPECIAL=MASTER.longSpecial||{};
   firebase.initializeApp(CFG);
   db=firebase.firestore();col=db.collection('yutai-ledger');
@@ -889,11 +1010,11 @@ if(typeof document!=='undefined'&&document.getElementById&&document.getElementBy
 
 // テスト用フック（本番表示には影響しない）
 globalThis.__yutaiTest={
-  setMaster(m){entriesCache=null;MASTER=m;DATA=m.stocks||[];EXP_AUTO=m.expAuto||{};REQ=m.req||{};LONG=m.long||{};CONT=m.cont||{};LONG_SPECIAL=m.longSpecial||{}},
+  setMaster(m){entriesCache=null;MASTER=m;DATA=m.stocks||[];ALL_HOLDINGS=m.allHoldings||[];EXP_AUTO=m.expAuto||{};REQ=m.req||{};LONG=m.long||{};CONT=m.cont||{};LONG_SPECIAL=m.longSpecial||{}},
   setState(s){state=s;entriesCache=null},getState(){return state},
   setToday(d){today=new Date(d+'T00:00:00');entriesCache=null},
   entries,groups,phaseOf,soonReason,delayed,unappliedReason,legacyTarget,arrivalMonthFor,
-  expiryOf,procOf,longJudge,reqJudge,reqExcluded,typeGroup,benefitFor,FILTERS,groupCount,balOf,cntOf,
+  expiryOf,procOf,longJudge,reqJudge,reqExcluded,typeGroup,benefitFor,FILTERS,groupCount,balOf,cntOf,amountFor,categoryOf,shareInsufficient,dailyExcluded,masterRows,holdingYearsAt,
 };
 
 </script></body></html>

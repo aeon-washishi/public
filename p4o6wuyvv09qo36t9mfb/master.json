@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "stocks": [
   {
    "code": "1605",
@@ -23,9 +23,59 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "オリジナルQUOカード",
+    "unit": "円",
+    "rows": [
+     {
+      "min": 400,
+      "byMonth": {
+       "*": [
+        [
+         1,
+         1000
+        ],
+        [
+         2,
+         2000
+        ],
+        [
+         3,
+         3000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 800,
+      "byMonth": {
+       "*": [
+        [
+         1,
+         2000
+        ],
+        [
+         2,
+         5000
+        ],
+        [
+         3,
+         8000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "400株以上を1年以上継続保有が必須。継続保有年数は6月末・12月末名簿に同一株主番号で400株以上連続記載（1年以上3回・2年以上5回・3年以上7回）。"
+   },
+   "eligibility": {
+    "minShares": 400,
+    "minYears": 1
+   }
   },
   {
    "code": "1925",
@@ -49,9 +99,112 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "共通ご利用券",
+    "unit": "円",
+    "rows": [
+     {
+      "min": 100,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         2000
+        ],
+        [
+         3,
+         4000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 600,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         6000
+        ],
+        [
+         3,
+         12000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 1000,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         10000
+        ],
+        [
+         3,
+         20000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 2000,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         20000
+        ],
+        [
+         3,
+         40000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 6000,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         40000
+        ],
+        [
+         3,
+         80000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 10000,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         60000
+        ],
+        [
+         3,
+         120000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "2026年9月30日基準の株式分割に伴う拡充後基準（2027年3月末基準分から適用）。3年以上は3月末・9月末名簿に同一株主番号で7回以上連続記載。2026年3月末基準分までは分割前基準（100株2,000円/4,000円、300株6,000円/12,000円、500株10,000円/20,000円等）のため、過去分の金額は券面で確認。",
+    "source": "https://www.daiwahouse.co.jp/ir/yutai/"
+   },
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 0
+   }
   },
   {
    "code": "8316",
@@ -78,7 +231,8 @@
      "program": "Vポイント",
      "expiry": {
       "rel": 12
-     }
+     },
+     "isPrimary": true
     },
     {
      "id": "coupon",
@@ -86,7 +240,11 @@
      "type": "クーポン・抽選",
      "expiry": null
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 200,
+    "minYears": 1
+   }
   },
   {
    "code": "8424",
@@ -110,9 +268,36 @@
      "id": "main",
      "label": null,
      "type": "カタログギフト",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "カタログギフトまたは図書カード",
+    "unit": "円相当",
+    "rows": [
+     {
+      "min": 300,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         3000
+        ],
+        [
+         2,
+         5000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "300株以上。2年以上は3月31日・9月30日名簿に同一株主番号で5回以上連続記載。株数による増額区分なし。"
+   },
+   "eligibility": {
+    "minShares": 300,
+    "minYears": 0
+   }
   },
   {
    "code": "7616",
@@ -141,7 +326,8 @@
      "expiry": {
       "rel": 12
      },
-     "arrivalOffsetMonths": 0
+     "arrivalOffsetMonths": 0,
+     "isPrimary": true
     },
     {
      "id": "tranche2",
@@ -178,9 +364,36 @@
      "label": null,
      "type": "ポイント",
      "expiry": null,
-     "program": "Pontaポイント"
+     "program": "Pontaポイント",
+     "isPrimary": true
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "Pontaポイント等（選択制）",
+    "unit": "円相当",
+    "rows": [
+     {
+      "min": 200,
+      "byMonth": {
+       "*": [
+        [
+         1,
+         2000
+        ],
+        [
+         5,
+         3000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "200株以上を1年以上継続保有が必須（1年未満は対象外）。株数による増額区分なし。"
+   },
+   "eligibility": {
+    "minShares": 200,
+    "minYears": 1
+   }
   },
   {
    "code": "8766",
@@ -204,9 +417,14 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 3
+   }
   },
   {
    "code": "6087",
@@ -235,7 +453,8 @@
       3
      ],
      "expiry": null,
-     "noExpiry": true
+     "noExpiry": true,
+     "isPrimary": true
     },
     {
      "id": "points",
@@ -277,9 +496,14 @@
      "id": "main",
      "label": null,
      "type": "カタログギフト",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 300,
+    "minYears": 1
+   }
   },
   {
    "code": "7267",
@@ -309,7 +533,8 @@
        0,
        1
       ]
-     }
+     },
+     "isPrimary": true
     },
     {
      "id": "school",
@@ -365,7 +590,8 @@
        31,
        1
       ]
-     }
+     },
+     "isPrimary": true
     },
     {
      "id": "longbonus",
@@ -382,6 +608,24 @@
        31,
        1
       ]
+     },
+     "amountTable": {
+      "label": "継続保有優遇分",
+      "unit": "円",
+      "rows": [
+       {
+        "min": 800,
+        "byMonth": {
+         "*": [
+          [
+           1,
+           2000
+          ]
+         ]
+        }
+       }
+      ],
+      "note": "800株以上を同一株主番号で連続3回以上（約1年以上）保有した場合に年2回各2,000円分。条件を満たさない回は0円。"
      }
     }
    ],
@@ -418,7 +662,106 @@
      2000,
      "株主様ご優待券14,000円分を年2回＋継続保有優遇2,000円分を年2回（1年以上）"
     ]
-   ]
+   ],
+   "amountTable": {
+    "label": "株主様ご優待券（通常分）",
+    "unit": "円",
+    "rows": [
+     {
+      "min": 100,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         1500
+        ]
+       ]
+      }
+     },
+     {
+      "min": 200,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         3000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 300,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         4000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 400,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         5000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 500,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         6000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 800,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         8000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 1200,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         10000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 2000,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         14000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "年2回（2月末・8月末）各回の金額。継続保有優遇分は別品目。"
+   },
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 0
+   }
   },
   {
    "code": "7084",
@@ -441,11 +784,67 @@
    "items": [
     {
      "id": "main",
-     "label": null,
+     "label": "デジタルギフト（通常分）",
      "type": "デジタルギフト",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
+    },
+    {
+     "id": "special",
+     "label": "デジタルギフト（特別株主優待分）",
+     "type": "デジタルギフト",
+     "expiry": null,
+     "onlyRecordDates": [
+      "2026-09",
+      "2027-03"
+     ],
+     "fixedAmount": 7500,
+     "fixedUnit": "円",
+     "note": "第1回（2026年9月末基準）・第2回（2027年3月末基準）各7,500円分。いずれも300株以上を6か月継続保有が条件。"
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "デジタルギフト（通常分）",
+    "unit": "円",
+    "rows": [
+     {
+      "min": 300,
+      "byMonth": {
+       "*": [
+        [
+         0.5,
+         7500
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "通常分は9月末・3月末基準に各7,500円分。300株以上を6か月以上継続保有（同一株主番号で2回連続記載）が条件。特別分は別品目。次期以降は通常優待として年間最低30,000円分の方針（2026年6月12日発表）のため、2027年9月末基準分以降の各回金額は公表後に要更新。"
+   },
+   "systemChanges": [
+    {
+     "announced": "2025-05-15",
+     "effectiveRecord": "2025-09",
+     "kind": "通常優待の導入",
+     "detail": "通常株主優待：300株以上を6か月以上継続保有（同一株主番号で2回連続記載）で、9月末・3月末基準に各7,500円分（年間15,000円分）のデジタルギフト。初回2025年9月末分のみ保有期間条件なし。"
+    },
+    {
+     "announced": "2026-03-23",
+     "effectiveRecord": "2026-09",
+     "kind": "特別株主優待（第1回）",
+     "detail": "特別優待（第1回）：2026年3月31日から2026年9月30日まで300株以上を6か月継続保有で7,500円分。通常分とは別品目として管理する。"
+    },
+    {
+     "announced": "2026-06-12",
+     "effectiveRecord": "2027-03",
+     "kind": "拡充＋特別株主優待（第2回）",
+     "detail": "年間最低30,000円分の継続進呈を方針化（次期以降は通常優待として年間最低30,000円分）。2027年3月期は通常15,000円分＋特別第1回7,500円分＋特別第2回7,500円分（2026年9月30日から2027年3月31日まで6か月継続保有）で年間30,000円分。通常分と特別分は別品目として管理する。"
+    }
+   ],
+   "eligibility": {
+    "minShares": 300,
+    "minYears": 0.5
+   }
   },
   {
    "code": "7989",
@@ -469,9 +868,81 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "オリジナルQUOカード",
+    "unit": "円",
+    "rows": [
+     {
+      "min": 100,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         500
+        ],
+        [
+         3,
+         1000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 300,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         1500
+        ],
+        [
+         3,
+         2000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 500,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         3000
+        ],
+        [
+         3,
+         4000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 1000,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         4000
+        ],
+        [
+         3,
+         5000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": null
+   },
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 0
+   }
   },
   {
    "code": "4661",
@@ -495,9 +966,14 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 3
+   }
   },
   {
    "code": "7203",
@@ -522,7 +998,8 @@
      "label": "TOYOTA Wallet残高",
      "type": "電子マネー",
      "program": "TOYOTA Wallet",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     },
     {
      "id": "lottery",
@@ -530,7 +1007,52 @@
      "type": "抽選・招待",
      "expiry": null
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "TOYOTA Wallet残高",
+    "unit": "円",
+    "rows": [
+     {
+      "min": 100,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         500
+        ],
+        [
+         1,
+         1000
+        ],
+        [
+         3,
+         3000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 1000,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         null
+        ],
+        [
+         5,
+         30000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "1,000株以上・5年未満の金額は公式区分表で未確認のため金額未確認とする。抽選応募資格は別品目。"
+   },
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 0
+   }
   },
   {
    "code": "9332",
@@ -555,7 +1077,8 @@
      "label": null,
      "type": "ポイント",
      "expiry": null,
-     "program": "NISSO優待ポイント"
+     "program": "NISSO優待ポイント",
+     "isPrimary": true
     }
    ]
   },
@@ -581,9 +1104,81 @@
      "id": "main",
      "label": null,
      "type": "ポイント",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "株主優待ポイント",
+    "unit": "ポイント",
+    "rows": [
+     {
+      "min": 100,
+      "byMonth": {
+       "*": [
+        [
+         1,
+         1000
+        ],
+        [
+         3,
+         3000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 300,
+      "byMonth": {
+       "*": [
+        [
+         1,
+         2000
+        ],
+        [
+         3,
+         4000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 1000,
+      "byMonth": {
+       "*": [
+        [
+         1,
+         3000
+        ],
+        [
+         3,
+         5000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 3000,
+      "byMonth": {
+       "*": [
+        [
+         1,
+         4000
+        ],
+        [
+         3,
+         6000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "2026年12月期以降の基準（2025年12月4日発表）。1年未満は対象外。1年以上=12月末名簿に同一株主番号で連続2回以上、3年以上=連続4回以上（いずれも100株以上）。2025年12月期分までは旧基準（100株1,000/2,000pt、300株2,000/3,000pt等）。"
+   },
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 1
+   }
   },
   {
    "code": "8804",
@@ -607,9 +1202,14 @@
      "id": "main",
      "label": null,
      "type": "カタログギフト",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 200,
+    "minYears": 1
+   }
   },
   {
    "code": "8739",
@@ -635,7 +1235,8 @@
      "label": null,
      "type": "ポイント",
      "expiry": null,
-     "program": "プレミアム優待倶楽部"
+     "program": "プレミアム優待倶楽部",
+     "isPrimary": true
     }
    ]
   },
@@ -661,7 +1262,8 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -688,7 +1290,8 @@
      "label": null,
      "type": "ポイント（dポイント）",
      "expiry": null,
-     "program": "dポイント"
+     "program": "dポイント",
+     "isPrimary": true
     }
    ],
    "tiers": [
@@ -696,7 +1299,11 @@
      100,
      "dポイント（2年以上3年未満1,500pt・5年以上6年未満3,000pt、各1回限り）"
     ]
-   ]
+   ],
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 2
+   }
   },
   {
    "code": "7990",
@@ -720,7 +1327,8 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -746,9 +1354,14 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 200,
+    "minYears": 1
+   }
   },
   {
    "code": "3003",
@@ -773,7 +1386,8 @@
      "label": "カタログギフト（グルメ等）",
      "type": "カタログギフト",
      "expiry": null,
-     "noExpiry": true
+     "noExpiry": true,
+     "isPrimary": true
     },
     {
      "id": "hotel",
@@ -783,7 +1397,11 @@
       "rel": 6
      }
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 300,
+    "minYears": 2
+   }
   },
   {
    "code": "7504",
@@ -808,7 +1426,8 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -834,9 +1453,14 @@
      "id": "main",
      "label": null,
      "type": "カタログギフト",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 1
+   }
   },
   {
    "code": "9887",
@@ -860,9 +1484,36 @@
      "id": "main",
      "label": null,
      "type": "食事券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "株主様お食事優待券",
+    "unit": "枚",
+    "rows": [
+     {
+      "min": 100,
+      "byMonth": {
+       "*": [
+        [
+         1,
+         10
+        ],
+        [
+         3,
+         12
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "100株以上を1年以上継続保有が必須（期末・中間期末名簿に同一株主番号で連続3回以上、3年以上は連続7回以上）。1枚で対象メニュー1食。株数による増額区分なし。"
+   },
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 1
+   }
   },
   {
    "code": "3231",
@@ -886,9 +1537,14 @@
      "id": "main",
      "label": null,
      "type": "優待券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 500,
+    "minYears": 2
+   }
   },
   {
    "code": "8473",
@@ -913,7 +1569,8 @@
      "label": "選択申込券（XRP／商品セット等）",
      "type": "選択制",
      "expiry": null,
-     "noExpiry": true
+     "noExpiry": true,
+     "isPrimary": true
     }
    ]
   },
@@ -939,9 +1596,54 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "株主ギフト券（寄付選択可）",
+    "unit": "円",
+    "rows": [
+     {
+      "min": 100,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         5000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 500,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         10000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 1000,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         15000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "2026年2月末基準分からの変更後基準（2026年1月8日発表）。保有期間条件なし。"
+   },
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 0
+   }
   },
   {
    "code": "4665",
@@ -966,7 +1668,8 @@
      "id": "main",
      "label": null,
      "type": "優待券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ],
    "tiers": [
@@ -982,7 +1685,11 @@
      500,
      "株主ご優待券（500株以上。2027年3月末分から1年以上7,000円分・3年以上9,000円分）"
     ]
-   ]
+   ],
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 1
+   }
   },
   {
    "code": "8877",
@@ -1006,7 +1713,8 @@
      "id": "main",
      "label": null,
      "type": "カタログギフト",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -1032,7 +1740,8 @@
      "id": "main",
      "label": null,
      "type": "自社グループ製品詰め合わせ",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -1059,7 +1768,8 @@
      "id": "main",
      "label": null,
      "type": "デジタルギフト",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -1085,9 +1795,51 @@
      "id": "main",
      "label": null,
      "type": "カタログギフト",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "大丸松坂屋WEBカタログギフト",
+    "unit": "円相当",
+    "rows": [
+     {
+      "min": 200,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         4000
+        ],
+        [
+         3,
+         5000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 500,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         6000
+        ],
+        [
+         3,
+         8000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "2026年1月30日発表の拡充後基準（2026年3月末基準分から適用）。3年以上は200株以上（または500株以上）を3月31日・9月30日名簿に連続7回以上記載。"
+   },
+   "eligibility": {
+    "minShares": 200,
+    "minYears": 0
+   }
   },
   {
    "code": "9757",
@@ -1112,7 +1864,8 @@
      "label": null,
      "type": "ポイント",
      "expiry": null,
-     "program": "プレミアム優待倶楽部"
+     "program": "プレミアム優待倶楽部",
+     "isPrimary": true
     }
    ]
   },
@@ -1138,9 +1891,14 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 1
+   }
   },
   {
    "code": "3382",
@@ -1164,9 +1922,66 @@
      "id": "main",
      "label": null,
      "type": "優待券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "セブン＆アイ共通商品券（寄付選択可）",
+    "unit": "円",
+    "rows": [
+     {
+      "min": 100,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         2000
+        ],
+        [
+         3,
+         2500
+        ]
+       ]
+      }
+     },
+     {
+      "min": 400,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         2500
+        ],
+        [
+         3,
+         3000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 700,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         3000
+        ],
+        [
+         3,
+         3500
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "継続保有期間は2月末基準日に同一株主番号で連続記載された期間。"
+   },
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 0
+   }
   },
   {
    "code": "7921",
@@ -1191,9 +2006,14 @@
      "label": null,
      "type": "ポイント（プレミアム優待倶楽部）",
      "expiry": null,
-     "program": "プレミアム優待倶楽部"
+     "program": "プレミアム優待倶楽部",
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 2
+   }
   },
   {
    "code": "8098",
@@ -1217,9 +2037,78 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "オリジナルQUOカード",
+    "unit": "円",
+    "rows": [
+     {
+      "min": 100,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         500
+        ],
+        [
+         0.5,
+         1000
+        ],
+        [
+         3,
+         2000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 200,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         500
+        ],
+        [
+         0.5,
+         2000
+        ],
+        [
+         3,
+         3000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 300,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         500
+        ],
+        [
+         0.5,
+         3000
+        ],
+        [
+         3,
+         5000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "継続保有期間中のすべての基準日（3月31日・6月30日・9月30日・12月31日）で株数条件を満たし同一株主番号で継続記録されていること。"
+   },
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 0
+   }
   },
   {
    "code": "4452",
@@ -1243,9 +2132,14 @@
      "id": "main",
      "label": null,
      "type": "抽選・招待",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 0.5
+   }
   },
   {
    "code": "9989",
@@ -1269,7 +2163,8 @@
      "id": "main",
      "label": null,
      "type": "優待券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -1301,7 +2196,8 @@
        30,
        1
       ]
-     }
+     },
+     "isPrimary": true
     },
     {
      "id": "giftcard",
@@ -1334,9 +2230,14 @@
      "id": "main",
      "label": null,
      "type": "抽選・招待",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 3
+   }
   },
   {
    "code": "3844",
@@ -1361,7 +2262,8 @@
      "id": "main",
      "label": null,
      "type": "デジタルギフト",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -1388,7 +2290,8 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -1415,7 +2318,8 @@
      "id": "main",
      "label": null,
      "type": "カタログギフト",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -1441,7 +2345,8 @@
      "id": "main",
      "label": null,
      "type": "割引券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -1468,7 +2373,8 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -1494,7 +2400,8 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -1527,7 +2434,8 @@
        30,
        1
       ]
-     }
+     },
+     "isPrimary": true
     },
     {
      "id": "service",
@@ -1571,7 +2479,8 @@
        31,
        1
       ]
-     }
+     },
+     "isPrimary": true
     },
     {
      "id": "longbonus",
@@ -1586,9 +2495,110 @@
        31,
        1
       ]
+     },
+     "amountTable": {
+      "label": "長期保有追加分",
+      "unit": "円",
+      "rows": [
+       {
+        "min": 100,
+        "byMonth": {
+         "8": [
+          [
+           1,
+           1000
+          ],
+          [
+           2,
+           2000
+          ]
+         ]
+        }
+       }
+      ],
+      "note": "8月末基準のみ。1年以上2年未満=半期名簿に同一株主番号で連続3・4回、2年以上=連続5回以上。"
      }
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "株主買物優待券（通常分）",
+    "unit": "円",
+    "rows": [
+     {
+      "min": 100,
+      "byMonth": {
+       "2": [
+        [
+         0,
+         2000
+        ]
+       ],
+       "8": [
+        [
+         0,
+         1000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 500,
+      "byMonth": {
+       "2": [
+        [
+         0,
+         3000
+        ]
+       ],
+       "8": [
+        [
+         0,
+         2000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 1000,
+      "byMonth": {
+       "2": [
+        [
+         0,
+         5000
+        ]
+       ],
+       "8": [
+        [
+         0,
+         5000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 10000,
+      "byMonth": {
+       "2": [
+        [
+         0,
+         25000
+        ]
+       ],
+       "8": [
+        [
+         0,
+         25000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "長期保有追加分（8月末基準）は別品目。"
+   },
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 0
+   }
   },
   {
    "code": "8267",
@@ -1613,7 +2623,8 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ],
    "tiers": [
@@ -1665,7 +2676,8 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -1691,9 +2703,52 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "株主優待（2027年3月末基準分からポイント制）",
+    "unit": "円",
+    "rows": [
+     {
+      "min": 200,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         1000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 600,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         null
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "2026年3月末基準分までの旧制度（200〜599株はマックカード1,000円分、600株以上の金額は未確認）。2027年3月末基準分からの新制度は進呈ポイント数等が2027年2月中旬公表予定のため金額未確認。",
+    "effectiveUntilRecord": "2026-03"
+   },
+   "systemChanges": [
+    {
+     "announced": "2026-12-04",
+     "effectiveRecord": "2027-03",
+     "kind": "拡充（ポイント制・長期保有優遇新設）",
+     "detail": "2027年3月末基準分からポイント制（最大2年間有効・繰り越し可、年を通じて申込可、マックカード交換上限5,000円分）＋長期保有優遇を新設。進呈ポイント数・長期保有の認定要件・対象株主の要件・優待品ラインナップ等の確定情報は2027年2月中旬頃に公表予定のため、それまで新制度分の金額は未確認とする。"
+    }
+   ],
+   "eligibility": {
+    "minShares": 200,
+    "minYears": 0
+   }
   },
   {
    "code": "8801",
@@ -1718,9 +2773,14 @@
      "label": null,
      "type": "ポイント",
      "expiry": null,
-     "program": "三井不動産ポイント"
+     "program": "三井不動産ポイント",
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": null,
+    "minYears": 1
+   }
   },
   {
    "code": "8198",
@@ -1761,7 +2821,8 @@
        "株主ご優待券（指定なしの場合）",
        "食品等の優待品"
       ]
-     }
+     },
+     "isPrimary": true
     }
    ]
   },
@@ -1788,7 +2849,8 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -1814,9 +2876,14 @@
      "id": "main",
      "label": null,
      "type": "抽選・招待",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": null,
+    "minYears": 1
+   }
   },
   {
    "code": "2698",
@@ -1841,7 +2908,8 @@
      "id": "main",
      "label": null,
      "type": "優待券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -1867,9 +2935,14 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": null,
+    "minYears": 1
+   }
   },
   {
    "code": "2117",
@@ -1893,7 +2966,8 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -1919,7 +2993,8 @@
      "id": "main",
      "label": null,
      "type": "自社グループ製品",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -1945,7 +3020,8 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -1972,9 +3048,14 @@
      "id": "main",
      "label": null,
      "type": "優待券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": null,
+    "minYears": 0.5
+   }
   },
   {
    "code": "3088",
@@ -2000,7 +3081,8 @@
      "label": null,
      "type": "ポイント",
      "expiry": null,
-     "program": "マツキヨココカラポイント"
+     "program": "マツキヨココカラポイント",
+     "isPrimary": true
     }
    ]
   },
@@ -2027,7 +3109,8 @@
      "id": "main",
      "label": null,
      "type": "優待券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -2053,7 +3136,8 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -2091,7 +3175,8 @@
        0,
        1
       ]
-     }
+     },
+     "isPrimary": true
     },
     {
      "id": "longbonus",
@@ -2106,9 +3191,116 @@
        0,
        1
       ]
+     },
+     "amountTable": {
+      "label": "保有期間優待追加分",
+      "unit": "円",
+      "rows": [
+       {
+        "min": 100,
+        "byMonth": {
+         "8": [
+          [
+           1,
+           1000
+          ],
+          [
+           2,
+           2000
+          ]
+         ]
+        }
+       }
+      ],
+      "note": "8月末基準のみ。1年以上2年未満=連続3・4回、2年以上=連続5回以上（いずれも直近8月末に100株以上）。"
      }
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "株主様お買物優待券（通常分）",
+    "unit": "円",
+    "rows": [
+     {
+      "min": 100,
+      "byMonth": {
+       "2": [
+        [
+         0,
+         2000
+        ]
+       ],
+       "8": [
+        [
+         0,
+         2000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 500,
+      "byMonth": {
+       "2": [
+        [
+         0,
+         4000
+        ]
+       ],
+       "8": [
+        [
+         0,
+         4000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 1000,
+      "byMonth": {
+       "2": [
+        [
+         0,
+         6000
+        ]
+       ],
+       "8": [
+        [
+         0,
+         6000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 3000,
+      "byMonth": {
+       "8": [
+        [
+         0,
+         16000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 5000,
+      "byMonth": {
+       "8": [
+        [
+         0,
+         21000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "2026年8月末基準分からの拡充後基準（2026年7月13日発表）。3,000株以上の2月末分の金額は公式表で未確認のため金額未確認とする。保有期間優待追加分（8月末基準）は別品目。",
+    "source": "https://www.kojima.net/corporation/ir/welcome.html"
+   },
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 0
+   }
   },
   {
    "code": "8194",
@@ -2132,9 +3324,66 @@
      "id": "main",
      "label": null,
      "type": "優待券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "ライフ商品券等（選択制）",
+    "unit": "円相当",
+    "rows": [
+     {
+      "min": 100,
+      "byMonth": {
+       "*": [
+        [
+         1,
+         2000
+        ],
+        [
+         3,
+         3000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 500,
+      "byMonth": {
+       "*": [
+        [
+         1,
+         3000
+        ],
+        [
+         3,
+         4000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 1000,
+      "byMonth": {
+       "*": [
+        [
+         1,
+         5000
+        ],
+        [
+         3,
+         6000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "100株以上を1年以上継続保有が必須（2月末・8月末名簿に同一株主番号で連続3回以上、3年以上は連続7回以上）。"
+   },
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 1
+   }
   },
   {
    "code": "5902",
@@ -2158,9 +3407,14 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 1
+   }
   },
   {
    "code": "3395",
@@ -2184,7 +3438,8 @@
      "id": "main",
      "label": null,
      "type": "割引券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -2210,9 +3465,14 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 1
+   }
   },
   {
    "code": "2730",
@@ -2236,7 +3496,8 @@
      "id": "main",
      "label": null,
      "type": "優待券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -2263,7 +3524,8 @@
      "id": "parking",
      "label": "駐車場割引券・コーティング無料券",
      "type": "電子チケット",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     },
     {
      "id": "ski",
@@ -2307,9 +3569,14 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": null,
+    "minYears": 3
+   }
   },
   {
    "code": "5869",
@@ -2333,9 +3600,14 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 200,
+    "minYears": 1
+   }
   },
   {
    "code": "4633",
@@ -2359,9 +3631,40 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "QUOカード",
+    "unit": "円",
+    "rows": [
+     {
+      "min": 100,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         500
+        ],
+        [
+         1,
+         1000
+        ],
+        [
+         3,
+         2000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "1年以上=6月30日・12月31日名簿に同一株主番号で連続3〜6回、3年以上=連続7回以上（いずれも100株以上）。株数による増額区分なし。"
+   },
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 0
+   }
   },
   {
    "code": "7811",
@@ -2385,7 +3688,8 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -2412,9 +3716,54 @@
      "id": "main",
      "label": null,
      "type": "食事券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "株主優待商品（食事券等から選択）",
+    "unit": "円相当",
+    "rows": [
+     {
+      "min": 100,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         3000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 300,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         6000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 1000,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         12000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "年2回（6月末・12月末）各回の金額（1セット3,000円相当）。"
+   },
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 0
+   }
   },
   {
    "code": "9795",
@@ -2438,9 +3787,14 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 0.5
+   }
   },
   {
    "code": "7804",
@@ -2465,9 +3819,14 @@
      "id": "main",
      "label": null,
      "type": "デジタルギフト",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 0.5
+   }
   },
   {
    "code": "3371",
@@ -2492,7 +3851,8 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -2519,7 +3879,8 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -2546,7 +3907,8 @@
      "id": "main",
      "label": null,
      "type": "デジタルギフト",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -2572,7 +3934,8 @@
      "id": "main",
      "label": null,
      "type": "優待券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -2598,7 +3961,8 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -2624,7 +3988,8 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -2665,7 +4030,8 @@
        "Aコース：株主さまご優待券",
        "Bコース：ポイント"
       ]
-     }
+     },
+     "isPrimary": true
     }
    ]
   },
@@ -2692,7 +4058,8 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -2718,7 +4085,8 @@
      "id": "main",
      "label": null,
      "type": "抽選・招待",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -2745,7 +4113,8 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -2783,7 +4152,8 @@
        31,
        1
       ]
-     }
+     },
+     "isPrimary": true
     },
     {
      "id": "washer",
@@ -2808,7 +4178,11 @@
      100,
      "買物割引券300円×10枚（各回）＋油膜取りウォッシャー液引換券1枚（各回）"
     ]
-   ]
+   ],
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 1
+   }
   },
   {
    "code": "8214",
@@ -2833,7 +4207,8 @@
      "id": "main",
      "label": null,
      "type": "割引券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -2859,7 +4234,8 @@
      "id": "main",
      "label": null,
      "type": "優待券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -2885,7 +4261,8 @@
      "id": "main",
      "label": null,
      "type": "カタログギフト",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -2945,7 +4322,8 @@
        "買い物優待券（申込不要）",
        "食品等の優待品（要申込）"
       ]
-     }
+     },
+     "isPrimary": true
     }
    ],
    "tiers": [
@@ -2957,7 +4335,73 @@
      500,
      "買い物優待券6,000円分を年2回、または食品等の優待品"
     ]
-   ]
+   ],
+   "amountTable": {
+    "label": "買い物優待券（食品等の優待品と選択）",
+    "unit": "円",
+    "rows": [
+     {
+      "min": 100,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         3000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 500,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         6000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 1000,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         10000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 2000,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         20000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 3000,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         30000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "年2回（2月末・8月末）各回の金額。食品等を選んだ場合は金額換算しない。長期保有追加優待（3年以上かつ1,000株以上、2月末基準）は区分表未登録のため金額未確認。"
+   },
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 0
+   }
   },
   {
    "code": "8303",
@@ -2981,7 +4425,8 @@
      "id": "main",
      "label": null,
      "type": "割引券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -3007,7 +4452,8 @@
      "id": "main",
      "label": null,
      "type": "選択制商品（カレンダー・手帳等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -3034,7 +4480,8 @@
      "label": null,
      "type": "ポイント",
      "expiry": null,
-     "program": "ポーラ・オルビスポイント"
+     "program": "ポーラ・オルビスポイント",
+     "isPrimary": true
     }
    ]
   },
@@ -3060,9 +4507,14 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": null,
+    "minYears": 0.5
+   }
   },
   {
    "code": "8929",
@@ -3087,7 +4539,8 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ],
    "tiers": [
@@ -3095,7 +4548,11 @@
      1000,
      "株主優待対象（1,000株以上）"
     ]
-   ]
+   ],
+   "eligibility": {
+    "minShares": 1000,
+    "minYears": 0
+   }
   },
   {
    "code": "9765",
@@ -3119,9 +4576,74 @@
      "id": "main",
      "label": null,
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
-   ]
+   ],
+   "amountTable": {
+    "label": "QUOカード",
+    "unit": "円",
+    "rows": [
+     {
+      "min": 100,
+      "byMonth": {
+       "5": [
+        [
+         1,
+         500
+        ],
+        [
+         3,
+         800
+        ]
+       ]
+      }
+     },
+     {
+      "min": 500,
+      "byMonth": {
+       "5": [
+        [
+         0,
+         1000
+        ],
+        [
+         1,
+         3000
+        ],
+        [
+         3,
+         4000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 1000,
+      "byMonth": {
+       "5": [
+        [
+         0,
+         4000
+        ],
+        [
+         1,
+         7000
+        ],
+        [
+         3,
+         10000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "5月末基準。100株以上500株未満は1年以上継続保有が必須。1年以上=5・8・11・2・5月末名簿に同一株主番号で5回以上連続、3年以上=13回以上連続。11月末基準のチョコレート菓子（2,500株以上）は金額換算しない。"
+   },
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 1
+   }
   },
   {
    "code": "9997",
@@ -3147,7 +4669,8 @@
      "label": null,
      "type": "ポイント",
      "expiry": null,
-     "program": "ベルーナポイント"
+     "program": "ベルーナポイント",
+     "isPrimary": true
     }
    ]
   },
@@ -3174,7 +4697,8 @@
      "id": "main",
      "label": null,
      "type": "買物優待券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -3200,7 +4724,8 @@
      "id": "main",
      "label": "QUOカード・視聴優待等（選択分）",
      "type": "QUOカード",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     },
     {
      "id": "coupon",
@@ -3214,7 +4739,11 @@
       ]
      }
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 1
+   }
   },
   {
    "code": "6200",
@@ -3239,7 +4768,8 @@
      "id": "main",
      "label": null,
      "type": "割引券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -3265,7 +4795,8 @@
      "id": "main",
      "label": null,
      "type": "その他（自社商品・選択制等）",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
   },
@@ -3293,9 +4824,14 @@
      "label": null,
      "type": "その他（自社商品・選択制等）",
      "expiry": null,
-     "program": "PayPayマネーライト"
+     "program": "PayPayマネーライト",
+     "isPrimary": true
     }
-   ]
+   ],
+   "eligibility": {
+    "minShares": 100,
+    "minYears": 1
+   }
   },
   {
    "code": "9876",
@@ -3319,9 +4855,1235 @@
      "id": "main",
      "label": null,
      "type": "割引券",
-     "expiry": null
+     "expiry": null,
+     "isPrimary": true
     }
    ]
+  },
+  {
+   "code": "1928",
+   "name": "積水ハウス",
+   "type": "食品（米）",
+   "benefit": "1,000株以上：魚沼産コシヒカリ（新米）5kg（年1回、1月末基準）",
+   "record_months": [
+    1
+   ],
+   "arrival": "10月下旬〜11月初旬",
+   "expiry_rule": null,
+   "expiry_month_day": null,
+   "procedure_deadline_rule": null,
+   "procedure_month_day": null,
+   "holding_condition": "1,000株以上（保有期間条件なし）",
+   "source": "https://www.sekisuihouse.co.jp/company/financial/holders/yutai/",
+   "note": "金額換算はしない（現物）。",
+   "eligibility": {
+    "minShares": 1000,
+    "minYears": 0
+   },
+   "shares": 441,
+   "items": [
+    {
+     "id": "main",
+     "label": null,
+     "type": "食品（米）",
+     "expiry": null,
+     "isPrimary": true
+    }
+   ]
+  },
+  {
+   "code": "6301",
+   "name": "小松製作所",
+   "type": "自社商品（ミニチュア）",
+   "benefit": "300株以上かつ3年以上継続保有：オリジナルミニチュア（非売品、年1回、3月末基準）",
+   "record_months": [
+    3
+   ],
+   "arrival": null,
+   "expiry_rule": null,
+   "expiry_month_day": null,
+   "procedure_deadline_rule": null,
+   "procedure_month_day": null,
+   "holding_condition": "300株以上かつ3年以上継続保有",
+   "source": null,
+   "note": "金額換算はしない（非売品）。到着時期は未確認。",
+   "eligibility": {
+    "minShares": 300,
+    "minYears": 3
+   },
+   "shares": 50,
+   "items": [
+    {
+     "id": "main",
+     "label": null,
+     "type": "自社商品（ミニチュア）",
+     "expiry": null,
+     "isPrimary": true
+    }
+   ]
+  },
+  {
+   "code": "6371",
+   "name": "椿本チエイン",
+   "type": "ポイント（プレミアム優待倶楽部）",
+   "benefit": "500株以上：プレミアム優待倶楽部ポイント5,000pt〜（株数区分で増額、年1回、3月末基準）",
+   "record_months": [
+    3
+   ],
+   "arrival": "5月中旬頃（案内）・6月上旬（ポイント進呈）",
+   "expiry_rule": null,
+   "expiry_month_day": null,
+   "procedure_deadline_rule": null,
+   "procedure_month_day": null,
+   "holding_condition": "500株以上（保有期間条件なし。繰越は翌年3月末も同一株主番号で500株以上継続の場合のみ1回）",
+   "source": "https://tsubakimoto.premium-yutaiclub.jp/program/",
+   "note": null,
+   "eligibility": {
+    "minShares": 500,
+    "minYears": 0
+   },
+   "shares": 100,
+   "items": [
+    {
+     "id": "main",
+     "label": null,
+     "type": "ポイント（プレミアム優待倶楽部）",
+     "expiry": null,
+     "isPrimary": true
+    }
+   ],
+   "amountTable": {
+    "label": "プレミアム優待倶楽部ポイント",
+    "unit": "ポイント",
+    "rows": [
+     {
+      "min": 500,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         5000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 600,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         6000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 700,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         7000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 800,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         8000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 900,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         9000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 1000,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         20000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 2000,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         30000
+        ]
+       ]
+      }
+     },
+     {
+      "min": 3000,
+      "byMonth": {
+       "*": [
+        [
+         0,
+         40000
+        ]
+       ]
+      }
+     }
+    ],
+    "note": "1ポイント≒1円。"
+   }
+  },
+  {
+   "code": "5401",
+   "name": "日本製鉄",
+   "type": "招待・抽選（工場見学会）",
+   "benefit": "5,000株以上：製鉄所見学会への招待（抽選、3月末・9月末基準）",
+   "record_months": [
+    3,
+    9
+   ],
+   "arrival": "年2回案内（3〜4月頃・10〜11月頃）",
+   "expiry_rule": null,
+   "expiry_month_day": null,
+   "procedure_deadline_rule": null,
+   "procedure_month_day": null,
+   "holding_condition": "5,000株以上",
+   "source": "https://www.nipponsteel.com/ir/individual/incentive/index.html",
+   "note": "金額換算はしない（招待・抽選）。",
+   "eligibility": {
+    "minShares": 5000,
+    "minYears": 0
+   },
+   "shares": 315,
+   "items": [
+    {
+     "id": "main",
+     "label": null,
+     "type": "招待・抽選（工場見学会）",
+     "expiry": null,
+     "isPrimary": true
+    }
+   ]
+  },
+  {
+   "code": "6309",
+   "name": "巴工業",
+   "type": "その他",
+   "benefit": "200株以上かつ1年以上継続保有が受給条件（内容・金額は未確認）",
+   "record_months": [],
+   "arrival": null,
+   "expiry_rule": null,
+   "expiry_month_day": null,
+   "procedure_deadline_rule": null,
+   "procedure_month_day": null,
+   "holding_condition": "200株以上かつ1年以上継続保有",
+   "source": null,
+   "note": "権利確定月・優待内容は公式で未確認のため推測しない。株数を満たしたら要確認。",
+   "eligibility": {
+    "minShares": 200,
+    "minYears": 1
+   },
+   "shares": 100,
+   "items": [
+    {
+     "id": "main",
+     "label": null,
+     "type": "その他",
+     "expiry": null,
+     "isPrimary": true
+    }
+   ]
+  },
+  {
+   "code": "8892",
+   "name": "エスコン",
+   "type": "QUOカード",
+   "benefit": "1,000株以上かつ1年以上継続保有：オリジナルQUOカード（9月末基準、金額は未確認）",
+   "record_months": [
+    9
+   ],
+   "arrival": null,
+   "expiry_rule": null,
+   "expiry_month_day": null,
+   "procedure_deadline_rule": null,
+   "procedure_month_day": null,
+   "holding_condition": "1,000株以上かつ1年以上継続保有",
+   "source": null,
+   "note": "金額は公式で未確認のため推測しない。",
+   "eligibility": {
+    "minShares": 1000,
+    "minYears": 1
+   },
+   "shares": 100,
+   "items": [
+    {
+     "id": "main",
+     "label": null,
+     "type": "QUOカード",
+     "expiry": null,
+     "isPrimary": true
+    }
+   ]
+  },
+  {
+   "code": "8439",
+   "name": "東京センチュリー",
+   "type": "廃止",
+   "benefit": "株主優待制度は廃止（2025年3月末基準分が最後）",
+   "record_months": [],
+   "arrival": null,
+   "expiry_rule": null,
+   "expiry_month_day": null,
+   "procedure_deadline_rule": null,
+   "procedure_month_day": null,
+   "holding_condition": null,
+   "source": null,
+   "note": "2025年5月14日発表「剰余金の配当（増配）及び株主優待制度の廃止に関するお知らせ」。2026年3月末分以降は実施されない。",
+   "eligibility": {
+    "minShares": null,
+    "minYears": null
+   },
+   "abolished": true,
+   "shares": 100,
+   "items": [
+    {
+     "id": "main",
+     "label": null,
+     "type": "廃止",
+     "expiry": null,
+     "isPrimary": true
+    }
+   ],
+   "systemChanges": [
+    {
+     "announced": "2025-05-14",
+     "effectiveRecord": "2025-03",
+     "kind": "廃止",
+     "detail": "2025年3月末基準分をもって株主優待制度を廃止。2026年3月末分以降は実施されない。"
+    }
+   ]
+  }
+ ],
+ "allHoldings": [
+  {
+   "code": "8725",
+   "name": "MS&AD",
+   "shares": 600
+  },
+  {
+   "code": "1605",
+   "name": "INPEX",
+   "shares": 800
+  },
+  {
+   "code": "1925",
+   "name": "大和ハウス",
+   "shares": 800
+  },
+  {
+   "code": "1343",
+   "name": "NF 東証REIT指数連動型上場投信",
+   "shares": 1000
+  },
+  {
+   "code": "VYM",
+   "name": "バンガード 米国高配当株式ETF",
+   "shares": 58
+  },
+  {
+   "code": "1928",
+   "name": "積水ハウス",
+   "shares": 441
+  },
+  {
+   "code": "8316",
+   "name": "三井住友フィナンシャルグループ",
+   "shares": 466
+  },
+  {
+   "code": "8424",
+   "name": "芙蓉リース",
+   "shares": 300
+  },
+  {
+   "code": "7616",
+   "name": "コロワイド",
+   "shares": 500
+  },
+  {
+   "code": "2914",
+   "name": "日本たばこ産業",
+   "shares": 200
+  },
+  {
+   "code": "9433",
+   "name": "KDDI",
+   "shares": 400
+  },
+  {
+   "code": "8766",
+   "name": "東京海上HD",
+   "shares": 1950
+  },
+  {
+   "code": "SPYD",
+   "name": "SPDR S&P500高配当株式ETF",
+   "shares": 136
+  },
+  {
+   "code": "6087",
+   "name": "アビスト",
+   "shares": 300
+  },
+  {
+   "code": "9364",
+   "name": "上組",
+   "shares": 200
+  },
+  {
+   "code": "4502",
+   "name": "武田薬品",
+   "shares": 140
+  },
+  {
+   "code": "3036",
+   "name": "アルコニックス",
+   "shares": 300
+  },
+  {
+   "code": "7267",
+   "name": "本田技研工業",
+   "shares": 500
+  },
+  {
+   "code": "3387",
+   "name": "クリエイト・レストランツHD",
+   "shares": 1000
+  },
+  {
+   "code": "4746",
+   "name": "東計電算",
+   "shares": 400
+  },
+  {
+   "code": "7084",
+   "name": "SmileHD",
+   "shares": 300
+  },
+  {
+   "code": "7989",
+   "name": "立川ブラインド工業",
+   "shares": 300
+  },
+  {
+   "code": "4661",
+   "name": "オリエンタルランド",
+   "shares": 200
+  },
+  {
+   "code": "7203",
+   "name": "トヨタ自動車",
+   "shares": 200
+  },
+  {
+   "code": "9332",
+   "name": "NISSOHD",
+   "shares": 1000
+  },
+  {
+   "code": "7272",
+   "name": "ヤマハ発動機",
+   "shares": 400
+  },
+  {
+   "code": "8630",
+   "name": "SOMPOHD",
+   "shares": 100
+  },
+  {
+   "code": "8804",
+   "name": "東京建物",
+   "shares": 200
+  },
+  {
+   "code": "8739",
+   "name": "スパークス",
+   "shares": 300
+  },
+  {
+   "code": "8593",
+   "name": "三菱HCキャピタル",
+   "shares": 500
+  },
+  {
+   "code": "8566",
+   "name": "リトレス",
+   "shares": 100
+  },
+  {
+   "code": "9432",
+   "name": "NTT",
+   "shares": 3400
+  },
+  {
+   "code": "7990",
+   "name": "グローブライド",
+   "shares": 200
+  },
+  {
+   "code": "2498",
+   "name": "オリエンタルコンサルタンツHD",
+   "shares": 200
+  },
+  {
+   "code": "3003",
+   "name": "ヒューリック",
+   "shares": 300
+  },
+  {
+   "code": "7504",
+   "name": "高速",
+   "shares": 100
+  },
+  {
+   "code": "8252",
+   "name": "丸井グループ",
+   "shares": 200
+  },
+  {
+   "code": "7278",
+   "name": "エクセディ",
+   "shares": 100
+  },
+  {
+   "code": "4503",
+   "name": "アステラス製薬",
+   "shares": 200
+  },
+  {
+   "code": "9887",
+   "name": "松屋フーズHD",
+   "shares": 100
+  },
+  {
+   "code": "3231",
+   "name": "野村不動産HD",
+   "shares": 600
+  },
+  {
+   "code": "8473",
+   "name": "SBIホールディングス",
+   "shares": 200
+  },
+  {
+   "code": "3391",
+   "name": "ツルハHD",
+   "shares": 215
+  },
+  {
+   "code": "8058",
+   "name": "三菱商事",
+   "shares": 100
+  },
+  {
+   "code": "5201",
+   "name": "AGC",
+   "shares": 100
+  },
+  {
+   "code": "4665",
+   "name": "ダスキン",
+   "shares": 100
+  },
+  {
+   "code": "7751",
+   "name": "キヤノン",
+   "shares": 100
+  },
+  {
+   "code": "8877",
+   "name": "エスリード",
+   "shares": 100
+  },
+  {
+   "code": "2269",
+   "name": "明治HD",
+   "shares": 100
+  },
+  {
+   "code": "8031",
+   "name": "三井物産",
+   "shares": 100
+  },
+  {
+   "code": "9658",
+   "name": "ビジネスブレイン太田昭和",
+   "shares": 300
+  },
+  {
+   "code": "8803",
+   "name": "平和不動産",
+   "shares": 200
+  },
+  {
+   "code": "9757",
+   "name": "船井総研HD",
+   "shares": 400
+  },
+  {
+   "code": "1762",
+   "name": "高松コンストラクショングループ",
+   "shares": 100
+  },
+  {
+   "code": "7956",
+   "name": "ピジョン",
+   "shares": 200
+  },
+  {
+   "code": "3382",
+   "name": "セブン＆アイHD",
+   "shares": 200
+  },
+  {
+   "code": "7921",
+   "name": "TAKARA&CO",
+   "shares": 300
+  },
+  {
+   "code": "8098",
+   "name": "稲畑産業",
+   "shares": 100
+  },
+  {
+   "code": "4452",
+   "name": "花王",
+   "shares": 100
+  },
+  {
+   "code": "4206",
+   "name": "アイカ工業",
+   "shares": 100
+  },
+  {
+   "code": "9989",
+   "name": "サンドラッグ",
+   "shares": 100
+  },
+  {
+   "code": "7512",
+   "name": "イオン北海道",
+   "shares": 500
+  },
+  {
+   "code": "4540",
+   "name": "ツムラ",
+   "shares": 100
+  },
+  {
+   "code": "3844",
+   "name": "コムチュア",
+   "shares": 300
+  },
+  {
+   "code": "4526",
+   "name": "理研ビタミン",
+   "shares": 100
+  },
+  {
+   "code": "3591",
+   "name": "ワコールホールディングス",
+   "shares": 100
+  },
+  {
+   "code": "9201",
+   "name": "日本航空",
+   "shares": 100
+  },
+  {
+   "code": "7458",
+   "name": "第一興商",
+   "shares": 200
+  },
+  {
+   "code": "7525",
+   "name": "リックス",
+   "shares": 100
+  },
+  {
+   "code": "8750",
+   "name": "第一ライフグループ",
+   "shares": 200
+  },
+  {
+   "code": "3048",
+   "name": "ビックカメラ",
+   "shares": 200
+  },
+  {
+   "code": "4189",
+   "name": "KHネオケム",
+   "shares": 100
+  },
+  {
+   "code": "5021",
+   "name": "コスモエネルギーHD",
+   "shares": 100
+  },
+  {
+   "code": "8267",
+   "name": "イオン",
+   "shares": 300
+  },
+  {
+   "code": "7483",
+   "name": "ドウシシャ",
+   "shares": 100
+  },
+  {
+   "code": "8043",
+   "name": "スターゼン",
+   "shares": 200
+  },
+  {
+   "code": "8130",
+   "name": "サンゲツ",
+   "shares": 100
+  },
+  {
+   "code": "6505",
+   "name": "東洋電機製造",
+   "shares": 100
+  },
+  {
+   "code": "8309",
+   "name": "三井住友トラストグループ",
+   "shares": 200
+  },
+  {
+   "code": "9163",
+   "name": "ナレルグループ",
+   "shares": 100
+  },
+  {
+   "code": "7164",
+   "name": "全国保証",
+   "shares": 100
+  },
+  {
+   "code": "6785",
+   "name": "鈴木",
+   "shares": 100
+  },
+  {
+   "code": "3393",
+   "name": "スターティアHD",
+   "shares": 100
+  },
+  {
+   "code": "8801",
+   "name": "三井不動産",
+   "shares": 200
+  },
+  {
+   "code": "8198",
+   "name": "マックスバリュ東海",
+   "shares": 100
+  },
+  {
+   "code": "8306",
+   "name": "三菱UFJフィナンシャルG",
+   "shares": 100
+  },
+  {
+   "code": "3543",
+   "name": "コメダホールディングス",
+   "shares": 100
+  },
+  {
+   "code": "6301",
+   "name": "小松製作所",
+   "shares": 50
+  },
+  {
+   "code": "2503",
+   "name": "キリンHD",
+   "shares": 100
+  },
+  {
+   "code": "2698",
+   "name": "キャンドゥ",
+   "shares": 100
+  },
+  {
+   "code": "9039",
+   "name": "サカイ引越センター",
+   "shares": 100
+  },
+  {
+   "code": "2117",
+   "name": "ウェルネオシュガー",
+   "shares": 100
+  },
+  {
+   "code": "4088",
+   "name": "エア・ウォーター",
+   "shares": 100
+  },
+  {
+   "code": "7819",
+   "name": "粧美堂",
+   "shares": 300
+  },
+  {
+   "code": "3612",
+   "name": "ワールド",
+   "shares": 200
+  },
+  {
+   "code": "9025",
+   "name": "鴻池運輸",
+   "shares": 100
+  },
+  {
+   "code": "7723",
+   "name": "愛知時計電機",
+   "shares": 100
+  },
+  {
+   "code": "3088",
+   "name": "マツキヨココカラ&カンパニー",
+   "shares": 100
+  },
+  {
+   "code": "2653",
+   "name": "イオン九州",
+   "shares": 100
+  },
+  {
+   "code": "8570",
+   "name": "イオンフィナンシャルサービス",
+   "shares": 200
+  },
+  {
+   "code": "8057",
+   "name": "内田洋行",
+   "shares": 100
+  },
+  {
+   "code": "7513",
+   "name": "コジマ",
+   "shares": 200
+  },
+  {
+   "code": "8194",
+   "name": "ライフコーポレーション",
+   "shares": 100
+  },
+  {
+   "code": "7949",
+   "name": "小松ウオール",
+   "shares": 100
+  },
+  {
+   "code": "6371",
+   "name": "椿本チエイン",
+   "shares": 100
+  },
+  {
+   "code": "8439",
+   "name": "東京センチュリー",
+   "shares": 100
+  },
+  {
+   "code": "3150",
+   "name": "グリムス",
+   "shares": 100
+  },
+  {
+   "code": "5902",
+   "name": "ホッカンHD",
+   "shares": 100
+  },
+  {
+   "code": "3395",
+   "name": "サンマルクホールディングス",
+   "shares": 100
+  },
+  {
+   "code": "9739",
+   "name": "NSW",
+   "shares": 100
+  },
+  {
+   "code": "8101",
+   "name": "GSIクレオス",
+   "shares": 100
+  },
+  {
+   "code": "2730",
+   "name": "エディオン",
+   "shares": 100
+  },
+  {
+   "code": "2353",
+   "name": "日本駐車場開発",
+   "shares": 1000
+  },
+  {
+   "code": "4362",
+   "name": "日本精化",
+   "shares": 100
+  },
+  {
+   "code": "5869",
+   "name": "早稲田学習研究会",
+   "shares": 200
+  },
+  {
+   "code": "4633",
+   "name": "サカタインクス",
+   "shares": 100
+  },
+  {
+   "code": "7811",
+   "name": "中本パックス",
+   "shares": 100
+  },
+  {
+   "code": "2752",
+   "name": "フジオフードG本社",
+   "shares": 200
+  },
+  {
+   "code": "7994",
+   "name": "オカムラ",
+   "shares": 100
+  },
+  {
+   "code": "1870",
+   "name": "矢作建設工業",
+   "shares": 100
+  },
+  {
+   "code": "9795",
+   "name": "ステップ",
+   "shares": 100
+  },
+  {
+   "code": "7804",
+   "name": "ビーアンドピー",
+   "shares": 100
+  },
+  {
+   "code": "3371",
+   "name": "ソフトクリエHD",
+   "shares": 100
+  },
+  {
+   "code": "2410",
+   "name": "キャリアDC",
+   "shares": 100
+  },
+  {
+   "code": "2594",
+   "name": "キーコーヒー",
+   "shares": 100
+  },
+  {
+   "code": "7202",
+   "name": "いすゞ自動車",
+   "shares": 100
+  },
+  {
+   "code": "4709",
+   "name": "IDホールディングス",
+   "shares": 200
+  },
+  {
+   "code": "5401",
+   "name": "日本製鉄",
+   "shares": 315
+  },
+  {
+   "code": "4205",
+   "name": "日本ゼオン",
+   "shares": 100
+  },
+  {
+   "code": "3962",
+   "name": "チェンジHD",
+   "shares": 300
+  },
+  {
+   "code": "2154",
+   "name": "オープンアップG",
+   "shares": 100
+  },
+  {
+   "code": "7337",
+   "name": "ひろぎんHLDGS",
+   "shares": 100
+  },
+  {
+   "code": "5110",
+   "name": "住友ゴム",
+   "shares": 100
+  },
+  {
+   "code": "3771",
+   "name": "システムリサーチ",
+   "shares": 100
+  },
+  {
+   "code": "6902",
+   "name": "デンソー",
+   "shares": 100
+  },
+  {
+   "code": "8117",
+   "name": "中央自動車工業",
+   "shares": 100
+  },
+  {
+   "code": "3486",
+   "name": "グローバルリンクM",
+   "shares": 100
+  },
+  {
+   "code": "8278",
+   "name": "フジ",
+   "shares": 100
+  },
+  {
+   "code": "6309",
+   "name": "巴工業",
+   "shares": 100
+  },
+  {
+   "code": "4674",
+   "name": "クレスコ",
+   "shares": 100
+  },
+  {
+   "code": "9368",
+   "name": "キムラユニティー",
+   "shares": 200
+  },
+  {
+   "code": "9651",
+   "name": "日本プロセス",
+   "shares": 100
+  },
+  {
+   "code": "5411",
+   "name": "JFEホールディングス",
+   "shares": 100
+  },
+  {
+   "code": "2153",
+   "name": "イージェイHD",
+   "shares": 100
+  },
+  {
+   "code": "1719",
+   "name": "安藤ハザマ",
+   "shares": 100
+  },
+  {
+   "code": "9946",
+   "name": "ミニストップ",
+   "shares": 100
+  },
+  {
+   "code": "9882",
+   "name": "イエローハット",
+   "shares": 100
+  },
+  {
+   "code": "4183",
+   "name": "三井化学",
+   "shares": 100
+  },
+  {
+   "code": "7575",
+   "name": "日本ライフライン",
+   "shares": 100
+  },
+  {
+   "code": "8214",
+   "name": "AOKI HD",
+   "shares": 100
+  },
+  {
+   "code": "3050",
+   "name": "DCMホールディングス",
+   "shares": 100
+  },
+  {
+   "code": "1780",
+   "name": "ヤマウラ",
+   "shares": 100
+  },
+  {
+   "code": "5334",
+   "name": "日本特殊陶業",
+   "shares": 40
+  },
+  {
+   "code": "9743",
+   "name": "丹青社",
+   "shares": 100
+  },
+  {
+   "code": "3222",
+   "name": "U.S.M.H",
+   "shares": 200
+  },
+  {
+   "code": "8303",
+   "name": "SBI新生銀行",
+   "shares": 100
+  },
+  {
+   "code": "8596",
+   "name": "九州リースサービス",
+   "shares": 100
+  },
+  {
+   "code": "3901",
+   "name": "マークラインズ",
+   "shares": 100
+  },
+  {
+   "code": "4763",
+   "name": "C&R社",
+   "shares": 100
+  },
+  {
+   "code": "4927",
+   "name": "ポーラ・オルビスHD",
+   "shares": 100
+  },
+  {
+   "code": "8425",
+   "name": "みずほリース",
+   "shares": 100
+  },
+  {
+   "code": "6345",
+   "name": "アイチコーポレーション",
+   "shares": 100
+  },
+  {
+   "code": "6571",
+   "name": "キュービーネットHD",
+   "shares": 100
+  },
+  {
+   "code": "5020",
+   "name": "ENEOSホールディングス",
+   "shares": 100
+  },
+  {
+   "code": "8929",
+   "name": "青山財産ネットワークス",
+   "shares": 100
+  },
+  {
+   "code": "8729",
+   "name": "ソニーFG",
+   "shares": 800
+  },
+  {
+   "code": "9765",
+   "name": "オオバ",
+   "shares": 100
+  },
+  {
+   "code": "1926",
+   "name": "ライト工業",
+   "shares": 100
+  },
+  {
+   "code": "8892",
+   "name": "エスコン",
+   "shares": 100
+  },
+  {
+   "code": "3292",
+   "name": "イオンリート",
+   "shares": 1
+  },
+  {
+   "code": "9997",
+   "name": "ベルーナ",
+   "shares": 100
+  },
+  {
+   "code": "8628",
+   "name": "松井証券",
+   "shares": 100
+  },
+  {
+   "code": "1717",
+   "name": "明豊ファシリティワークス",
+   "shares": 100
+  },
+  {
+   "code": "9831",
+   "name": "ヤマダホールディングス",
+   "shares": 100
+  },
+  {
+   "code": "4839",
+   "name": "WOWOW",
+   "shares": 100
+  },
+  {
+   "code": "6584",
+   "name": "三桜工業",
+   "shares": 100
+  },
+  {
+   "code": "6200",
+   "name": "インソース",
+   "shares": 100
+  },
+  {
+   "code": "4755",
+   "name": "楽天グループ",
+   "shares": 100
+  },
+  {
+   "code": "8572",
+   "name": "アコム",
+   "shares": 100
+  },
+  {
+   "code": "9434",
+   "name": "ソフトバンク",
+   "shares": 100
+  },
+  {
+   "code": "9876",
+   "name": "コックス",
+   "shares": 100
   }
  ],
  "expAuto": {
