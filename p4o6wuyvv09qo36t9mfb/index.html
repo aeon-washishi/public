@@ -18,10 +18,10 @@ h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:20px;margin:0;
 .mail{float:right;opacity:.9;width:36px;height:27px}
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 .chip{border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:6px 10px;background:rgba(255,255,255,.12);color:#fff;font-size:13px;line-height:1.35;cursor:pointer;text-align:left;backdrop-filter:blur(2px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chip.warn{background:#e8c476;color:#16233a;font-weight:700}.chip.danger{background:#d92d20;color:#fff;font-weight:800;border-color:rgba(255,255,255,.4);box-shadow:0 2px 10px rgba(217,45,32,.45)}.chip small{display:block;font-size:10px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.light{background:#fff;color:#16233a;border-color:#b9c6d8;font-weight:700;backdrop-filter:none}.chip.light.on{background:#16294d;color:#fff;border-color:#16294d}.chip.warn{background:#e8c476;color:#16233a;font-weight:700}.chip.danger{background:#d92d20;color:#fff;font-weight:800;border-color:rgba(255,255,255,.4);box-shadow:0 2px 10px rgba(217,45,32,.45)}.chip small{display:block;font-size:10px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #upd{font-size:12px;color:#5a6b84;padding:6px 16px}
-.search{padding:8px 12px}.search input{width:100%;padding:12px;border:1px solid #c9d3e0;border-radius:12px;font-size:16px}
-.tabs{display:flex;gap:6px;padding:0 12px 8px}.tabs button{flex:1;padding:10px 1px;border:0;border-radius:10px;background:#e3e9f2;font-size:12px;cursor:pointer}
+.search{padding:8px 12px}.search input{width:100%;padding:12px;border:1px solid #c9d3e0;border-radius:12px;font-size:16px;color:#16233a;background:#fff}
+.tabs{display:flex;gap:6px;padding:0 12px 8px}.tabs button{flex:1;padding:10px 1px;border:0;border-radius:10px;background:#e3e9f2;color:#16233a;font-size:12px;cursor:pointer}
 .tabs button.on{background:#16294d;color:#fff;font-weight:700}
 h2{font-size:16px;margin:8px 16px}
 .row{background:#fff;margin:6px 12px;border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
@@ -31,7 +31,7 @@ h2{font-size:16px;margin:8px 16px}
 .ben{font-size:13px;color:#3c4c63;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta{font-size:12px;color:#5a6b84;margin-top:3px}
 .badge{display:inline-block;border-radius:12px;padding:2px 8px;font-size:12px;background:#e3e9f2;white-space:normal;word-break:break-all;line-height:1.5;max-width:100%}
-.badge.red{background:#d92d20;color:#fff}.badge.yellow{background:#f5c542}.badge.green{background:#1a7f37;color:#fff}
+.badge.red{background:#d92d20;color:#fff}.badge.yellow{background:#f5c542;color:#16233a}.badge.green{background:#1a7f37;color:#fff}
 .act{border:0;border-radius:10px;padding:9px 14px;background:#16294d;color:#fff;font-size:14px;cursor:pointer;white-space:nowrap}
 .act.sub{background:#e3e9f2;color:#16233a}
 .det{border-top:1px solid #e3e9f2;margin-top:10px;padding-top:10px;font-size:13px;line-height:1.7}
@@ -1118,7 +1118,7 @@ function render(){
   }else gs.sort((a,b)=>urgency(a)-urgency(b));
   $('head').textContent=`${FILTERS[view].label}（${groupCount(view)}件）`+(query?`／検索結果 ${gs.length}件`:'');
   $('typeTotals').innerHTML=view==='unused'?typeTotalsHtml()
-    :(view==='all'&&groupCount('nostart')?`<button class="chip" onclick="toggleNoStart()">保有開始日未入力だけ（${groupCount('nostart')}件）</button>`:'');
+    :(view==='all'&&groupCount('nostart')?`<button class="chip light" onclick="toggleNoStart()">保有開始日未入力だけ（${groupCount('nostart')}件）</button>`:'');
   $('list').innerHTML=gs.length?gs.map(g=>{
     const x=g.items[0];
     const worst=rowClass(g);
@@ -1138,7 +1138,7 @@ function renderNoStart(){
   let rows=noStartRows();
   if(query)rows=rows.filter(r=>(r.name+r.code).toLowerCase().includes(query));
   $('head').textContent=(view==='all'?`すべて（${groupCount('all')}件）／保有開始日未入力（${groupCount('nostart')}件）`:`保有開始日未入力（${groupCount('nostart')}件）`)+(query?`／検索結果 ${rows.length}件`:'');
-  $('typeTotals').innerHTML=view==='all'?`<button class="chip" onclick="toggleNoStart()">保有開始日未入力だけ表示中（${groupCount('nostart')}件）・解除</button>`:'';
+  $('typeTotals').innerHTML=view==='all'?`<button class="chip light on" onclick="toggleNoStart()">保有開始日未入力だけ表示中（${groupCount('nostart')}件）・解除</button>`:'';
   $('list').innerHTML=rows.length?rows.map(x=>{
     const id='ns-'+x.code+'-'+(x.owner==='美樹'?'miki':'anju');
     return`<div class="row"><div class="r1"><div style="min-width:0"><span class="name">${esc(x.name)}</span> <span class="code">${x.code}</span> <span class="badge">${x.owner} ${sharesLabel(x)}</span>
