@@ -75,7 +75,7 @@ const CFG={"apiKey": "AIzaSyByelMKXlBERLyD35nMppiyYt5NCLjHi1U", "projectId": "pr
 // 受領記録・残高・状態は Firebase yutai-ledger、画面はこのファイルから生成される index.html。
 let MASTER={stocks:[],allHoldings:[],expAuto:{},req:{},long:{},cont:{},longSpecial:{}};
 let DATA=[],ALL_HOLDINGS=[],EXP_AUTO={},REQ={},LONG={},CONT={},LONG_SPECIAL={};
-let state={},entriesCache=null,view='soon',query='',expanded=null,pendingRender=false,migrating=false;
+let state={},entriesCache=null,view='soon',query='',expanded=null,nostartOnly=false,pendingRender=false,migrating=false;
 let today=new Date();today.setHours(0,0,0,0);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1093,11 +1093,11 @@ function render(){
     `<button class="chip${!e30&&e90?' warn':''}" onclick="go('expiry90')">使う期限90日以内（${e90}件）</button>`+
     `<button class="chip${!p30&&p90?' warn':''}" onclick="go('proc90')">申込期限90日以内（${p90}件）</button>`+
     (groupCount('hold')?`<button class="chip" onclick="go('hold')">保留中（${groupCount('hold')}件）</button>`:'')+
-    (groupCount('nostart')?`<button class="chip" onclick="go('nostart')">保有開始日未入力（${groupCount('nostart')}件）</button>`:'');
+    (groupCount('nostart')?`<button class="chip" onclick="view='all';nostartOnly=true;render()">保有開始日未入力（${groupCount('nostart')}件）</button>`:'');
   $('tabs').innerHTML=['soon','unapplied','unused','used','all'].map(k=>
     `<button class="${view===k?'on':''}" onclick="go('${k}')">${FILTERS[k].label}（${k==='master'?masterRows().length+'銘柄':groupCount(k)+'件'}）</button>`).join('');
   if(view==='master'){renderMaster();return}
-  if(view==='nostart'){renderNoStart();return}
+  if(view==='nostart'||(view==='all'&&nostartOnly)){renderNoStart();return}
   let gs=groups(entries().filter(FILTERS[view].fn));
   if(query)gs=gs.filter(g=>(g.name+g.code).toLowerCase().includes(query));
   const urgency=g=>Math.min(...g.items.map(x=>{
@@ -1110,7 +1110,8 @@ function render(){
     gs.sort((a,b)=>expKey(a)-expKey(b)||a.code.localeCompare(b.code));
   }else gs.sort((a,b)=>urgency(a)-urgency(b));
   $('head').textContent=`${FILTERS[view].label}（${groupCount(view)}件）`+(query?`／検索結果 ${gs.length}件`:'');
-  $('typeTotals').innerHTML=view==='unused'?typeTotalsHtml():'';
+  $('typeTotals').innerHTML=view==='unused'?typeTotalsHtml()
+    :(view==='all'&&groupCount('nostart')?`<button class="chip" onclick="toggleNoStart()">保有開始日未入力だけ（${groupCount('nostart')}件）</button>`:'');
   $('list').innerHTML=gs.length?gs.map(g=>{
     const x=g.items[0];
     const worst=rowClass(g);
@@ -1129,8 +1130,8 @@ function render(){
 function renderNoStart(){
   let rows=noStartRows();
   if(query)rows=rows.filter(r=>(r.name+r.code).toLowerCase().includes(query));
-  $('head').textContent=`保有開始日未入力（${groupCount('nostart')}件）`+(query?`／検索結果 ${rows.length}件`:'');
-  $('typeTotals').innerHTML='';
+  $('head').textContent=(view==='all'?`すべて（${groupCount('all')}件）／保有開始日未入力（${groupCount('nostart')}件）`:`保有開始日未入力（${groupCount('nostart')}件）`)+(query?`／検索結果 ${rows.length}件`:'');
+  $('typeTotals').innerHTML=view==='all'?`<button class="chip" onclick="toggleNoStart()">保有開始日未入力だけ表示中（${groupCount('nostart')}件）・解除</button>`:'';
   $('list').innerHTML=rows.length?rows.map(x=>{
     const id='ns-'+x.code+'-'+(x.owner==='美樹'?'miki':'anju');
     return`<div class="row"><div class="r1"><div style="min-width:0"><span class="name">${esc(x.name)}</span> <span class="code">${x.code}</span> <span class="badge">${x.owner} ${sharesLabel(x)}</span>
@@ -1163,7 +1164,8 @@ function renderMaster(){
      <div class="ben">${esc(s?s.benefit:'株主優待制度なし（マスター管理のみ）')}</div>${changes}</div></div>`;
   }).join(''):'<div class="empty">該当する銘柄はありません</div>';
 }
-function go(k){view=k;render();window.scrollTo({top:0,behavior:'smooth'})}
+function go(k){view=k;if(k!=='all')nostartOnly=false;render();window.scrollTo({top:0,behavior:'smooth'})}
+function toggleNoStart(){nostartOnly=!nostartOnly;render()}
 function toggle(c){expanded=expanded===c?null:c;render()}
 
 // ===== 書き込み（P1-9: トランザクション＋変更履歴） =====
