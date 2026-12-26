@@ -975,7 +975,8 @@ function badge(x){
   if(rx)return`<span class="badge">${esc(rx.label)}</span>`;
   const ru=reqUnknown(x);
   if(ru)return`<span class="badge">${esc(ru.label)}</span>`;
-  if(notArriving(x)){
+  // 手動で「届いた／使用済み」に直した分は、対象外表示のままにしない
+  if(notArriving(x)&&!['unused','partial','used','completed','expired'].includes(ph)){
     const a=amountFor(x);
     return`<span class="badge">${esc(a&&a.reason?a.reason:'対象外')}</span>`;
   }
@@ -999,14 +1000,32 @@ function badge(x){
 function nextBtn(x){
   const ph=phaseOf(x);
   if(x.isCard)return'';
-  if(ph==='guide_waiting')return`<button class="act" onclick="setStatus('${x.key}','guide')">案内が届いた</button>`;
-  if(ph==='unapplied')return`<button class="act" onclick="setStatus('${x.key}','applied')">申し込んだ</button>`;
-  if(ph==='applied_waiting'||ph==='arrival_waiting')return`<button class="act" onclick="setStatus('${x.key}','arrived')">届いた</button>`;
-  if(ph==='unused'||ph==='partial')return`<button class="act" onclick="setStatus('${x.key}','used')">使った</button>`;
-  if(ph==='expired')return`<button class="act" onclick="setStatus('${x.key}','expired')">失効として記録</button>`;
-  if(ph==='completed')return`<button class="act sub" onclick="setStatus('${x.key}','applied')">届いていないに戻す</button>`;
-  if(ph==='used')return`<button class="act sub" onclick="setStatus('${x.key}','arrived')">戻す</button>`;
-  return`<button class="act sub" onclick="setStatus('${x.key}','waiting')">やっぱり届く</button>`;
+  const btn=(v,label,sub)=>`<button class="act${sub?' sub':''}" onclick="setStatus('${x.key}','${v}')">${label}</button>`;
+  const stack=(...bs)=>`<span style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${bs.join('')}</span>`;
+  // U.S.M.H食品等の優待品は届いた時点で完了。「使った」管理はしない（従来どおり）
+  if(isUsmhFood(x)){
+    if(ph==='completed')return btn('applied','届いていないに戻す',true);
+    if(ph==='applied_waiting'||ph==='arrival_waiting')return btn('arrived','届いた');
+    if(ph==='unapplied')return btn('applied','申し込んだ');
+    if(ph==='guide_waiting')return btn('guide','案内が届いた');
+    return btn('waiting','やっぱり届く',true);
+  }
+  // 対象外（保有開始前の権利確定分など）と表示されていても、実際は届いた・使った場合は手動で直せる
+  if(notArriving(x)&&['guide_waiting','unapplied','applied_waiting','arrival_waiting','ineligible'].includes(ph))
+    return stack(btn('arrived','実際は届いた',true),btn('used','使用済みにする',true));
+  if(ph==='guide_waiting')return stack(btn('guide','案内が届いた'),btn('used','使用済みにする',true));
+  if(ph==='unapplied')return stack(btn('applied','申し込んだ'),btn('used','使用済みにする',true));
+  // 申込済み・発送待ち／到着待ちからでも、届いた→使った、または直接使用済みにできる
+  if(ph==='applied_waiting'||ph==='arrival_waiting')
+    return stack(btn('arrived','届いた'),btn('used','使用済みにする',true));
+  if(ph==='unused'||ph==='partial')return btn('used','使った');
+  // 使う期限を過ぎてから記録する場合でも、期限内に使っていた分は「使った」にできる
+  // （例：ツルハ2026年2月末分は期限2026-11-30。12月に「届いた」を押すと失効表示になるが使用済みに直せる）
+  if(ph==='expired')return stack(btn('used','使った'),btn('expired','失効として記録',true));
+  if(ph==='completed')return btn('applied','届いていないに戻す',true);
+  if(ph==='used')return btn('arrived','戻す',true);
+  // 対象外（今回は届かない等）でも手動で直せる
+  return stack(btn('waiting','やっぱり届く',true),btn('arrived','実際は届いた',true),btn('used','使用済みにする',true));
 }
 function choiceOpts(x){
   if(x.item&&x.item.choice&&x.item.choice.options)return x.item.choice.options;
@@ -1069,7 +1088,13 @@ function detail(g){
     ${ph==='expired'?`<button class="act sub" onclick="disposeItem('${it.key}')">廃棄済みにする</button>`:''}
     ${holdFlag(it)?`<button class="act sub" onclick="setHold('${it.key}',false)">保留を解除</button>`
       :`<button class="act sub" onclick="setHold('${it.key}',true)">保留中にする</button>`}
-    </div></div>`;
+    </div>
+    ${food?'':`<div class="btns"><span style="align-self:center">状態を手動で直す：</span>
+    <button class="act sub" onclick="setStatus('${it.key}','waiting')">到着待ちに戻す</button>
+    <button class="act sub" onclick="setStatus('${it.key}','arrived')">届いた（未使用）</button>
+    <button class="act sub" onclick="setStatus('${it.key}','used')">使用済み</button>
+    <button class="act sub" onclick="setStatus('${it.key}','skip')">今回は届かない</button></div>`}
+    </div>`;
   }
   return h+'</div>';
 }
@@ -1204,7 +1229,11 @@ async function setStatus(key,v){
     }
     if(v==='used')upd.completedAt=iso(today);
     if(v==='arrived'&&x&&x.code==='3222'&&/食品|優待品/.test(cur.choice||''))upd.completedAt=iso(today);
-    if(['waiting','applied','guide'].includes(v))upd.completedAt=null;
+    // 手動で状態を戻したときは、完了・失効の記録日も一緒に消す（残高・メモ等の入力は保持）
+    if(['waiting','applied','guide','arrived','skip'].includes(v)&&!(v==='arrived'&&x&&x.code==='3222'&&/食品|優待品/.test(cur.choice||''))){
+      upd.completedAt=null;upd.expiredAt=null;upd.disposedAt=null;
+    }
+    if(v==='used'){upd.expiredAt=null;upd.disposedAt=null}
     if(v==='applied')upd.appliedAt=iso(today);
     if(v==='guide')upd.guideAt=iso(today);
     if(v==='expired')upd.expiredAt=iso(today);
@@ -1354,7 +1383,7 @@ globalThis.__yutaiTest={
   setToday(d){today=new Date(d+'T00:00:00');entriesCache=null},
   entries,groups,phaseOf,soonReason,delayed,unappliedReason,legacyTarget,arrivalMonthFor,
   expiryOf,procOf,longJudge,reqJudge,reqExcluded,typeGroup,benefitFor,FILTERS,groupCount,balOf,cntOf,amountFor,categoryOf,shareInsufficient,dailyExcluded,masterRows,holdingYearsAt,reqUnknown,longJudge,badge,days,usedHidden,noStartRows,completedDateOf,
-  sharesForCycle,sharesLabel,eligibilityFor,amountTableFor,urgencyOf,rowClass,arrivalDateFor,guideMonthOf,guideDateOf,arrivalKey,needsApply,isChoice,nttReceived,procOverdue,detail,choiceOf,isUsmhFood,isChoiceFlow,flowText,quickBar,nextBtn,
+  sharesForCycle,sharesLabel,eligibilityFor,amountTableFor,urgencyOf,rowClass,arrivalDateFor,guideMonthOf,guideDateOf,arrivalKey,needsApply,isChoice,nttReceived,procOverdue,detail,choiceOf,isUsmhFood,isChoiceFlow,flowText,quickBar,nextBtn,notArriving,
 };
 
 </script></body></html>
