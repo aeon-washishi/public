@@ -130,7 +130,7 @@ function detail(x){const s=state[x.code]||{},e=expiryOf(x),p=procOf(x);
  <div>届く見込み：${esc(x.arrival||'未確認')}</div>
  <div>使う期限（利用期限）：${esc(x.expiry_rule||'未確認・券面確認')}${e?'（次回 '+fmt(e)+'・あと'+days(e)+'日）':''}</div>
  ${x.procedure_deadline_rule?`<div>申込期限：${esc(x.procedure_deadline_rule)}${p?'（'+fmt(p)+'・あと'+days(p)+'日）':''}</div>`:''}
- ${x.holding_condition?`<div>保有条件：${esc(x.holding_condition)}</div><div>名義：${esc(s.ownerLabel||ownersOf(x).map(o=>o.name).join('・'))}</div>`+ownersOf(x).map(o=>`<div>${o.name}：${o.shares??'—'}株／保有開始日 ${o.start?esc(o.start):'未入力'}／${esc(longJudgeOne(x,o.name,o.shares,o.start).label)}</div>`).join('')+`<div>保有開始日はスプレッドシート「株主優待 台帳（夫婦共有）」のT列（美樹）・U列（杏珠）で入力してください。毎日の同期で反映されます</div>`:''}
+ ${x.holding_condition?`<div>保有条件：${esc(x.holding_condition)}</div><div>名義：${esc(s.ownerLabel||ownersOf(x).map(o=>o.name).join('・'))}</div>`+ownersOf(x).map(o=>`<div>${o.name}：${o.shares??'—'}株／保有開始日 ${o.start?esc(o.start):'未入力'}／${esc(longJudgeOne(x,o.name,o.shares,o.start).label)}</div>`+(o.start?'':`<label>${o.name}の保有開始日を入力</label><input type="date" id="hs-${o.name==='美樹'?'m':'a'}-${x.code}">`)).join('')+`<div>保有開始日はスプレッドシート「株主優待 台帳（夫婦共有）」のT列（美樹）・U列（杏珠）が正本です。空欄の分はここで入力でき、毎日の同期でシートにも書き戻されます</div>`:''}
  ${st(x)==='skip'?`<div>今回は届きません。次回権利確定：${nextRec?nextRec.getFullYear()+'年'+(nextRec.getMonth()+1)+'月':''}／到着見込み：${esc(x.arrival||'')}</div>`:''}
  ${x.note?`<div>注記：${esc(x.note)}</div>`:''}
  ${x.source?`<div><a href="${esc(x.source)}" target="_blank" rel="noopener">出典ページで確認</a></div>`:''}`;
@@ -188,10 +188,13 @@ async function skip(code){const x=DATA.find(d=>d.code===code);
  const nextRec=(x.record_months||[]).map(m=>{let d=new Date(today.getFullYear(),m,0);if(d<today)d=new Date(today.getFullYear()+1,m,0);return d}).sort((a,b)=>a-b)[0];
  await col.doc(code).set({status:'skip',skipUntil:nextRec?nextRec.toISOString().slice(0,10):null,updatedAt:Date.now()},{merge:true})}
 async function saveEdit(code){const pr=$('proc-'+code),cur=state[code]||{};
+ const hsm=$('hs-m-'+code),hsa=$('hs-a-'+code);
+ const hsUpd={};if(hsm&&hsm.value&&!cur.holdingStartMiki)hsUpd.holdingStartMiki=hsm.value;
+ if(hsa&&hsa.value&&!cur.holdingStartAnju)hsUpd.holdingStartAnju=hsa.value;
  const ev=$('exp-'+code).value||null,pv=pr?(pr.value||null):(cur.editedProc||null);
  await col.doc(code).set({editedExpiry:ev,expirySource:!ev?null:(ev===cur.editedExpiry?(cur.expirySource||'manual'):'manual'),
  editedProc:pv,procSource:!pv?null:(pv===cur.editedProc?(cur.procSource||'manual'):'manual'),
- memo:$('memo-'+code).value,updatedAt:Date.now()},{merge:true})}
+ memo:$('memo-'+code).value,...hsUpd,updatedAt:Date.now()},{merge:true})}
 $('q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();render()});
 col.onSnapshot(snap=>{state={};snap.forEach(d=>state[d.id]=d.data());
  const t=new Date();$('upd').textContent='● リアルタイム共有中・最終更新 '+t.toLocaleTimeString('ja-JP');
