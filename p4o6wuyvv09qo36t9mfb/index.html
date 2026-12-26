@@ -65,7 +65,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 function nextDate(md){if(!md)return null;const[m,d]=md.split('-').map(Number);let dt=new Date(today.getFullYear(),m-1,d);if(dt<today)dt=new Date(today.getFullYear()+1,m-1,d);return dt}
 function days(dt){return dt?Math.round((dt-today)/864e5):null}
 function arrivalMonths(x){const s=x.arrival||'';return[...s.matchAll(/(\d{1,2})月/g)].map(m=>+m[1])}
-function st(x){const s=stateOf(x);let v=s.status||'waiting';
+function st(x){const s=stateOf(x);let v=s.status||(CONT[x.code]?'card':'waiting');
  if(v==='skip'&&s.skipUntil&&new Date(s.skipUntil)<today)v='waiting';return v}
 
 function baseOf(x){return state[x.code]||{}}
@@ -86,6 +86,14 @@ function entries(){const out=[];
     :'杏珠200株：株主様ご優待券3,000円分を年2回（2月末・8月末）';
    out.push(e)}}
  return out}
+
+const CONT={'8267':{months:[4,10],event:'返金引換証',card:'オーナーズカード保有中'},
+'3395':{months:[6],event:'新しい優待カード',card:'優待カード保有中'},
+'7458':{months:[6,12],event:'電子カード5,000円分',card:'電子カード優待（継続）'},
+'2353':{months:[3,10],event:'電子チケット',card:'電子チケット優待（継続）'},
+'8570':{months:[4],event:'ラウンジ会員証',card:'ラウンジ会員証保有中'}};
+function nextContMonth(x){const c=CONT[x.code];if(!c)return null;const cur=today.getMonth()+1;
+ const sorted=[...c.months].sort((a,b)=>((a-cur+12)%12)-((b-cur+12)%12));return sorted[0]}
 function expiryOf(x){const s=stateOf(x)||{};if(s.editedExpiry)return new Date(s.editedExpiry+'T00:00:00');
  if(x.expiry_month_day)return nextDate(x.expiry_month_day);
  const r=x.expiry_rule||'';if(!r||r.startsWith('期限なし'))return null;
@@ -119,7 +127,9 @@ function reqExcluded(x){const r=REQ[x.code];if(!r||st(x)!=='waiting')return null
   if(!earliest||reach<earliest)earliest=reach;
  }
  return earliest||nr}
-function soonReason(x){if(st(x)!=='waiting')return null;if(reqExcluded(x))return null;const cur=today.getMonth()+1,nxt=cur%12+1,am=arrivalMonths(x);
+function soonReason(x){if(CONT[x.code]&&st(x)==='card'){const cur=today.getMonth()+1,nxt=cur%12+1,m=nextContMonth(x);
+  return m===cur?'cur':(m===nxt?'nxt':null)}
+ if(st(x)!=='waiting')return null;if(reqExcluded(x))return null;const cur=today.getMonth()+1,nxt=cur%12+1,am=arrivalMonths(x);
  if(am.includes(cur))return'cur';if(am.includes(nxt))return'nxt';
  const e=days(expiryOf(x)),p=days(procOf(x));
  if((e!==null&&e<=90)||(p!==null&&p<=90))return'near';return null}
@@ -187,6 +197,8 @@ function quickBar(x){const s=st(x),bal=balOf(x),cnt=cntOf(x),stt=stateOf(x)||{};
  if(stt.prevBalance!==undefined||stt.prevCount!==undefined)h+='<button class="qbtn undo" onclick="undoNum(\''+x.key+'\')">戻す</button>';
  return h+'</div>'}
 function badge(x){const e=days(expiryOf(x)),p=days(procOf(x));
+ if(CONT[x.code]&&st(x)==='card')return`<span class="badge green">${CONT[x.code].card}・次回${CONT[x.code].event}は${nextContMonth(x)}月ごろ</span>`;
+ if(CONT[x.code]&&st(x)==='arrived')return`<span class="badge yellow">${CONT[x.code].event}が届いています・金額を記録して受け取りへ</span>`;
  const rx=reqExcluded(x);if(rx)return`<span class="badge">長期保有の対象外・次回対象見込み ${rx.getFullYear()}年${rx.getMonth()+1}月ごろ（その後の権利確定分から）</span>`;
  if(st(x)==='skip')return'<span class="badge">今回は届かない</span>';
  if(st(x)==='hold')return`<span class="badge yellow">保留中${p!==null?`・申込期限 ${fmt(procOf(x))}・あと${p}日`:''}</span>`;
@@ -194,6 +206,8 @@ function badge(x){const e=days(expiryOf(x)),p=days(procOf(x));
  if(p!==null&&p<=90)return`<span class="badge ${p<=30?'red':'yellow'}">申込期限 ${fmt(procOf(x))}・あと${p}日</span>`;
  return`<span class="badge">届く見込み：${esc(x.arrival||'未確認')}</span>`}
 function nextBtn(x){const s=st(x);
+ if(CONT[x.code]&&s==='card')return`<button class="act" onclick="setStatus('${x.key}','arrived')">${CONT[x.code].event}が届いた</button>`;
+ if(CONT[x.code]&&s==='arrived')return`<button class="act" onclick="receiveCont('${x.key}')">受け取った</button>`;
  if(s==='waiting')return`<button class="act" onclick="setStatus('${x.key}','arrived')">届いた</button>`;
  if(s==='arrived')return`<button class="act" onclick="setStatus('${x.key}','used')">使った</button>`;
  if(s==='used')return`<button class="act sub" onclick="setStatus('${x.key}','arrived')">戻す</button>`;
@@ -208,6 +222,7 @@ function detail(x){const s=stateOf(x)||{},e=expiryOf(x),p=procOf(x);
  <div>${esc(x.benefit)}</div>
  <div>権利確定月：${(x.record_months||[]).join('月・')}月 ／ 保有：${x.owner} ${x.shares??'—'}株 ／ 種類：${esc(x.type)}</div>
  <div>届く見込み：${esc(x.arrival||'未確認')}</div>
+ ${CONT[x.code]?`<div>${CONT[x.code].card}。次回${CONT[x.code].event}は${nextContMonth(x)}月ごろ届く見込みです。届いたら金額を残高欄に記録し、受け取ったら「受け取った」を押してください${s.lastReceivedAt?'（前回受取：'+esc(s.lastReceivedAt)+(s.lastAmount!=null?'・'+yen(s.lastAmount)+'円':'')+'）':''}</div>`:''}
  <div>使う期限（利用期限）：${esc(x.expiry_rule||'未確認・券面確認')}${e?'（次回 '+fmt(e)+'・あと'+days(e)+'日）':''}</div>
  ${x.procedure_deadline_rule?`<div>申込期限：${esc(x.procedure_deadline_rule)}${p?'（'+fmt(p)+'・あと'+days(p)+'日）':''}</div>`:''}
  ${x.holding_condition?`<div>保有条件：${esc(x.holding_condition)}</div><div>名義：${x.owner}</div>`+ownersOf(x).map(o=>`<div>${o.name}：${o.shares??'—'}株／保有開始日 ${o.start?esc(o.start):'未入力'}／${esc(longJudgeOne(x,o.name,o.shares,o.start).label)}</div>`+(o.start?'':`<label>${o.name}の保有開始日を入力</label><input type="date" id="hs-${o.name==='美樹'?'m':'a'}-${x.key}">`)).join('')+`<div>保有開始日はスプレッドシート「株主優待 台帳（夫婦共有）」のT列（美樹）・U列（杏珠）が正本です。空欄の分はここで入力でき、毎日の同期でシートにも書き戻されます</div>`:''}
@@ -266,6 +281,8 @@ async function setStatus(code,v){const upd={status:v,updatedAt:Date.now()};
   const ap=autoProc(x);
   if(ap&&(!cur.editedProc||cur.procSource==='auto')){upd.editedProc=ap;upd.procSource='auto'}}
  await col.doc(code).set(upd,{merge:true})}
+async function receiveCont(code){const cur=stateByKey(code);
+ await col.doc(code).set({status:'card',lastReceivedAt:iso(today),lastAmount:(typeof cur.balance==='number'?cur.balance:null),balance:null,updatedAt:Date.now()},{merge:true})}
 async function hold(code){await col.doc(code).set({status:'hold',prevStatus:st(entries().find(d=>d.key===code)),updatedAt:Date.now()},{merge:true})}
 async function unhold(code){const cur=stateByKey(code);await setStatus(code,cur.prevStatus&&cur.prevStatus!=='hold'?cur.prevStatus:'waiting')}
 async function setChoice(code,v){await col.doc(code).set({choice:v,updatedAt:Date.now()},{merge:true})}
