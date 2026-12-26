@@ -82,7 +82,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const META_KEY='meta-migration-v2';
 const USER_FIELDS=['status','balance','count','memo','choice','editedExpiry','expirySource','editedProc','procSource','prevStatus','prevBalance','prevCount','skipUntil','lastReceivedAt','lastAmount','holdFlag','appliedAt','guideAt','disposedAt','expiredAt'];
 const PHASE_LABEL={guide_waiting:'案内到着待ち',unapplied:'未申込',applied_waiting:'申込済み・発送待ち',
- arrival_waiting:'優待到着待ち',unused:'未使用',partial:'一部使用',used:'使用済み',expired:'失効',ineligible:'対象外',card:'カード保有中'};
+ arrival_waiting:'優待到着待ち',unused:'未使用',partial:'一部使用',used:'使用済み',completed:'届いた（完了）',expired:'失効',ineligible:'対象外',card:'カード保有中'};
 
 function iso(dt){return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')}
 function days(dt){return dt?Math.round((dt-today)/864e5):null}
@@ -412,6 +412,7 @@ function autoExpiry(x){
   const[m,day,yo]=v;return iso(day?new Date(x.cycle.recordYear+yo,m-1,day):new Date(x.cycle.recordYear+yo,m,0));
 }
 function expiryOf(x){
+  if(isUsmhFood(x))return null; // U.S.M.H食品等の優待品は使う期限を管理しない（既存入力は消さない）
   const s=stateOf(x)||{};
   if(s.editedExpiry)return new Date(s.editedExpiry+'T00:00:00');
   if(x.item&&x.item.noExpiry)return null;
@@ -487,12 +488,33 @@ function needsApply(x){
   return isChoice(x)||/カタログ|選択制商品|食品等選択/.test(x.type||'')
     ||!!x.procedure_deadline_rule||!!x.procedure_month_day||!!s.editedProc;
 }
+function choiceOf(x){return (stateOf(x)||{}).choice||null}
+// U.S.M.H（3222）の食品等の優待品だけは、届いた時点で完了とし「使った」管理をしない。
+function isUsmhFood(x){return x.code==='3222'&&/食品|優待品/.test(choiceOf(x)||'')}
+function isChoiceFlow(x){
+  if(x.item&&x.item.noApply)return false;
+  return isChoice(x)||/カタログ|選択制商品|食品等選択/.test(x.type||'');
+}
+// 選択制・カタログ型の遷移を一覧でも分かるようにする表示文。
+function flowText(x){
+  if(!isChoiceFlow(x))return null;
+  const ph=phaseOf(x),choice=choiceOf(x);
+  if(ph==='guide_waiting')return'案内到着待ち → 未申込 → 申込済み → 届いた';
+  if(ph==='unapplied')return'未申込：選択・申込が必要です';
+  if(ph==='applied_waiting')return`申込済み${choice?'（'+choice+'）':''}・発送待ち`;
+  if(ph==='completed')return`申込済み${choice?'（'+choice+'）':''} → 届いた（完了）`;
+  if(ph==='arrival_waiting')return choice?`選択済み（${choice}）・到着待ち`:'到着待ち';
+  if(ph==='unused'||ph==='partial')return choice?`選択済み（${choice}） → 届いた（未使用）`:'届いた（未使用）';
+  if(ph==='used')return choice?`選択済み（${choice}） → 使用済み`:'使用済み';
+  return null;
+}
 function phaseOf(x){
   const s=stateOf(x)||{};
   if(x.isCard)return'card';
   let raw=s.status||'waiting';
   if(raw==='hold')raw=s.prevStatus&&s.prevStatus!=='hold'?s.prevStatus:'arrived';
   if(raw==='skip')return'ineligible';
+  if(isUsmhFood(x)&&['arrived','unused','partial','used'].includes(raw))return'completed';
   if(raw==='used')return'used';
   if(raw==='expired')return'expired';
   if(raw==='ineligible')return'ineligible';
@@ -705,7 +727,7 @@ const FILTERS={
  unused:{label:'未使用',fn:x=>['unused','partial'].includes(phaseOf(x))&&!dailyExcluded(x)},
  expired:{label:'失効・期限切れ',fn:x=>(phaseOf(x)==='expired'||(procOverdue(x)&&days(procOf(x))>=-365&&!reqExcluded(x)&&!reqUnknown(x)&&!notArriving(x)))&&!dailyExcluded(x)},
  hold:{label:'保留中',fn:x=>holdFlag(x)&&!dailyExcluded(x)},
- used:{label:'使用済み',fn:x=>phaseOf(x)==='used'},
+ used:{label:'使用済み',fn:x=>['used','completed'].includes(phaseOf(x))},
  all:{label:'すべて',fn:()=>true},
  master:{label:'マスター',fn:()=>true},
  expiry30:{label:'使う期限30日以内',fn:x=>{const e=days(expiryOf(x));return['unused','partial'].includes(phaseOf(x))&&e!==null&&e<=30&&e>=0&&!dailyExcluded(x)}},
@@ -798,6 +820,8 @@ function amountFor(x){
   return{amount:hit[1],unit:table.unit,label:table.label,periodLabel};
 }
 function benefitFor(x){
+  if(isUsmhFood(x))return'食品等の優待品（選択済み）';
+  if(x.code==='3222'&&choiceOf(x))return'買い物優待券（選択済み） 3,000円分';
   if(x.abolished)return'株主優待制度は廃止済み（2025年3月末基準分が最後）';
   if(shareInsufficient(x)){
     const e=eligibilityOf(x);
@@ -880,6 +904,7 @@ function denom(x){
   return m.length?Math.min(...m):null;
 }
 function quickBar(x){
+  if(isUsmhFood(x))return''; // 食品等の優待品に残高・枚数入力は出さない
   const ph=phaseOf(x),bal=balOf(x),cnt=cntOf(x),stt=stateOf(x)||{};
   if(!['unused','partial','expired'].includes(ph)&&bal===null&&cnt===null)return'';
   const d=denom(x);const steps=[...new Set([d,500,1000].filter(v=>v))].slice(0,3);
@@ -930,15 +955,18 @@ function badge(x){
   if(ph==='expired')return`<span class="badge yellow">失効・期限切れ${expiryOf(x)?'（使う期限 '+fmt(expiryOf(x))+'）':''}</span>`;
   if(procOverdue(x))return`<span class="badge red">申込期限超過（${fmt(procOf(x))}）</span>`;
   const hold=holdFlag(x)?'<span class="badge">保留中</span> ':'';
+  const flow=flowText(x)?`<span class="badge">${esc(flowText(x))}</span> `:'';
+  if(ph==='completed')return hold+flow.trim();
   if(['unused','partial'].includes(ph)&&e!==null&&e>=0)
-    return hold+`<span class="badge ${e<=30?'red':e<=90?'yellow':''}">使う期限 ${fmt(expiryOf(x))}・あと${e}日</span>`;
+    return hold+flow+`<span class="badge ${e<=30?'red':e<=90?'yellow':''}">使う期限 ${fmt(expiryOf(x))}・あと${e}日</span>`;
   if(['unused','partial'].includes(ph))
-    return hold+`<span class="badge">${x.item&&x.item.noExpiry?'使う期限なし':'使う期限 未入力'}</span>`;
+    return hold+flow+`<span class="badge">${x.item&&x.item.noExpiry?'使う期限なし':'使う期限 未入力'}</span>`;
   if(unappliedReason(x)&&p!==null&&p>=0&&p<=90)
-    return hold+`<span class="badge ${p<=30?'red':'yellow'}">申込期限 ${fmt(procOf(x))}・あと${p}日</span>`;
-  if(delayed(x))return hold+'<span class="badge yellow">到着遅延（届く見込みを過ぎています）</span>';
+    return hold+flow+`<span class="badge ${p<=30?'red':'yellow'}">申込期限 ${fmt(procOf(x))}・あと${p}日</span>`;
+  if(delayed(x))return hold+flow+'<span class="badge yellow">到着遅延（届く見込みを過ぎています）</span>';
   const gm=guideMonthOf(x);
   const arr=x.cycle?(gm?gm+'月ごろ':'未確認'):'未確認';
+  if(flow)return hold+flow+`<span class="badge">届く見込み：${arr}</span>`;
   return hold+`<span class="badge">${PHASE_LABEL[ph]}・届く見込み：${arr}</span>`;
 }
 function nextBtn(x){
@@ -949,6 +977,7 @@ function nextBtn(x){
   if(ph==='applied_waiting'||ph==='arrival_waiting')return`<button class="act" onclick="setStatus('${x.key}','arrived')">届いた</button>`;
   if(ph==='unused'||ph==='partial')return`<button class="act" onclick="setStatus('${x.key}','used')">使った</button>`;
   if(ph==='expired')return`<button class="act" onclick="setStatus('${x.key}','expired')">失効として記録</button>`;
+  if(ph==='completed')return`<button class="act sub" onclick="setStatus('${x.key}','applied')">届いていないに戻す</button>`;
   if(ph==='used')return`<button class="act sub" onclick="setStatus('${x.key}','arrived')">戻す</button>`;
   return`<button class="act sub" onclick="setStatus('${x.key}','waiting')">やっぱり届く</button>`;
 }
@@ -986,9 +1015,12 @@ function detail(g){
   <div class="btns"><button class="act sub" onclick="saveJudge('${g.groupKey}')">判定材料を保存</button></div>`;
   for(const it of g.items){
     const stt=stateOf(it)||{},e=expiryOf(it),p=procOf(it),ph=phaseOf(it);
-    h+=`<div class="itemdet"><div><b>${esc(it.item.label||x.name)}</b> <span class="badge">${PHASE_LABEL[ph]}</span>${holdFlag(it)?' <span class="badge">保留中</span>':''}</div>
+    const food=isUsmhFood(it);
+    h+=`<div class="itemdet"><div><b>${esc(food?'食品等の優待品':(it.item.label||x.name))}</b> <span class="badge">${PHASE_LABEL[ph]}</span>${holdFlag(it)?' <span class="badge">保留中</span>':''}</div>
+    ${flowText(it)?`<div>状態：${esc(flowText(it))}${stt.appliedAt?'（申込日 '+esc(stt.appliedAt)+'）':''}</div>`:''}
+    ${food?'<div>食品等の優待品は、届いた時点で完了です。「使った」かどうかは管理しません。</div>':''}
     ${it.item.note?`<div>注記：${esc(it.item.note)}</div>`:''}
-    <div>使う期限：${it.item.noExpiry?'期限なし':(e?fmt(e)+'（あと'+days(e)+'日）':'未確認・券面確認')}${stt.expirySource==='auto'?'・自動入力済み':''}</div>
+    ${food?'':`<div>使う期限：${it.item.noExpiry?'期限なし':(e?fmt(e)+'（あと'+days(e)+'日）':'未確認・券面確認')}${stt.expirySource==='auto'?'・自動入力済み':''}</div>`}
     <div>申込期限：${p?fmt(p)+'（あと'+days(p)+'日）':(it.item.choice?esc(it.item.choice.procNote||'未確認・案内で確認'):'未確認')}</div>`;
     if(it.item.choice){
       const ch=it.item.choice;
@@ -999,10 +1031,10 @@ function detail(g){
         +choiceOpts(it).map(o=>`<button class="act ${stt.choice===o?'':'sub'}" onclick="setChoice('${it.key}',this.dataset.v)" data-v="${esc(o)}">${stt.choice===o?'✓ ':''}${esc(o)}</button>`).join('')+'</div>'
         +(stt.choice?`<div>選択済み：${esc(stt.choice)}（変更できます）</div>`:'<div>未選択です</div>');
     }
-    h+=`<label>使う期限（券面を見て直せます）</label><input type="date" id="exp-${it.key}" value="${stt.editedExpiry||''}">
+    h+=`${food?'':`<label>使う期限（券面を見て直せます）</label><input type="date" id="exp-${it.key}" value="${stt.editedExpiry||''}">`}
     <label>申込期限（案内を見て入力）</label><input type="date" id="proc-${it.key}" value="${stt.editedProc||''}">
-    <label>残高（円・未入力と0円は別）</label><input type="text" inputmode="numeric" id="bal-${it.key}" value="${balOf(it)===null?'':balOf(it)}" placeholder="未入力">
-    <label>残り枚数</label><input type="text" inputmode="numeric" id="cnt-${it.key}" value="${cntOf(it)===null?'':cntOf(it)}" placeholder="未入力">
+    ${food?'':`<label>残高（円・未入力と0円は別）</label><input type="text" inputmode="numeric" id="bal-${it.key}" value="${balOf(it)===null?'':balOf(it)}" placeholder="未入力">
+    <label>残り枚数</label><input type="text" inputmode="numeric" id="cnt-${it.key}" value="${cntOf(it)===null?'':cntOf(it)}" placeholder="未入力">`}
     <label>メモ</label><textarea id="memo-${it.key}" rows="2">${esc(stt.memo||'')}</textarea>
     <div class="btns"><button class="act" onclick="saveEdit('${it.key}')">保存</button>
     ${nextBtn(it)}
@@ -1108,7 +1140,7 @@ async function setStatus(key,v){
   const x=entryByKey(key);
   await txUpdate(key,cur=>{
     const upd={status:v};
-    if(v==='arrived'){
+    if(v==='arrived'&&!(x&&x.code==='3222'&&/食品|優待品/.test(cur.choice||''))){
       const ae=x?autoExpiry(x):null;
       if(ae&&(!cur.editedExpiry||cur.expirySource==='auto')){upd.editedExpiry=ae;upd.expirySource='auto'}
     }
@@ -1125,7 +1157,10 @@ async function setChoice(key,v){
   const x=entryByKey(key);
   await txUpdate(key,cur=>{
     const upd={choice:v};
-    if(/食品|優待品/.test(v)){upd.status='applied';upd.appliedAt=iso(today)}
+    // 既に届いた分を、選択の再タップで申込済みへ戻さない
+    if(/食品|優待品/.test(v)&&!['arrived','unused','partial','used'].includes(cur.status)){
+      upd.status='applied';if(!cur.appliedAt)upd.appliedAt=iso(today);
+    }
     return upd;
   },x);
 }
@@ -1133,12 +1168,16 @@ function numVal(id){const el=$(id);if(!el||el.value.trim()==='')return null;
   const n=parseInt(el.value.replace(/[^0-9]/g,''),10);return isNaN(n)?null:Math.max(0,n)}
 async function saveEdit(key){
   const x=entryByKey(key);
-  const ev=$('exp-'+key).value||null,pv=$('proc-'+key).value||null;
-  const memo=$('memo-'+key).value,bal=numVal('bal-'+key),cnt=numVal('cnt-'+key);
+  const expEl=$('exp-'+key),balEl=$('bal-'+key),cntEl=$('cnt-'+key);
+  const ev=expEl?(expEl.value||null):undefined,pv=$('proc-'+key).value||null;
+  const memo=$('memo-'+key).value;
+  const bal=balEl?numVal('bal-'+key):undefined,cnt=cntEl?numVal('cnt-'+key):undefined;
   await txUpdate(key,cur=>({
-    editedExpiry:ev,expirySource:!ev?null:(ev===cur.editedExpiry?(cur.expirySource||'manual'):'manual'),
+    // 入力欄を出していない項目（U.S.M.H食品等の優待品の期限・残高・枚数）は既存入力を保持する
+    editedExpiry:ev===undefined?(cur.editedExpiry??null):ev,
+    expirySource:ev===undefined?(cur.expirySource??null):(!ev?null:(ev===cur.editedExpiry?(cur.expirySource||'manual'):'manual')),
     editedProc:pv,procSource:!pv?null:(pv===cur.editedProc?(cur.procSource||'manual'):'manual'),
-    memo,balance:bal,count:cnt,
+    memo,balance:bal===undefined?(cur.balance??null):bal,count:cnt===undefined?(cur.count??null):cnt,
     prevBalance:typeof cur.balance==='number'?cur.balance:null,
     prevCount:typeof cur.count==='number'?cur.count:null}),x);
 }
@@ -1252,7 +1291,7 @@ globalThis.__yutaiTest={
   setToday(d){today=new Date(d+'T00:00:00');entriesCache=null},
   entries,groups,phaseOf,soonReason,delayed,unappliedReason,legacyTarget,arrivalMonthFor,
   expiryOf,procOf,longJudge,reqJudge,reqExcluded,typeGroup,benefitFor,FILTERS,groupCount,balOf,cntOf,amountFor,categoryOf,shareInsufficient,dailyExcluded,masterRows,holdingYearsAt,reqUnknown,longJudge,badge,days,
-  sharesForCycle,sharesLabel,eligibilityFor,amountTableFor,urgencyOf,rowClass,arrivalDateFor,guideMonthOf,guideDateOf,arrivalKey,needsApply,isChoice,nttReceived,procOverdue,detail,
+  sharesForCycle,sharesLabel,eligibilityFor,amountTableFor,urgencyOf,rowClass,arrivalDateFor,guideMonthOf,guideDateOf,arrivalKey,needsApply,isChoice,nttReceived,procOverdue,detail,choiceOf,isUsmhFood,isChoiceFlow,flowText,quickBar,nextBtn,
 };
 
 </script></body></html>
