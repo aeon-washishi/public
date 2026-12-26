@@ -493,7 +493,12 @@ function ownersFor(x,st){
   for(const name of['美樹','杏珠']){
     if(owners.some(o=>o.name===name))continue;
     const okey=okeyOf(x.code,name);
-    const has=Object.keys(st).some(k=>k.startsWith(okey+'_')&&hasUserData(st[k]))
+    // 基準日株数はbase文書のマップ（sharesAtRecordMiki/Anju）に保存されるため、
+    // 品目ドキュメントがなくても入力があれば取得済み権利として名義を残す（v6-2）。
+    // 全株売却（明示0株）後も、基準日株数を入力した権利分の行を消さない。
+    const recMap=name==='美樹'?b.sharesAtRecordMiki:b.sharesAtRecordAnju;
+    const hasRecMap=!!recMap&&Object.values(recMap).some(v=>typeof v==='number');
+    const has=hasRecMap||Object.keys(st).some(k=>k.startsWith(okey+'_')&&hasUserData(st[k]))
       ||hasUserData(st[okey]);
     if(has)owners.push({name,shares:known[name],sold:known[name]===0,sharesUnknown:known[name]===null});
   }
@@ -567,6 +572,11 @@ function entries(){
           const m=id.match(new RegExp('^'+okey+'_(g\\d{6})(_.+)?$'));
           if(m){const c=cs.find(c=>c.suffix===m[1]);if(c)add(c)}
         }
+        // 基準日株数マップに入力がある付与分も売却後に残す（v6-2）
+        const recMapG=o.name==='美樹'?(state[x.code]||{}).sharesAtRecordMiki
+          :(state[x.code]||{}).sharesAtRecordAnju;
+        if(recMapG)for(const c of cs)
+          if(typeof recMapG[c.recordYear+'-'+String(c.recordMonth).padStart(2,'0')]==='number')add(c);
         // 継続保有型でも品目別に管理する（日本駐車場開発の4品目、イオン返金等: P0-09）
         const grantItems=items.filter(it=>!it.recordMonths);
         const recordItems=items.filter(it=>it.recordMonths);
@@ -592,6 +602,12 @@ function entries(){
           const rpick=new Map();const radd=c=>{if(c)rpick.set(c.suffix,c)};
           for(const c of rcs.filter(c=>c.recordDate<=today).slice(-1))radd(c);
           if(!o.sold&&!o.sharesUnknown&&!x.ended)radd(rcs.find(c=>c.recordDate>today));
+          const recMapC=o.name==='美樹'?(state[x.code]||{}).sharesAtRecordMiki
+            :(state[x.code]||{}).sharesAtRecordAnju;
+          if(recMapC)for(const [rk,v] of Object.entries(recMapC))
+            if(typeof v==='number'&&/^\d{4}-\d{2}$/.test(rk)
+              &&it.recordMonths.includes(+rk.slice(5)))
+              radd(cycleOf(x,+rk.slice(5),+rk.slice(0,4),it));
           for(const id of Object.keys(state)){
             const m=id.match(new RegExp('^'+okey+'_(\\d{6})_'+it.id+'$'));
             if(m){let c=rcs.find(c=>c.suffix===m[1]);
@@ -616,6 +632,11 @@ function entries(){
       const backedSuffixes=new Set(Object.keys(state)
         .map(k=>{const m=k.match(new RegExp('^'+okey+'_(\\d{6})(_.+)?$'));return m?m[1]:null})
         .filter(Boolean));
+      // 基準日株数マップに入力がある権利分も記録ありとして残す（v6-2: 全株売却後も消さない）
+      const recMap0=o.name==='美樹'?(state[x.code]||{}).sharesAtRecordMiki
+        :(state[x.code]||{}).sharesAtRecordAnju;
+      if(recMap0)for(const [rk,v] of Object.entries(recMap0))
+        if(typeof v==='number'&&/^\d{4}-\d{2}$/.test(rk))backedSuffixes.add(rk.replace('-',''));
       // 既存記録がある権利確定分は、生成年範囲（現在年-3〜+1）の外でも残す（P0-03）
       for(const sfx of backedSuffixes)
         if(!cs.some(c=>c.suffix===sfx))cs.push(cycleOf(x,+sfx.slice(4),+sfx.slice(0,4)));
@@ -635,14 +656,33 @@ function entries(){
           // 期日超過分は失権ではなく、同じ権利の申請期日が次の基準日へ繰り延べられる
           // （softbankDeadline が繰延べ先を返す）。申請済み・受領済み・使用済み・
           // 旧記録（品目なしキー／legacy移行先）がある分は解決済みとして次年次分を出す。
-          const rights=cs.filter(c=>c.recordMonth===anchor.month&&c.recordYear>=anchor.year+1)
-            .sort((a,b)=>a.recordDate-b.recordDate);
+          // 繰延べ後の次回権利（変更後の基準日の翌年分）まで生成できるよう範囲を広げる
+          for(const rm of (x.record_months||[])){
+            const c2=cycleOf(x,rm,today.getFullYear()+2);
+            if(!cs.some(c=>c.suffix===c2.suffix))cs.push(c2);
+          }
+          cs.sort((a,b)=>a.recordDate-b.recordDate);
           const docOf=c=>state[okey+'_'+c.suffix+'_main']||state[okey+'_'+c.suffix]
             ||(legacyKey===okey+'_'+c.suffix+'_main'?legacy:null)||{};
           const resolved=c=>{const d=docOf(c);
             return !!(d.appliedAt||d.disposedAt||d.archivedAt||d.completedAt||d.lastReceivedAt
               ||typeof d.balance==='number'||typeof d.count==='number'
               ||['applied','arrived','unused','partial','used','completed','expired','skip'].includes(d.status))};
+          let rights=cs.filter(c=>c.recordMonth===anchor.month&&c.recordYear>=anchor.year+1)
+            .sort((a,b)=>a.recordDate-b.recordDate);
+          // 繰延べで基準月が変わったら、翌年以降の権利列を変更後の基準月に組み替える（v6-1）。
+          // 例: 2026年9月分を2027年3月基準へ繰延べ→次回は2027年9月分ではなく2028年3月分。
+          for(let iter=0;iter<4;iter++){
+            const shift=softbankDeferredShift(rights.map(c=>({cycle:c,resolved:resolved(c),
+              eff:softbankEffectiveRecord({...base,cycle:c,key:okey+'_'+c.suffix+'_main'})})));
+            if(!shift)break;
+            const shifted=cs.filter(c=>c.recordMonth===shift.month&&c.recordDate>shift.eff);
+            const merged=[...rights.filter(c=>c.recordDate<=shift.from.recordDate),...shifted]
+              .filter((c,i,a)=>a.findIndex(q=>q.suffix===c.suffix)===i)
+              .sort((a,b)=>a.recordDate-b.recordDate);
+            if(merged.map(c=>c.suffix).join()===rights.map(c=>c.suffix).join())break;
+            rights=merged;
+          }
           // 解決済みの年次権利より前の未申請分は、その受給に統合されたものとして
           // 次年次分をブロックしない（使用済み記録で次タスクが出るようにする）
           const lastResolvedIdx=rights.reduce((acc,c,i)=>resolved(c)?i:acc,-1);
@@ -687,7 +727,11 @@ function entries(){
           if(only&&!only.includes(c.recordYear+'-'+String(c.recordMonth).padStart(2,'0')))return false;
           const probe={...base,cycle:c,item,key:'__probe__'};
           const exp=expiryOf(probe);
-          return exp&&exp>=today;
+          if(exp&&exp>=today)return true;
+          // 年1回品目（ミニストップのラウンジ会員証等）は、自動期限がなくても
+          // その品目の直近過去分を残す（期限未確認を理由に資格行を消さない: v6-6）
+          return !!(item.noAutoExpiry&&item.recordMonths
+            &&past.filter(q=>item.recordMonths.includes(q.recordMonth)).slice(-1)[0]===c);
         });
         if(keep)add(c);
       }
@@ -874,6 +918,11 @@ function appendStoredEntries(out){
     }
     if(coveredUntil)for(const e of unresolved)
       if(e.cycle.recordDate<=coveredUntil)e.taskSuppressed=true;
+    // 繰延べで基準月が変わった後は、元の基準月の未申込をタスクにしない（v6-1）
+    const shift=softbankDeferredShift(sorted.map(e=>({cycle:e.cycle,
+      resolved:softbankResolved(e),eff:softbankEffectiveRecord(e)})));
+    if(shift)for(const e of unresolved)
+      if(e.cycle.recordDate>shift.eff&&e.cycle.recordMonth!==shift.month)e.taskSuppressed=true;
     const current=unresolved.filter(e=>!e.taskSuppressed);
     for(const e of current.slice(1))e.taskSuppressed=true;
   }
@@ -946,7 +995,9 @@ function autoExpiry(x){
 function expiryOf(x){
   if(isUsmhFood(x))return null; // U.S.M.H食品等の優待品は使う期限を管理しない（既存入力は消さない）
   const s=stateOf(x)||{};
-  if(s.editedExpiry)return new Date(s.editedExpiry+'T00:00:00');
+  // 手入力した期限は常に優先。自動入力済み（expirySource=auto）は現行ルールで再計算し、
+  // 期限ルールの訂正（本田セーフティスクール等）や自動期限の廃止（ミニストップ）を反映する
+  if(s.editedExpiry&&s.expirySource!=='auto')return new Date(s.editedExpiry+'T00:00:00');
   if(x.item&&x.item.noExpiry)return null;
   // 期限が利用状況・発行日・選択内容で決まる品目は自動期限を作らない（券面・案内で確認）
   if(x.item&&x.item.noAutoExpiry)return null;
@@ -999,6 +1050,18 @@ function softbankEffectiveRecord(x){
     return x.cycle.recordDate;
   }
   return null;
+}
+// 繰延べ申請で実効基準日の月が元の権利月と変わった場合、翌年以降も
+// 変更後の基準日で年1回受給する（元の基準月に戻さない: v6-1）。
+// pairs: [{cycle,eff,resolved}] から最新のシフト {eff,month,from} を返す。
+function softbankDeferredShift(pairs){
+  let shift=null;
+  for(const p of pairs){
+    if(!p.resolved||!p.eff)continue;
+    if(p.eff.getMonth()===p.cycle.recordDate.getMonth())continue;
+    if(!shift||p.eff>shift.eff)shift={eff:p.eff,month:p.eff.getMonth()+1,from:p.cycle};
+  }
+  return shift;
 }
 function softbankGrantDate(x){
   const eff=softbankEffectiveRecord(x)||softbankDeadline(x);
@@ -1152,7 +1215,19 @@ function usmhDefaultVoucher(x){
   const st=stateOf(x)||{};
   if(st.appliedAt||st.receivedItemKind)return false;
   if(!/食品|優待品/.test(choiceOf(x)||''))return false;
-  if(['arrived','unused','partial','used'].includes(st.status))return false;
+  // 受領記録（arrived/unused/used）があっても、未申込で期限を過ぎていれば
+  // 届いたのは買物優待券として統一管理する（食品完了にしない: v6-5）。
+  // 実際に食品が届いた場合は「食品が届いた」操作で receivedItemKind='food' を記録する。
+  const dl=choiceDeadlineOf(x);
+  if(dl&&today>dl)return true;
+  const shipStart=usmhShipStart(x);
+  return !!(shipStart&&today>=shipStart);
+}
+// 書込み時点のドキュメント値で既定券判定をする（画面表示時点の状態に依存しない）
+function usmhDefaultVoucherDoc(x,cur){
+  if(!x||x.code!=='3222'||!x.cycle)return false;
+  if(cur.appliedAt||cur.receivedItemKind)return false;
+  if(!/食品|優待品/.test(cur.choice||''))return false;
   const dl=choiceDeadlineOf(x);
   if(dl&&today>dl)return true;
   const shipStart=usmhShipStart(x);
@@ -1170,8 +1245,11 @@ function usmhShipDate(x){
   return null; // 未選択・期限前は案内到着月で表示する
 }
 function isUsmhFood(x){
-  return x.code==='3222'&&/食品|優待品/.test(choiceOf(x)||'')&&!usmhDefaultVoucher(x)
-    &&(stateOf(x)||{}).receivedItemKind!=='voucher';
+  if(x.code!=='3222')return false;
+  const kind=(stateOf(x)||{}).receivedItemKind;
+  if(kind==='food')return true; // 受領物を食品と確認済み
+  if(kind==='voucher')return false;
+  return /食品|優待品/.test(choiceOf(x)||'')&&!usmhDefaultVoucher(x);
 }
 function isChoiceFlow(x){return isChoice(x)}
 // 選択待ち（P1-3）: 案内到着後・未選択の間は「選択待ち」タスクとして出す。
@@ -1211,7 +1289,13 @@ function choiceWaitingInfo(x){
 function isChoiceWaiting(x){const i=choiceWaitingInfo(x);return !!(i&&i.waiting)}
 // 選択制・カタログ型の遷移を一覧でも分かるようにする表示文。
 function flowText(x){
-  if(usmhDefaultVoucher(x))return'食品選択・未申込で期限超過 → 買物優待券が届く見込み（受領物を確認）';
+  if(usmhDefaultVoucher(x)){
+    const raw=(stateOf(x)||{}).status;
+    if(['arrived','unused','partial'].includes(raw))
+      return'食品選択・未申込で期限超過 → 買物優待券を受領したものとして管理中（受領物を確認）';
+    if(raw==='used')return'食品選択・未申込で期限超過 → 買物優待券を使用済みとして管理中';
+    return'食品選択・未申込で期限超過 → 買物優待券が届く見込み（受領物を確認）';
+  }
   if(!isChoiceFlow(x))return null;
   const ph=phaseOf(x),choice=choiceOf(x);
   if(ph==='guide_waiting')return'案内到着待ち → 未選択確認 → 選択（申込不要のものは到着待ち／要申込のものは申込）';
@@ -1666,6 +1750,29 @@ function amountTableFor(x){
       effectiveFromRecord:table.effectiveFromRecord};
   return table;
 }
+// 制度開始以降に受領要件を連続して満たした回数で加算が決まる表（三井不動産8801: v6-4）。
+// 保有年数ではなく、初回基準日（2025-03）以降の各年次基準日で要件を満たした連続回数を数える。
+// 戻り値 {count, effectiveYears} / null（起算日不明）。
+function consecutiveCountFor(x,table){
+  const st=stateOf(x)||{};
+  const startStr=x.owner==='美樹'?st.holdingStartMiki:st.holdingStartAnju;
+  const ms=minSinceFrom(st,x.owner,100);
+  const minSince=ms?ms.date:null;
+  const effStr=minSince&&(!startStr||minSince>startStr)?minSince:startStr;
+  if(!effStr||!x.cycle)return null;
+  const eff=new Date(effStr+'T00:00:00');
+  const [fy,fm]=table.consecutiveFromRecord.split('-').map(Number);
+  let count=0;
+  for(let y=fy;y<=x.cycle.recordYear;y++){
+    const rd=new Date(y,fm,0);
+    if(rd>x.cycle.recordDate)break;
+    // 初回基準日だけ継続半年以上、以降は継続1年以上が受領要件
+    const needYears=(y===fy)?0.5:1;
+    const eligible=calendarYears(eff,rd)>=needYears;
+    count=eligible?count+1:0; // 要件を満たさない年で連続は途切れる
+  }
+  return count;
+}
 function amountFor(x){
   // 戻り値: {amount, unit, label, periodLabel} / {amount:0,...対象外} / {amount:null, reason}
   const it=x.item||{};
@@ -1710,7 +1817,17 @@ function amountFor(x){
     return{amount:null,unit:table.unit,label:table.label,reason};
   }
   if(years<0)return{amount:0,unit:table.unit,label:table.label,reason:'対象外（保有開始前の権利確定分）'};
-  let hit=null;for(const p of periods)if(years>=p[0])hit=p;
+  // 連続受領回数型（三井不動産）: 表の3・5は保有年数ではなく連続回数。
+  // 初回基準日（2025-03）は継続半年以上で通常分対象のため、実効年数を回数へ写像する
+  let effYears=years,consecCount=null;
+  if(table.consecutiveFromRecord){
+    consecCount=consecutiveCountFor(x,table);
+    if(consecCount===null)return{amount:null,unit:table.unit,label:table.label,
+      reason:'保有開始日が未入力のため連続受領回数を判定できません'};
+    effYears=consecCount>=5?5:consecCount>=3?3:consecCount>=1?1:0;
+    if(recKey===table.consecutiveFromRecord&&years>=0.5&&effYears<1)effYears=1;
+  }
+  let hit=null;for(const p of periods)if(effYears>=p[0])hit=p;
   if(!hit)return{amount:0,unit:table.unit,label:table.label,
     reason:`対象外（${periods[0][0]}年以上継続保有が必要・現在約${years.toFixed(1)}年）`};
   if(hit[1]===null)return{amount:null,unit:table.unit,label:table.label,
@@ -1728,7 +1845,10 @@ function amountFor(x){
   const splitConverted=!!(x.split&&sharesForCycle(x)!==(x.shares??0)&&!st2.sharesAtRecord);
   // 必要条件（到達日・継続確認・番号不変）をANDで満たさない限り確定にしない（P1-1）
   const estimated=(hit[0]>0&&!(minSince&&confirmedFlag&&!numChanged))||splitConverted;
-  const periodLabel=(periods.length>1||estimated)
+  const periodLabel=consecCount!==null
+    ?`（通常進呈要件を${consecCount}回連続で充足${hit[0]>=3?'・長期保有加算あり':''}`
+      +`${estimated?'・見込み（最低株数到達日と継続確認の両方が揃うまで確定ではありません）':''}）`
+    :(periods.length>1||estimated)
     ?`（保有${hit[0]===0?'':hit[0]+'年以上・'}約${years.toFixed(1)}年`
       +`${estimated?'・見込み（最低株数到達日と継続確認の両方が揃うまで確定ではありません）':''}`
       +`${splitConverted?'・分割換算（基準日株数は未確認）':''}）`:'';
@@ -1758,7 +1878,7 @@ function benefitFor(x){
     let out=label+'（受領済み'+(parts.length?'・'+parts.join('・'):'・残高未入力')+'）';
     const e=eligibilityOf(x);
     if(x.abolished)out+='／制度は廃止済み';
-    else if(x.sold)out+='／売却済み・受領分のみ管理';
+    else if(x.sold)out+='／売却済み・取得済み権利のみ管理';
     else if(e&&e.minShares&&typeof x.shares==='number'&&sharesForCycle(x)<e.minShares)
       out+='／現在の株数では次回対象外の可能性';
     return out;
@@ -2045,8 +2165,12 @@ function badgeInner(x){
     const cd=ci&&ci.deadline?days(ci.deadline):null;
     return`<span class="badge ${cd!==null&&cd<=30?'red':'yellow'}">選択待ち：${esc((choiceOptionsOf(x)||[]).join('／'))}${dl}</span>`;
   }
-  if(usmhDefaultVoucher(x))
+  if(usmhDefaultVoucher(x)){
+    const raw=(stateOf(x)||{}).status;
+    if(['arrived','unused','partial'].includes(raw))
+      return holdBadge(x)+`<span class="badge yellow">食品未申込で期限超過→買物優待券として管理中・使う期限 ${expiryOf(x)?fmt(expiryOf(x)):'未入力'}・受領物を確認</span>`;
     return holdBadge(x)+'<span class="badge yellow">食品未申込で期限超過→買物優待券が届く見込み・受領物を確認</span>';
+  }
   const hold=holdFlag(x)?'<span class="badge">保留中</span> ':'';
   const flow=flowText(x)?`<span class="badge">${esc(flowText(x))}</span> `:'';
   if(applyCheckNeeded(x)&&x.cycle&&x.cycle.recordDate<=today)
@@ -2101,7 +2225,9 @@ function nextBtn(x){
   if(ph==='unapplied')return stack(btn('applied',applyModeOf(x)==='lottery'?'応募した':'申し込んだ'),btn('used','使用済みにする',true));
   // 申込済み・発送待ち／到着待ちからでも、届いた→使った、または直接使用済みにできる
   if(usmhDefaultVoucher(x)&&(ph==='arrival_waiting'||ph==='applied_waiting'||ph==='unapplied'))
-    return stack(btn('arrived','券が届いた'),btn('used','使用済みにする',true));
+    return stack(btn('arrived','券が届いた'),
+      `<button class="act sub" onclick="setStatus('${x.key}','arrived',${revOf(x)},'food')">食品が届いた</button>`,
+      btn('used','使用済みにする',true));
   if(ph==='applied_waiting'||ph==='arrival_waiting')
     return stack(btn('arrived','届いた'),btn('used','使用済みにする',true));
   if(ph==='unused'||ph==='partial')return btn('used','使った');
@@ -2127,7 +2253,7 @@ function detail(g){
   <div>区分：${CATEGORY_LABEL[categoryOf(x)]}${x.benefit?` ／ 制度内容：${esc(x.benefit)}`:''}</div>
   ${(()=>{const at=amountTableFor(x);return at&&at.note?`<div>金額区分表の注記：${esc(at.note)}</div>`:''})()}
   ${(x.systemChanges||[]).map(c=>`<div>制度変更（${[c.announced?esc(c.announced)+'発表':null,c.effectiveRecord?esc(c.effectiveRecord)+'権利確定分から':null,esc(c.kind)].filter(Boolean).join('・')}）：${esc(c.detail)}</div>`).join('')}
-  <div>${x.cycle?'対象：'+x.cycle.label+' ／ ':''}権利確定月：${(x.record_months||[]).join('月・')}月 ／ 保有：${x.owner} ${sharesLabel(x)}${x.sold?'（売却済み・受領分のみ管理）':''} ／ 種類：${esc(x.type)}</div>
+  <div>${x.cycle?'対象：'+x.cycle.label+' ／ ':''}権利確定月：${(x.record_months||[]).join('月・')}月 ／ 保有：${x.owner} ${sharesLabel(x)}${x.sold?'（売却済み・取得済み権利のみ管理）':''} ／ 種類：${esc(x.type)}</div>
   ${x.split?`<div>株式分割：${esc(x.split.note)}</div>`:''}
   ${x.annualOnce?`<div>年1回進呈：${esc(x.annualOnce.note)}</div>`:''}
   <div>届く見込み：${esc(x.arrival||'未確認')}</div>
@@ -2525,12 +2651,20 @@ async function txUpdate(key,mutator,entry,opts){
     ||'他の端末の更新と競合したため、上書きしませんでした。最新の値を確認してください');
   return result;
 }
-async function setStatus(key,v,expectedRevision){
+async function setStatus(key,v,expectedRevision,receivedKind){
   const x=entryByKey(key);
   const expected=expectedRevision!==undefined?expectedRevision:displayedRevision(key,x);
   return txUpdate(key,cur=>{
     const upd={status:v};
-    if(v==='arrived'&&!(x&&x.code==='3222'&&/食品|優待品/.test(cur.choice||''))){
+    // U.S.M.H受領物の統一判定（v6-5）: 食品選択でも未申込で期限超過なら届くのは券。
+    // 券受領は未使用＋使う期限管理、食品受領（申込済み／明示確認）は届いた時点で完了。
+    const usmhFoodChoice=!!(x&&x.code==='3222'&&/食品|優待品/.test(cur.choice||''));
+    const usmhVoucher=!!(x&&x.code==='3222'&&v==='arrived'&&receivedKind!=='food'&&(
+      receivedKind==='voucher'||cur.receivedItemKind==='voucher'
+      ||/買い物優待券/.test(cur.choice||'')||usmhDefaultVoucherDoc(x,cur)));
+    const usmhFood=!!(x&&x.code==='3222'&&v==='arrived'&&!usmhVoucher&&(
+      receivedKind==='food'||cur.receivedItemKind==='food'||usmhFoodChoice));
+    if(v==='arrived'&&!usmhFood){
       const ae=(x&&!(x.item&&(x.item.noAutoExpiry||x.item.noExpiry)))?autoExpiry(x):null;
       if(ae&&(!cur.editedExpiry||cur.expirySource==='auto')){upd.editedExpiry=ae;upd.expirySource='auto'}
     }
@@ -2538,18 +2672,20 @@ async function setStatus(key,v,expectedRevision){
     if(x&&refundMethodsOf(x.code)&&x.item&&x.item.id==='main'
       &&['arrived','used'].includes(v)&&!cur.refundMethodLot)
       upd.refundMethodLot=refundMethodForEntry(x);
-    if(x&&x.code==='3222'&&v==='arrived'&&usmhDefaultVoucher(x))
+    if(usmhVoucher)upd.receivedItemKind='voucher';
+    if(usmhFood){upd.receivedItemKind='food';upd.completedAt=iso(today)}
+    // 既定券のまま直接使用済みにした場合も券として記録する（食品完了にしない）
+    if(v==='used'&&x&&x.code==='3222'&&usmhDefaultVoucherDoc(x,cur))
       upd.receivedItemKind='voucher';
-    if(v==='arrived'&&x&&x.code==='3222'&&/食品|優待品/.test(cur.choice||''))upd.completedAt=iso(today);
-    if(['waiting','applied','guide','arrived','skip'].includes(v)&&!(v==='arrived'&&x&&x.code==='3222'&&/食品|優待品/.test(cur.choice||''))){
+    if(['waiting','applied','guide','arrived','skip'].includes(v)&&!usmhFood){
       upd.completedAt=null;upd.expiredAt=null;upd.expiredConfirmedAt=null;upd.disposedAt=null;
     }
     if(v==='used'){upd.expiredAt=null;upd.expiredConfirmedAt=null;upd.disposedAt=null}
     // 完了・処分・失効確認・対象外では保留を解除する（P1-6/P1-10）
-    if(['used','expired','skip'].includes(v)
-      ||(v==='arrived'&&x&&x.code==='3222'&&/食品|優待品/.test(cur.choice||'')))upd.holdFlag=false;
+    if(['used','expired','skip'].includes(v)||usmhFood)upd.holdFlag=false;
     if(v==='applied'){
       upd.appliedAt=iso(today);
+      if(x&&x.code==='3222')upd.receivedItemKind=null;
       if(x&&x.code==='9434'&&x.cycle){
         // 申請日・実効基準日・申請期日・進呈月・次回年次起点を分けて保存する（v5 P0-1）
         const eff=today>x.cycle.recordDate?nextSoftbankRecordDate(today):x.cycle.recordDate;
@@ -2751,9 +2887,19 @@ async function setChoice(key,v,expectedRevision){
   return txUpdate(key,cur=>{
     // 選択と申込完了は別操作。選択しただけでは申込済みにしない（失権警告を消さない）
     const upd={choice:v};
-    if(x&&x.code==='3222'&&/買い物優待券/.test(v))upd.receivedItemKind='voucher';
-    if(x&&x.code==='3222'&&/食品|優待品/.test(v)&&cur.appliedAt&&['arrived','unused','partial','used'].includes(cur.status)&&!cur.completedAt){
-      upd.completedAt=iso(today);upd.holdFlag=false}
+    if(x&&x.code==='3222'&&/買い物優待券/.test(v)){
+      upd.receivedItemKind='voucher';
+      // 食品完了として記録済みでも、券へ切り替えたら未使用管理に戻す（v6-5）
+      if(['arrived','unused','partial'].includes(cur.status))upd.completedAt=null;
+    }
+    if(x&&x.code==='3222'&&/食品|優待品/.test(v)){
+      if(cur.appliedAt&&['arrived','unused','partial','used'].includes(cur.status)){
+        upd.receivedItemKind='food';
+        if(!cur.completedAt){upd.completedAt=iso(today);upd.holdFlag=false}
+      }else if(!['arrived','unused','partial','used'].includes(cur.status)){
+        upd.receivedItemKind=null; // 未受領で食品へ戻したら受領物判定をやり直す
+      }
+    }
     return upd;
   },x,{expectedRevision:expected,allowIf:cur=>cur.choice===v&&!cur.archivedAt});
 }
@@ -3209,7 +3355,7 @@ globalThis.__yutaiTest={
   undoNum,setNum,adjust,saveJudge,saveEdit,txUpdate,stateOf,entryByKey,
   setHold,setChoice,setAeonRefundMethod,saveSharesAtRecord,saveSharesAtRecordFromDetail,saveNoStart,
   resolveMigrationConflict,migrationConflictFor,migrationConflictKind,unresolvedRows,unresolvedTotalsHtml,
-  choiceWaitingInfo,isChoiceWaiting,choiceDeadlineOf,softbankRightInfo,softbankResolved,softbankEffectiveRecord,softbankGrantDate,usmhDefaultVoucher,usmhShipDate,balanceLocked,refundMethodForEntry,refundMethodInfoForEntry,
+  choiceWaitingInfo,isChoiceWaiting,choiceDeadlineOf,softbankRightInfo,softbankResolved,softbankEffectiveRecord,softbankGrantDate,softbankDeferredShift,usmhDefaultVoucher,usmhShipDate,consecutiveCountFor,balanceLocked,refundMethodForEntry,refundMethodInfoForEntry,
   refundMethodOf,refundMethodInfo,refundMethodsOf,grantPairFor,undoableOp,undoCasOk,revOf,
   displayedRevision,registryStartOf,hasActiveUserData,explicitFieldsConflict,
   setDeviceId(v){DEVICE_ID=v},getDeviceId(){return DEVICE_ID},swipeTabTarget,TAB_ORDER,
