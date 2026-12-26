@@ -99,7 +99,7 @@ function soonReason(x){if(st(x)!=='waiting')return null;if(reqExcluded(x))return
  if(am.includes(cur))return'cur';if(am.includes(nxt))return'nxt';
  const e=days(expiryOf(x)),p=days(procOf(x));
  if((e!==null&&e<=90)||(p!==null&&p<=90))return'near';return null}
-function needsApply(x){return isChoice(x)||/カタログ|選択/.test(x.type||'')||!!x.procedure_deadline_rule||!!x.procedure_month_day||!!(state[x.code]||{}).editedProc}
+function needsApply(x){return isChoice(x)||/カタログ|選択制商品|食品等選択/.test(x.type||'')||!!x.procedure_deadline_rule||!!x.procedure_month_day||!!(state[x.code]||{}).editedProc}
 function unappliedReason(x){const s=state[x.code]||{};
  if(st(x)==='hold')return'保留中';
  if(st(x)==='used'||st(x)==='skip'||s.choice)return null;
