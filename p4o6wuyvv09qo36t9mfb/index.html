@@ -64,11 +64,11 @@ a{color:#175cd3}.empty{text-align:center;color:#5a6b84;padding:30px}
 .itemdet{border-top:1px dashed #d7e0ec;margin-top:10px;padding-top:8px}
 .itemdet{border-top:1px dashed #d7e0ec;margin-top:10px;padding-top:8px}
 .tt b{font-size:14px}.tt small{display:block;font-size:11px;color:#5a6b84}
-#qclear{position:absolute;right:20px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:none;border-radius:50%;background:#e6ecf4;color:#40506a;font-size:18px;line-height:1;cursor:pointer;display:none}
+#qclear{position:absolute;right:20px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:none;border-radius:50%;background:#e6ecf4;color:#40506a;font-size:18px;line-height:1;cursor:pointer;display:block;z-index:2;padding:0}
 </style></head><body>
 <header><svg class="mail" width="54" height="40" viewBox="0 0 54 40" aria-hidden="true"><rect x="2" y="6" width="50" height="32" rx="5" fill="#f7ead2"/><path d="M3 8 L27 26 L51 8" fill="none" stroke="#c98a3d" stroke-width="3"/></svg><h1>優待生活</h1><div id="catch"></div><div class="sum" id="sum"></div></header>
 <div id="upd">接続中…</div>
-<div class="search"><input id="q" placeholder="会社名・コードで検索（例：イオン、8267）"><button id="qclear" aria-label="検索をクリア" onclick="clearSearch()">×</button></div>
+<div class="search"><input id="q" placeholder="会社名・コードで検索（例：イオン、8267）"><button type="button" id="qclear" aria-label="検索をクリア" onclick="clearSearch()">×</button></div>
 <div class="tabs" id="tabs"></div>
 <h2 id="head"></h2><div id="typeTotals"></div><div id="list"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1681,7 +1681,7 @@ function detail(g){
   }
   return h+'</div>';
 }
-function clearSearch(){query='';$('q').value='';const c=$('qclear');if(c)c.style.display='none';render()}
+function clearSearch(){query='';$('q').value='';const c=$('qclear');if(c)c.style.display='block';render()}
 let renderTimer=null;
 function scheduleRender(){
   if(!renderedOnce){render();return} // 初回は即描画
@@ -2214,7 +2214,7 @@ async function init(){
   db=firebase.firestore();col=db.collection('yutai-ledger');
   histCol=db.collection('yutai-ledger-history');
   $('q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();
-    const c=$('qclear');if(c)c.style.display=e.target.value?'block':'none';render()});
+    const c=$('qclear');if(c)c.style.display='block';render()});
   col.onSnapshot(snap=>{
     state={};snap.forEach(d=>state[d.id]=d.data());stateLoaded=true;entriesCache=null;
     const t=new Date();$('upd').textContent='● リアルタイム共有中・最終更新 '+t.toLocaleTimeString('ja-JP');
