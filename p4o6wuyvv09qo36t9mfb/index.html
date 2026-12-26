@@ -1002,6 +1002,16 @@ function nextBtn(x){
   if(x.isCard)return'';
   const btn=(v,label,sub)=>`<button class="act${sub?' sub':''}" onclick="setStatus('${x.key}','${v}')">${label}</button>`;
   const stack=(...bs)=>`<span style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${bs.join('')}</span>`;
+  // 対象外（保有開始前の権利確定分・受給要件未達・株数不足・今回は届かない）の行には
+  // 操作ボタンを出さない（例：ツルハ杏珠2026年2月末分に「申し込んだ」は不要）。
+  // 判定の前提（保有開始日など）が間違っている場合は、詳細の「状態を手動で直す」から直せる。
+  // 既に受領・残高の記録がある分は、対象外表示でも「使った」等の操作を残す。
+  if(['guide_waiting','unapplied','applied_waiting','arrival_waiting','ineligible'].includes(ph)){
+    if(ph==='ineligible')return'';
+    if(notArriving(x)||reqExcluded(x))return'';
+    if(shareInsufficient(x)&&!hasUserData(stateOf(x))&&balOf(x)===null)return'';
+    if(x.abolished&&!hasUserData(stateOf(x)))return'';
+  }
   // U.S.M.H食品等の優待品は届いた時点で完了。「使った」管理はしない（従来どおり）
   if(isUsmhFood(x)){
     if(ph==='completed')return btn('applied','届いていないに戻す',true);
@@ -1010,10 +1020,7 @@ function nextBtn(x){
     if(ph==='guide_waiting')return btn('guide','案内が届いた');
     return btn('waiting','やっぱり届く',true);
   }
-  // 対象外（保有開始前の権利確定分など）と表示されていても、実際は届いた・使った場合は手動で直せる
-  if(notArriving(x)&&['guide_waiting','unapplied','applied_waiting','arrival_waiting','ineligible'].includes(ph))
-    return stack(btn('arrived','実際は届いた',true),btn('used','使用済みにする',true));
-  if(ph==='guide_waiting')return stack(btn('guide','案内が届いた'),btn('used','使用済みにする',true));
+  if(ph==='guide_waiting')return btn('guide','案内が届いた');
   if(ph==='unapplied')return stack(btn('applied','申し込んだ'),btn('used','使用済みにする',true));
   // 申込済み・発送待ち／到着待ちからでも、届いた→使った、または直接使用済みにできる
   if(ph==='applied_waiting'||ph==='arrival_waiting')
@@ -1024,8 +1031,7 @@ function nextBtn(x){
   if(ph==='expired')return stack(btn('used','使った'),btn('expired','失効として記録',true));
   if(ph==='completed')return btn('applied','届いていないに戻す',true);
   if(ph==='used')return btn('arrived','戻す',true);
-  // 対象外（今回は届かない等）でも手動で直せる
-  return stack(btn('waiting','やっぱり届く',true),btn('arrived','実際は届いた',true),btn('used','使用済みにする',true));
+  return''; // 対象外等は操作ボタンを出さない（詳細の手動修正で直せる）
 }
 function choiceOpts(x){
   if(x.item&&x.item.choice&&x.item.choice.options)return x.item.choice.options;
