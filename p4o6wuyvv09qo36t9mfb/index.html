@@ -10,9 +10,14 @@
 <link rel="manifest" href="manifest.json">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Hiragino Sans",sans-serif;background:#f4f6f9;color:#16233a}
-header{background:#16294d;color:#fff;padding:14px 16px}h1{font-size:24px;margin:0;letter-spacing:.08em}#catch{font-size:14px;color:#e8c476;margin-top:4px;font-weight:700}
-.sum{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.chip{border:0;border-radius:999px;padding:8px 12px;background:#2c4066;color:#fff;font-size:14px;cursor:pointer}
+header{position:relative;overflow:hidden;background:linear-gradient(135deg,#16294d 0%,#1d4e5f 58%,#8a5a33 130%);color:#fff;padding:16px 16px 14px}
+header::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 88% -10%,rgba(232,196,118,.45),transparent 42%),radial-gradient(circle at -5% 110%,rgba(255,183,140,.28),transparent 45%);pointer-events:none}
+header>*{position:relative}
+h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:28px;margin:0;letter-spacing:.18em}
+#catch{font-size:14px;color:#f3d9a4;margin-top:5px;font-weight:700}
+.mail{float:right;opacity:.9}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.chip{border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:9px 12px;background:rgba(255,255,255,.12);color:#fff;font-size:14px;cursor:pointer;text-align:left;backdrop-filter:blur(2px)}.chip.wide{grid-column:span 2}
 .chip.warn{background:#e8c476;color:#16233a;font-weight:700}.chip small{display:block;font-size:11px;opacity:.85}
 #upd{font-size:12px;color:#5a6b84;padding:6px 16px}
 .search{padding:8px 12px}.search input{width:100%;padding:12px;border:1px solid #c9d3e0;border-radius:12px;font-size:16px}
@@ -42,7 +47,7 @@ a{color:#175cd3}.empty{text-align:center;color:#5a6b84;padding:30px}
 .qbtn:active{background:#c9d3e0}.qbtn.zero{background:#1a7f37;color:#fff;font-weight:700}
 .qbtn.undo{background:#fff;color:#5a6b84;border:1px solid #c9d3e0}
 </style></head><body>
-<header><h1>優待生活</h1><div id="catch">今日も優待が届くかも</div><div class="sum" id="sum"></div></header>
+<header><svg class="mail" width="54" height="40" viewBox="0 0 54 40" aria-hidden="true"><rect x="2" y="6" width="50" height="32" rx="5" fill="#f7ead2"/><path d="M3 8 L27 26 L51 8" fill="none" stroke="#c98a3d" stroke-width="3"/><circle cx="44" cy="10" r="6" fill="#d92d20"/><path d="M41 10 h6 M44 7 v6" stroke="#fff" stroke-width="1.6"/></svg><h1>優待生活</h1><div id="catch">今日も優待が届くかも</div><div class="sum" id="sum"></div></header>
 <div id="upd">接続中…</div>
 <div class="search"><input id="q" placeholder="会社名・コードで検索（例：イオン、8267）"></div>
 <div class="tabs" id="tabs"></div>
@@ -60,15 +65,34 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 function nextDate(md){if(!md)return null;const[m,d]=md.split('-').map(Number);let dt=new Date(today.getFullYear(),m-1,d);if(dt<today)dt=new Date(today.getFullYear()+1,m-1,d);return dt}
 function days(dt){return dt?Math.round((dt-today)/864e5):null}
 function arrivalMonths(x){const s=x.arrival||'';return[...s.matchAll(/(\d{1,2})月/g)].map(m=>+m[1])}
-function st(x){const s=state[x.code]||{};let v=s.status||'waiting';
+function st(x){const s=stateOf(x);let v=s.status||'waiting';
  if(v==='skip'&&s.skipUntil&&new Date(s.skipUntil)<today)v='waiting';return v}
-function expiryOf(x){const s=state[x.code]||{};if(s.editedExpiry)return new Date(s.editedExpiry+'T00:00:00');
+
+function baseOf(x){return state[x.code]||{}}
+function stateOf(x){const b=baseOf(x),own=state[x.key]||{};
+ const legacy=(x.sole||x.owner==='美樹')?b:{};
+ return {...legacy,...own,ownerLabel:b.ownerLabel,sharesMiki:b.sharesMiki,sharesAnju:b.sharesAnju,
+  holdingStartMiki:own.holdingStartMiki||b.holdingStartMiki,holdingStartAnju:own.holdingStartAnju||b.holdingStartAnju}}
+function stateByKey(k){const e=entries().find(d=>d.key===k);return e?stateOf(e):(state[k]||{})}
+function entries(){const out=[];
+ for(const x of DATA){const b=state[x.code]||{};const owners=[];
+  if((b.sharesMiki??0)>0)owners.push({name:'美樹',shares:b.sharesMiki});
+  if((b.sharesAnju??0)>0)owners.push({name:'杏珠',shares:b.sharesAnju});
+  if(!owners.length)owners.push({name:b.ownerLabel==='杏珠'?'杏珠':'美樹',shares:x.shares});
+  for(const o of owners){const e={...x,owner:o.name,shares:o.shares,sole:owners.length===1,
+   key:x.code+'_'+(o.name==='美樹'?'miki':'anju')};
+   if(x.code==='3387')e.benefit=o.name==='美樹'
+    ?'美樹800株：株主様ご優待券8,000円分を年2回（2月末・8月末）＋継続保有優遇2,000円分を年2回（800株以上・1年以上）'
+    :'杏珠200株：株主様ご優待券3,000円分を年2回（2月末・8月末）';
+   out.push(e)}}
+ return out}
+function expiryOf(x){const s=stateOf(x)||{};if(s.editedExpiry)return new Date(s.editedExpiry+'T00:00:00');
  if(x.expiry_month_day)return nextDate(x.expiry_month_day);
  const r=x.expiry_rule||'';if(!r||r.startsWith('期限なし'))return null;
  const cands=[...r.matchAll(/(\d{1,2})月(\d{1,2})日/g)].map(m=>nextDate(m[1]+'-'+m[2]))
   .concat([...r.matchAll(/(\d{1,2})月末/g)].map(m=>{const d=new Date(today.getFullYear(),+m[1],0);return d<today?new Date(today.getFullYear()+1,+m[1],0):d}));
  return cands.length?cands.sort((a,b)=>a-b)[0]:null}
-function procOf(x){const s=state[x.code]||{};if(s.editedProc)return new Date(s.editedProc+'T00:00:00');return nextDate(x.procedure_month_day)}
+function procOf(x){const s=stateOf(x)||{};if(s.editedProc)return new Date(s.editedProc+'T00:00:00');return nextDate(x.procedure_month_day)}
 // 届いた時点の期限自動計算（明示ルールのみ。推測しない）
 const EXP_AUTO={"1925": {"3": [6, 30, 1]}, "8316": {"rel": 12}, "7616": {"rel": 12}, "6087": {"9": [2, 0, 1]}, "4661": {"9": [1, 31, 2]}, "3003": {"rel": 6}, "9887": {"3": [6, 30, 1]}, "3391": {"2": [11, 30, 0]}, "4665": {"3": [12, 31, 0], "9": [6, 30, 1]}, "9989": {"3": [3, 31, 1]}, "7512": {"rel": 12}, "3591": {"3": [6, 30, 1], "9": [6, 30, 1]}, "9201": {"3": [11, 30, 1]}, "7458": {"3": [2, 0, 1], "9": [8, 31, 1]}, "8750": {"3": [6, 30, 1]}, "3048": {"2": [11, 30, 0], "8": [5, 31, 1]}, "8801": {"3": [3, 31, 1]}, "8198": {"2": [6, 30, 1]}, "3543": {"2": [5, 31, 1], "8": [11, 30, 1]}, "2698": {"2": [11, 30, 1], "8": [11, 30, 1]}, "3612": {"2": [5, 0, 1], "8": [11, 0, 1]}, "3088": {"3": [3, 31, 2], "9": [3, 31, 2]}, "2653": {"2": [6, 30, 1], "8": [12, 31, 1]}, "8570": {"2": [4, 30, 1]}, "7513": {"2": [11, 0, 0], "8": [5, 0, 1]}, "3395": {"3": [6, 30, 1]}, "2730": {"3": [6, 30, 1]}, "2752": {"6": [12, 31, 1], "12": [6, 30, 2]}, "8278": {"2": [6, 30, 1]}, "9946": {"2": [11, 30, 0], "8": [5, 31, 1]}, "9882": {"3": [6, 30, 1], "9": [12, 31, 1]}, "8214": {"3": [12, 31, 0], "9": [6, 30, 1]}, "3050": {"2": [5, 31, 1]}, "3222": {"2": [12, 31, 0], "8": [6, 30, 1]}, "4927": {"12": [5, 31, 3]}, "6571": {"6": [6, 30, 1]}, "9997": {"3": [12, 31, 0], "9": [6, 30, 1]}, "9831": {"3": [12, 0, 0], "9": [6, 0, 1]}, "4839": {"9": [12, 31, 0]}, "4755": {"rel": 6}, "9876": {"2": [5, 10, 1]}, "3387": {"2": [11, 30, 0], "8": [5, 31, 1]}, "9432": {"rel": 12}};
 function iso(dt){return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')}
@@ -99,11 +123,12 @@ function soonReason(x){if(st(x)!=='waiting')return null;if(reqExcluded(x))return
  if(am.includes(cur))return'cur';if(am.includes(nxt))return'nxt';
  const e=days(expiryOf(x)),p=days(procOf(x));
  if((e!==null&&e<=90)||(p!==null&&p<=90))return'near';return null}
-function needsApply(x){return isChoice(x)||/カタログ|選択制商品|食品等選択/.test(x.type||'')||!!x.procedure_deadline_rule||!!x.procedure_month_day||!!(state[x.code]||{}).editedProc}
-function unappliedReason(x){const s=state[x.code]||{};
+function needsApply(x){return isChoice(x)||/カタログ|選択制商品|食品等選択/.test(x.type||'')||!!x.procedure_deadline_rule||!!x.procedure_month_day||!!(stateOf(x)||{}).editedProc}
+function unappliedReason(x){const s=stateOf(x)||{};
  if(st(x)==='hold')return'保留中';
  if(st(x)==='used'||st(x)==='skip'||s.choice)return null;
  if(!needsApply(x))return null;
+ const rq=REQ[x.code];if(rq&&rq[1]&&(x.shares??0)<rq[1])return null;
  const p=days(procOf(x));
  const actionable=st(x)==='arrived'||(p!==null&&p<=180)||!!soonReason(x);
  if(!actionable)return null;
@@ -118,9 +143,9 @@ const FILTERS={
  all:{label:'すべて',fn:()=>true},
  expiry90:{label:'使う期限90日以内',fn:x=>{const e=days(expiryOf(x));return st(x)!=='used'&&e!==null&&e<=90}},
  proc90:{label:'申込期限90日以内',fn:x=>{const p=days(procOf(x));return st(x)!=='used'&&st(x)!=='skip'&&p!==null&&p<=90}},
- choiceWarn:{label:'選び忘れ注意',fn:x=>{const p=days(procOf(x));return isChoice(x)&&(st(x)==='waiting'||st(x)==='hold')&&!(state[x.code]||{}).choice&&p!==null&&p<=60}}
+ choiceWarn:{label:'選び忘れ注意',fn:x=>{const p=days(procOf(x));return isChoice(x)&&(st(x)==='waiting'||st(x)==='hold')&&!(stateOf(x)||{}).choice&&p!==null&&p<=60}}
 };
-function count(k){return DATA.filter(FILTERS[k].fn).length}
+function count(k){return entries().filter(FILTERS[k].fn).length}
 function fmt(dt){return dt?(dt.getMonth()+1)+'/'+dt.getDate():''}
 const LONG={"1605": {"y": 3, "s": 800, "t": 7, "per": 2}, "1925": {"y": 3.0, "t": 7, "per": 2}, "8316": {"y": 5.0, "s": 200}, "8424": {"y": 2.0, "t": 5, "per": 2}, "9433": {"y": 5.0, "s": 200}, "8766": {"y": 3.0, "s": 100, "t": 7, "per": 2}, "3036": {"y": 1.0, "s": 300, "t": 2, "per": 1}, "7267": {"y": 3.0}, "3387": {"y": 1.0, "s": 800, "t": 3, "per": 2}, "7084": {"y": 0.5, "s": 300}, "7989": {"y": 3.0, "s": 300}, "4661": {"y": 3.0, "s": 100, "t": 7, "per": 2}, "7203": {"y": 3, "s": 100}, "7272": {"y": 3.0, "s": 100, "t": 4, "per": 1}, "8804": {"y": 3.0, "s": 200, "t": 4, "per": 1}, "8739": {"y": 0.5, "s": 300, "t": 2, "per": 2}, "8566": {"y": 3.0, "s": 100, "t": 7, "per": 2}, "9432": {"y": 5.0, "s": 100}, "7990": {"y": 3.0, "t": 7, "per": 2}, "2498": {"y": 1.0, "s": 200}, "3003": {"y": 2.0, "s": 300}, "7278": {"y": 1.0, "s": 100, "t": 3, "per": 2}, "9887": {"y": 3.0, "s": 100}, "3231": {"y": 2.0, "s": 500, "t": 3, "per": 1}, "4665": {"y": 3.0, "s": 100, "t": 7, "per": 2}, "2269": {"y": 3.0, "s": 100, "t": 7, "per": 2}, "9658": {"y": 1, "s": 300, "t": 3, "per": 2}, "8803": {"y": 3.0, "s": 200, "t": 7, "per": 2}, "9757": {"y": 0.5, "s": 400, "t": 2, "per": 2}, "1762": {"y": 1.0, "s": 100}, "3382": {"y": 3.0}, "7921": {"y": 2.0, "s": 100, "t": 5, "per": 2}, "8098": {"y": 3.0}, "4452": {"y": 0.5}, "7512": {"y": 3.0, "s": 500, "t": 7, "per": 2}, "4540": {"y": 3.0, "s": 100}, "4526": {"y": 3.0, "t": 7, "per": 2}, "3048": {"y": 2.0, "s": 100, "t": 5, "per": 2}, "8801": {"y": 1.0, "t": 3, "per": 2}, "2503": {"y": 3.0, "t": 5, "per": 4}, "9039": {"y": 1.0, "t": 3, "per": 2}, "2117": {"y": 3.0, "s": 100, "t": 7, "per": 2}, "7819": {"y": 3.0, "s": 300, "t": 4, "per": 1}, "3612": {"y": 3.0, "t": 7, "per": 2}, "7513": {"y": 2.0, "s": 100, "t": 5, "per": 2}, "8194": {"y": 3.0, "s": 100, "t": 7, "per": 2}, "5902": {"y": 1.0, "s": 100}, "3395": {"y": 0.5}, "8101": {"y": 3.0, "s": 100, "t": 7, "per": 2}, "2730": {"y": 3.0, "t": 7, "per": 2}, "4362": {"y": 3.0}, "5869": {"y": 1.0, "s": 200, "t": 3, "per": 2}, "4633": {"y": 3.0, "s": 100, "t": 7, "per": 2}, "9795": {"y": 2.0, "s": 100, "t": 5, "per": 2}, "7804": {"y": 3.0, "t": 7, "per": 2}, "3962": {"y": 2.0, "s": 300, "t": 5, "per": 2}, "8117": {"y": 3.0, "s": 100}, "9882": {"y": 1.0, "s": 100, "t": 3, "per": 2}, "3050": {"y": 3.0, "t": 7, "per": 2}, "4927": {"y": 3, "s": 100}, "6571": {"y": 3.0, "t": 7, "per": 2}, "8929": {"y": 0, "s": 1000}, "9765": {"y": 3.0, "s": 100, "t": 13, "per": 4}, "4839": {"y": 3.0, "s": 100}, "9434": {"y": 1.0, "s": 100, "t": 3, "per": 2}};
 
@@ -138,31 +163,28 @@ function longJudgeOne(x,owner,shares,startStr){const L=LONG[x.code];
  if(reach<=today)return{label:`${owner}：対象（${L.y}年以上）${regNote}`,cls:'green'};
  const months=Math.max(1,Math.ceil((reach-today)/864e5/30.44));
  return{label:`${owner}：あと約${months}か月で対象（${reach.getFullYear()}年${reach.getMonth()+1}月見込み）${regNote}`,cls:'yellow'}}
-function ownersOf(x){const s=state[x.code]||{};const out=[];
- if((s.sharesMiki??0)>0||s.holdingStartMiki)out.push({name:'美樹',shares:s.sharesMiki,start:s.holdingStartMiki});
- if((s.sharesAnju??0)>0||s.holdingStartAnju)out.push({name:'杏珠',shares:s.sharesAnju,start:s.holdingStartAnju});
- if(!out.length)out.push({name:s.ownerLabel||'美樹',shares:x.shares,start:null});
- return out}
+function ownersOf(x){const s=stateOf(x);
+ return[{name:x.owner,shares:x.shares,start:x.owner==='美樹'?s.holdingStartMiki:s.holdingStartAnju}]}
 function longJudge(x){if(!x.holding_condition)return null;
  const js=ownersOf(x).map(o=>longJudgeOne(x,o.name,o.shares,o.start));
  const cls=js.some(j=>j.cls==='red')?'red':(js.some(j=>j.cls==='yellow')?'yellow':(js.every(j=>j.cls==='green')?'green':''));
  return{label:'長期優遇 '+js.map(j=>j.label).join('／'),cls}}
-function balOf(x){const v=(state[x.code]||{}).balance;return typeof v==='number'?v:null}
-function cntOf(x){const v=(state[x.code]||{}).count;return typeof v==='number'?v:null}
+function balOf(x){const v=(stateOf(x)||{}).balance;return typeof v==='number'?v:null}
+function cntOf(x){const v=(stateOf(x)||{}).count;return typeof v==='number'?v:null}
 function yen(n){return n.toLocaleString('ja-JP')}
 function denom(x){const b=x.benefit||'';
  const m=[...b.matchAll(/([0-9][0-9,]*)\s*円\s*(?:券|分)?/g)].map(v=>+v[1].replace(/,/g,'')).filter(v=>v>=100&&v<=10000);
  return m.length?Math.min(...m):null}
-function quickBar(x){const s=st(x),bal=balOf(x),cnt=cntOf(x),stt=state[x.code]||{};
+function quickBar(x){const s=st(x),bal=balOf(x),cnt=cntOf(x),stt=stateOf(x)||{};
  if(s!=='arrived'&&s!=='hold'&&bal===null&&cnt===null)return'';
  const d=denom(x);const steps=[...new Set([d,500,1000].filter(v=>v))].slice(0,3);
  const zero=(bal===0||cnt===0)&&s==='arrived';
  let h='<div class="quick" onclick="event.stopPropagation()">';
- h+='<span class="lab">残高</span><input inputmode="numeric" pattern="[0-9]*" placeholder="円" value="'+(bal===null?'':bal)+'" onchange="setNum(\''+x.code+'\',\'balance\',this.value)" onfocus="this.select()"><span>円</span>';
- h+=steps.map(v=>'<button class="qbtn" onclick="adjust(\''+x.code+'\',\'balance\',-'+v+')">−'+yen(v)+'</button>').join('');
- h+='<span class="lab">残り</span><button class="qbtn" onclick="adjust(\''+x.code+'\',\'count\',-1)">−</button><input class="cnt" inputmode="numeric" pattern="[0-9]*" placeholder="枚" value="'+(cnt===null?'':cnt)+'" onchange="setNum(\''+x.code+'\',\'count\',this.value)" onfocus="this.select()"><span>枚</span><button class="qbtn" onclick="adjust(\''+x.code+'\',\'count\',1)">＋</button>';
- if(zero)h+='<button class="qbtn zero" onclick="setStatus(\''+x.code+'\',\'used\')">使い切り！使用済みにする</button>';
- if(stt.prevBalance!==undefined||stt.prevCount!==undefined)h+='<button class="qbtn undo" onclick="undoNum(\''+x.code+'\')">戻す</button>';
+ h+='<span class="lab">残高</span><input inputmode="numeric" pattern="[0-9]*" placeholder="円" value="'+(bal===null?'':bal)+'" onchange="setNum(\''+x.key+'\',\'balance\',this.value)" onfocus="this.select()"><span>円</span>';
+ h+=steps.map(v=>'<button class="qbtn" onclick="adjust(\''+x.key+'\',\'balance\',-'+v+')">−'+yen(v)+'</button>').join('');
+ h+='<span class="lab">残り</span><button class="qbtn" onclick="adjust(\''+x.key+'\',\'count\',-1)">−</button><input class="cnt" inputmode="numeric" pattern="[0-9]*" placeholder="枚" value="'+(cnt===null?'':cnt)+'" onchange="setNum(\''+x.key+'\',\'count\',this.value)" onfocus="this.select()"><span>枚</span><button class="qbtn" onclick="adjust(\''+x.key+'\',\'count\',1)">＋</button>';
+ if(zero)h+='<button class="qbtn zero" onclick="setStatus(\''+x.key+'\',\'used\')">使い切り！使用済みにする</button>';
+ if(stt.prevBalance!==undefined||stt.prevCount!==undefined)h+='<button class="qbtn undo" onclick="undoNum(\''+x.key+'\')">戻す</button>';
  return h+'</div>'}
 function badge(x){const e=days(expiryOf(x)),p=days(procOf(x));
  const rx=reqExcluded(x);if(rx)return`<span class="badge">長期保有の対象外・次回対象見込み ${rx.getFullYear()}年${rx.getMonth()+1}月ごろ（その後の権利確定分から）</span>`;
@@ -172,82 +194,82 @@ function badge(x){const e=days(expiryOf(x)),p=days(procOf(x));
  if(p!==null&&p<=90)return`<span class="badge ${p<=30?'red':'yellow'}">申込期限 ${fmt(procOf(x))}・あと${p}日</span>`;
  return`<span class="badge">届く見込み：${esc(x.arrival||'未確認')}</span>`}
 function nextBtn(x){const s=st(x);
- if(s==='waiting')return`<button class="act" onclick="setStatus('${x.code}','arrived')">届いた</button>`;
- if(s==='arrived')return`<button class="act" onclick="setStatus('${x.code}','used')">使った</button>`;
- if(s==='used')return`<button class="act sub" onclick="setStatus('${x.code}','arrived')">戻す</button>`;
- if(s==='hold')return`<button class="act" onclick="unhold('${x.code}')">保留を解除</button>`;
- return`<button class="act sub" onclick="setStatus('${x.code}','waiting')">やっぱり届く</button>`}
+ if(s==='waiting')return`<button class="act" onclick="setStatus('${x.key}','arrived')">届いた</button>`;
+ if(s==='arrived')return`<button class="act" onclick="setStatus('${x.key}','used')">使った</button>`;
+ if(s==='used')return`<button class="act sub" onclick="setStatus('${x.key}','arrived')">戻す</button>`;
+ if(s==='hold')return`<button class="act" onclick="unhold('${x.key}')">保留を解除</button>`;
+ return`<button class="act sub" onclick="setStatus('${x.key}','waiting')">やっぱり届く</button>`}
 function choiceOpts(x){const b=x.benefit||'';
  const m=b.split(/または|もしくは/);if(m.length>1)return m.map(s=>s.trim().slice(0,40));
  return['優待品・食品などを選ぶ','優待券・ポイントなどを選ぶ']}
-function detail(x){const s=state[x.code]||{},e=expiryOf(x),p=procOf(x);
+function detail(x){const s=stateOf(x)||{},e=expiryOf(x),p=procOf(x);
  const nextRec=(x.record_months||[]).map(m=>{let d=new Date(today.getFullYear(),m,0);if(d<today)d=new Date(today.getFullYear()+1,m,0);return d}).sort((a,b)=>a-b)[0];
  let h=`<div class="det">
  <div>${esc(x.benefit)}</div>
- <div>権利確定月：${(x.record_months||[]).join('月・')}月 ／ 保有：${x.shares??'—'}株 ／ 種類：${esc(x.type)}</div>
+ <div>権利確定月：${(x.record_months||[]).join('月・')}月 ／ 保有：${x.owner} ${x.shares??'—'}株 ／ 種類：${esc(x.type)}</div>
  <div>届く見込み：${esc(x.arrival||'未確認')}</div>
  <div>使う期限（利用期限）：${esc(x.expiry_rule||'未確認・券面確認')}${e?'（次回 '+fmt(e)+'・あと'+days(e)+'日）':''}</div>
  ${x.procedure_deadline_rule?`<div>申込期限：${esc(x.procedure_deadline_rule)}${p?'（'+fmt(p)+'・あと'+days(p)+'日）':''}</div>`:''}
- ${x.holding_condition?`<div>保有条件：${esc(x.holding_condition)}</div><div>名義：${esc(s.ownerLabel||ownersOf(x).map(o=>o.name).join('・'))}</div>`+ownersOf(x).map(o=>`<div>${o.name}：${o.shares??'—'}株／保有開始日 ${o.start?esc(o.start):'未入力'}／${esc(longJudgeOne(x,o.name,o.shares,o.start).label)}</div>`+(o.start?'':`<label>${o.name}の保有開始日を入力</label><input type="date" id="hs-${o.name==='美樹'?'m':'a'}-${x.code}">`)).join('')+`<div>保有開始日はスプレッドシート「株主優待 台帳（夫婦共有）」のT列（美樹）・U列（杏珠）が正本です。空欄の分はここで入力でき、毎日の同期でシートにも書き戻されます</div>`:''}
+ ${x.holding_condition?`<div>保有条件：${esc(x.holding_condition)}</div><div>名義：${x.owner}</div>`+ownersOf(x).map(o=>`<div>${o.name}：${o.shares??'—'}株／保有開始日 ${o.start?esc(o.start):'未入力'}／${esc(longJudgeOne(x,o.name,o.shares,o.start).label)}</div>`+(o.start?'':`<label>${o.name}の保有開始日を入力</label><input type="date" id="hs-${o.name==='美樹'?'m':'a'}-${x.key}">`)).join('')+`<div>保有開始日はスプレッドシート「株主優待 台帳（夫婦共有）」のT列（美樹）・U列（杏珠）が正本です。空欄の分はここで入力でき、毎日の同期でシートにも書き戻されます</div>`:''}
  ${st(x)==='skip'?`<div>今回は届きません。次回権利確定：${nextRec?nextRec.getFullYear()+'年'+(nextRec.getMonth()+1)+'月':''}／到着見込み：${esc(x.arrival||'')}</div>`:''}
  ${x.note?`<div>注記：${esc(x.note)}</div>`:''}
  ${x.source?`<div><a href="${esc(x.source)}" target="_blank" rel="noopener">出典ページで確認</a></div>`:''}`;
  if(isChoice(x)){h+='<label>選択制優待：どちらにしましたか</label><div class="btns">'+
-  choiceOpts(x).map(o=>`<button class="act ${s.choice===o?'':'sub'}" onclick="setChoice('${x.code}',this.dataset.v)" data-v="${esc(o)}">${s.choice===o?'✓ ':''}${esc(o)}</button>`).join('')+'</div>'+
+  choiceOpts(x).map(o=>`<button class="act ${s.choice===o?'':'sub'}" onclick="setChoice('${x.key}',this.dataset.v)" data-v="${esc(o)}">${s.choice===o?'✓ ':''}${esc(o)}</button>`).join('')+'</div>'+
   (s.choice?`<div>選択済み：${esc(s.choice)}（変更できます）</div>`:(p&&days(p)<0?'<div>申込期限を過ぎたため、既定の優待が届くはずです</div>':'<div>未選択です。申込期限に注意してください</div>'))}
- h+=`<label>使う期限（券面を見て直せます）${s.expirySource==='auto'?'・自動入力済み':''}</label><input type="date" id="exp-${x.code}" value="${s.editedExpiry||''}">
+ h+=`<label>使う期限（券面を見て直せます）${s.expirySource==='auto'?'・自動入力済み':''}</label><input type="date" id="exp-${x.key}" value="${s.editedExpiry||''}">
  ${st(x)==='arrived'&&!s.editedExpiry&&!(x.expiry_rule||'').startsWith('期限なし')?'<div>使う期限は自動計算できません。券面で確認して入力してください</div>':''}
  ${(x.expiry_rule||'').startsWith('期限なし')?'<div>この優待は期限なしです</div>':''}
- <label>申込期限（手で入力・直せます）${s.procSource==='auto'?'・自動入力済み':''}</label><input type="date" id="proc-${x.code}" value="${s.editedProc||''}">
- <label>残高（円）</label><input type="text" inputmode="numeric" pattern="[0-9]*" id="bal-${x.code}" value="${balOf(x)===null?'':balOf(x)}" placeholder="例：3000">
- <label>残り枚数</label><input type="text" inputmode="numeric" pattern="[0-9]*" id="cnt-${x.code}" value="${cntOf(x)===null?'':cntOf(x)}" placeholder="例：6">
- <label>メモ</label><textarea id="memo-${x.code}" rows="2">${esc(s.memo||'')}</textarea>
- <div class="btns"><button class="act" onclick="saveEdit('${x.code}')">保存</button>
- ${st(x)==='waiting'?`<button class="act sub" onclick="skip('${x.code}')">今回は届かない（次回から）</button>`:''}
- ${st(x)!=='waiting'&&st(x)!=='skip'&&st(x)!=='hold'?`<button class="act sub" onclick="setStatus('${x.code}','waiting')">到着待ちに戻す</button>`:''}
- ${st(x)!=='hold'&&st(x)!=='used'&&st(x)!=='skip'?`<button class="act sub" onclick="hold('${x.code}')">保留中にする</button>`:''}
- ${st(x)==='hold'?`<button class="act sub" onclick="unhold('${x.code}')">保留を解除</button>`:''}
+ <label>申込期限（手で入力・直せます）${s.procSource==='auto'?'・自動入力済み':''}</label><input type="date" id="proc-${x.key}" value="${s.editedProc||''}">
+ <label>残高（円）</label><input type="text" inputmode="numeric" pattern="[0-9]*" id="bal-${x.key}" value="${balOf(x)===null?'':balOf(x)}" placeholder="例：3000">
+ <label>残り枚数</label><input type="text" inputmode="numeric" pattern="[0-9]*" id="cnt-${x.key}" value="${cntOf(x)===null?'':cntOf(x)}" placeholder="例：6">
+ <label>メモ</label><textarea id="memo-${x.key}" rows="2">${esc(s.memo||'')}</textarea>
+ <div class="btns"><button class="act" onclick="saveEdit('${x.key}')">保存</button>
+ ${st(x)==='waiting'?`<button class="act sub" onclick="skip('${x.key}')">今回は届かない（次回から）</button>`:''}
+ ${st(x)!=='waiting'&&st(x)!=='skip'&&st(x)!=='hold'?`<button class="act sub" onclick="setStatus('${x.key}','waiting')">到着待ちに戻す</button>`:''}
+ ${st(x)!=='hold'&&st(x)!=='used'&&st(x)!=='skip'?`<button class="act sub" onclick="hold('${x.key}')">保留中にする</button>`:''}
+ ${st(x)==='hold'?`<button class="act sub" onclick="unhold('${x.key}')">保留を解除</button>`:''}
  </div></div>`;return h}
 function render(){
  const cur=today.getMonth()+1,nxt=cur%12+1;
- const br={cur:0,nxt:0,near:0};DATA.forEach(x=>{const r=soonReason(x);if(r)br[r]++});
+ const br={cur:0,nxt:0,near:0};entries().forEach(x=>{const r=soonReason(x);if(r)br[r]++});
  $('catch').textContent=`今月届く ${br.cur}件 ・ 未申込 ${count('unapplied')}件`+(count('expiry90')?` ・ 使う期限90日以内 ${count('expiry90')}件`:'');
  $('sum').innerHTML=
-  `<button class="chip" onclick="go('soon')">もうすぐ届く（${count('soon')}件）<small>内訳：${cur}月到着${br.cur}・${nxt}月到着${br.nxt}・使う期限/申込期限が近い${br.near}（件）</small></button>`+
-  `<button class="chip warn" onclick="go('unapplied')">未申込（${count('unapplied')}件）<small>内訳：保留中${DATA.filter(x=>unappliedReason(x)==='保留中').length}・未選択${DATA.filter(x=>unappliedReason(x)==='未選択').length}・申込待ち${DATA.filter(x=>unappliedReason(x)==='申込待ち').length}（件）</small></button>`+
+  `<button class="chip wide" onclick="go('soon')">もうすぐ届く（${count('soon')}件）<small>内訳：${cur}月到着${br.cur}・${nxt}月到着${br.nxt}・使う期限/申込期限が近い${br.near}（件）</small></button>`+
+  `<button class="chip warn wide" onclick="go('unapplied')">未申込（${count('unapplied')}件）<small>内訳：保留中${entries().filter(x=>unappliedReason(x)==='保留中').length}・未選択${entries().filter(x=>unappliedReason(x)==='未選択').length}・申込待ち${entries().filter(x=>unappliedReason(x)==='申込待ち').length}（件）</small></button>`+
   `<button class="chip" onclick="go('expiry90')">使う期限90日以内（${count('expiry90')}件）</button>`+
   `<button class="chip" onclick="go('proc90')">申込期限90日以内（${count('proc90')}件）</button>`+
   (count('hold')?`<button class="chip warn" onclick="go('hold')">保留中（${count('hold')}件）</button>`:'')+
   (count('choiceWarn')?`<button class="chip warn" onclick="go('choiceWarn')">選び忘れ注意（${count('choiceWarn')}件）</button>`:'');
  $('tabs').innerHTML=['soon','unapplied','unused','used','all'].map(k=>
   `<button class="${view===k?'on':''}" onclick="go('${k}')">${FILTERS[k].label}（${count(k)}件）</button>`).join('');
- let rows=DATA.filter(FILTERS[view].fn);
+ let rows=entries().filter(FILTERS[view].fn);
  if(query)rows=rows.filter(x=>(x.name+x.code).toLowerCase().includes(query));
  rows.sort((a,b)=>{if(view==='unapplied'){const pa=days(procOf(a))??9999,pb=days(procOf(b))??9999;if(pa!==pb)return pa-pb}
   const ea=days(expiryOf(a))??9999,eb=days(expiryOf(b))??9999;return ea-eb});
  $('head').textContent=`${FILTERS[view].label}（${count(view)}件）`+(query?`／検索結果 ${rows.length}件`:'');
  $('list').innerHTML=rows.length?rows.map(x=>{const e=days(expiryOf(x));
   const cls=FILTERS.choiceWarn.fn(x)?'warnrow':(e!==null&&e<=30&&st(x)!=='used'?'red':(e!==null&&e<=90&&st(x)!=='used'?'yellow':''));
-  return`<div class="row ${cls}"><div class="r1" onclick="toggle('${x.code}')">
-   <div style="min-width:0"><span class="name">${esc(x.name)}</span> <span class="code">${x.code}</span>
+  return`<div class="row ${cls}"><div class="r1" onclick="toggle('${x.key}')">
+   <div style="min-width:0"><span class="name">${esc(x.name)}</span> <span class="code">${x.code}</span> <span class="badge">${x.owner} ${x.shares??'—'}株</span>
    <div class="ben">${esc(x.benefit)}</div><div class="meta">${view==='unapplied'?`<span class="badge yellow">未申込：${unappliedReason(x)}${procOf(x)?'・申込期限 '+fmt(procOf(x))+'・あと'+days(procOf(x))+'日':''}</span> `:''}${badge(x)}${(()=>{const j=longJudge(x);return j?` <span class="badge ${j.cls}">${esc(j.label)}</span>`:""})()}</div></div>
    <div onclick="event.stopPropagation()">${nextBtn(x)}</div></div>
-   ${quickBar(x)}${expanded===x.code?detail(x):''}</div>`}).join('')
+   ${quickBar(x)}${expanded===x.key?detail(x):''}</div>`}).join('')
   :'<div class="empty">該当する優待はありません</div>';
 }
 function go(k){view=k;render();window.scrollTo({top:0,behavior:'smooth'})}
 function toggle(c){expanded=expanded===c?null:c;render()}
 async function setStatus(code,v){const upd={status:v,updatedAt:Date.now()};
- if(v==='arrived'){const x=DATA.find(d=>d.code===code),cur=state[code]||{};
+ if(v==='arrived'){const x=entries().find(d=>d.key===code),cur=state[code]||{};
   const ae=autoExpiry(x);
   if(ae&&(!cur.editedExpiry||cur.expirySource==='auto')){upd.editedExpiry=ae;upd.expirySource='auto'}
   const ap=autoProc(x);
   if(ap&&(!cur.editedProc||cur.procSource==='auto')){upd.editedProc=ap;upd.procSource='auto'}}
  await col.doc(code).set(upd,{merge:true})}
-async function hold(code){await col.doc(code).set({status:'hold',prevStatus:st(DATA.find(d=>d.code===code)),updatedAt:Date.now()},{merge:true})}
-async function unhold(code){const cur=state[code]||{};await setStatus(code,cur.prevStatus&&cur.prevStatus!=='hold'?cur.prevStatus:'waiting')}
+async function hold(code){await col.doc(code).set({status:'hold',prevStatus:st(entries().find(d=>d.key===code)),updatedAt:Date.now()},{merge:true})}
+async function unhold(code){const cur=stateByKey(code);await setStatus(code,cur.prevStatus&&cur.prevStatus!=='hold'?cur.prevStatus:'waiting')}
 async function setChoice(code,v){await col.doc(code).set({choice:v,updatedAt:Date.now()},{merge:true})}
-async function skip(code){const x=DATA.find(d=>d.code===code);
+async function skip(code){const x=entries().find(d=>d.key===code);
  const nextRec=(x.record_months||[]).map(m=>{let d=new Date(today.getFullYear(),m,0);if(d<today)d=new Date(today.getFullYear()+1,m,0);return d}).sort((a,b)=>a-b)[0];
  await col.doc(code).set({status:'skip',skipUntil:nextRec?nextRec.toISOString().slice(0,10):null,updatedAt:Date.now()},{merge:true})}
 async function saveEdit(code){const pr=$('proc-'+code),cur=state[code]||{};
@@ -259,15 +281,15 @@ async function saveEdit(code){const pr=$('proc-'+code),cur=state[code]||{};
  editedProc:pv,procSource:!pv?null:(pv===cur.editedProc?(cur.procSource||'manual'):'manual'),
  memo:$('memo-'+code).value,balance:numVal('bal-'+code),count:numVal('cnt-'+code),...hsUpd,updatedAt:Date.now()},{merge:true})}
 function numVal(id){const el=$(id);if(!el||el.value.trim()==='')return null;const n=parseInt(el.value.replace(/[^0-9]/g,''),10);return isNaN(n)?null:Math.max(0,n)}
-async function setNum(code,field,val){const cur=state[code]||{};const n=val.trim()===''?null:Math.max(0,parseInt(val.replace(/[^0-9]/g,''),10)||0);
+async function setNum(code,field,val){const cur=stateByKey(code);const n=val.trim()===''?null:Math.max(0,parseInt(val.replace(/[^0-9]/g,''),10)||0);
  const upd={updatedAt:Date.now()};upd[field]=n;
  upd[field==='balance'?'prevBalance':'prevCount']=(typeof cur[field]==='number'?cur[field]:null);
  await col.doc(code).set(upd,{merge:true})}
-async function adjust(code,field,delta){const cur=state[code]||{};const now=typeof cur[field]==='number'?cur[field]:0;
+async function adjust(code,field,delta){const cur=stateByKey(code);const now=typeof cur[field]==='number'?cur[field]:0;
  const upd={updatedAt:Date.now()};upd[field]=Math.max(0,now+delta);
  upd[field==='balance'?'prevBalance':'prevCount']=(typeof cur[field]==='number'?cur[field]:null);
  await col.doc(code).set(upd,{merge:true})}
-async function undoNum(code){const cur=state[code]||{};const upd={updatedAt:Date.now()};
+async function undoNum(code){const cur=stateByKey(code);const upd={updatedAt:Date.now()};
  if(cur.prevBalance!==undefined){upd.balance=cur.prevBalance;upd.prevBalance=(typeof cur.balance==='number'?cur.balance:null)}
  if(cur.prevCount!==undefined){upd.count=cur.prevCount;upd.prevCount=(typeof cur.count==='number'?cur.count:null)}
  await col.doc(code).set(upd,{merge:true})}
