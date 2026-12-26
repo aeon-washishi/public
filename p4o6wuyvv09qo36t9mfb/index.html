@@ -1108,6 +1108,13 @@ function render(){
     const expKey=g=>{const ds=g.items.map(it=>days(expiryOf(it))).filter(d=>d!==null);
       return ds.length?Math.min(...ds):Infinity};
     gs.sort((a,b)=>expKey(a)-expKey(b)||a.code.localeCompare(b.code));
+  }else if(view==='soon'||view==='delayed'){
+    // 届く見込み順（到着予定月→到着予定日→コード）
+    const arrKey=g=>{const ks=g.items.map(it=>arrivalKey(it)).filter(k=>k!==null);
+      return ks.length?Math.min(...ks):Infinity};
+    const arrDate=g=>{const ds=g.items.map(it=>arrivalDateFor(it)).filter(Boolean);
+      return ds.length?Math.min(...ds):Infinity};
+    gs.sort((a,b)=>arrKey(a)-arrKey(b)||arrDate(a)-arrDate(b)||a.code.localeCompare(b.code));
   }else gs.sort((a,b)=>urgency(a)-urgency(b));
   $('head').textContent=`${FILTERS[view].label}（${groupCount(view)}件）`+(query?`／検索結果 ${gs.length}件`:'');
   $('typeTotals').innerHTML=view==='unused'?typeTotalsHtml()
