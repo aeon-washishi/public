@@ -3855,19 +3855,8 @@
      "type": "自社グループ製品",
      "expiry": null,
      "isPrimary": true,
-     "applyMode": {
-      "byShares": [
-       [
-        100,
-        "unknown"
-       ],
-       [
-        1000,
-        "required"
-       ]
-      ]
-     },
-     "applyModeVerified": false,
+     "applyMode": "required",
+     "applyModeVerified": true,
      "noApply": false
     }
    ],
@@ -5471,11 +5460,10 @@
         "min": 1000
        }
       ],
-      "source": "https://www.abist.co.jp/ir/timely_disclosure/",
+      "source": "https://www2.jpx.co.jp/disc/60870/140120261111573022.pdf",
       "unit": "円",
-      "status": "partial",
-      "verifiedAt": null,
-      "unverifiedReason": "公式適時開示一覧で2026年11月11日付「2027年9月期の株主優待制度（予定）に関するお知らせ」の掲載は確認できたが、公式PDF本文を取得できず（取得時に429）、株数区分の詳細は野村證券等二次情報によるためpartial。"
+      "status": "verified",
+      "verifiedAt": "2026-12-27"
      }
     },
     {
@@ -5556,11 +5544,10 @@
         "min": 10000
        }
       ],
-      "source": "https://www.abist.co.jp/ir/timely_disclosure/",
+      "source": "https://www2.jpx.co.jp/disc/60870/140120261111573022.pdf",
       "unit": "円",
-      "status": "partial",
-      "verifiedAt": null,
-      "unverifiedReason": "公式適時開示一覧で2026年11月11日付「2027年9月期の株主優待制度（予定）に関するお知らせ」の掲載は確認できたが、公式PDF本文を取得できず（取得時に429）、株数区分の詳細は野村證券等二次情報によるためpartial。"
+      "status": "verified",
+      "verifiedAt": "2026-12-27"
      }
     }
    ],
@@ -5705,7 +5692,7 @@
       "min": 10000
      }
     ],
-    "source": "https://www.abist.co.jp/ir/timely_disclosure/",
+    "source": "https://www2.jpx.co.jp/disc/60870/140120261111573022.pdf",
     "unit": "円",
     "status": "verified",
     "verifiedAt": "2026-12-26"
@@ -8021,19 +8008,8 @@
      "type": "その他（自社商品・選択制等）",
      "expiry": null,
      "isPrimary": true,
-     "applyMode": {
-      "byRecord": [
-       [
-        "2026-03",
-        "required"
-       ],
-       [
-        "2027-03",
-        "unknown"
-       ]
-      ]
-     },
-     "applyModeVerified": false,
+     "applyMode": "required",
+     "applyModeVerified": true,
      "noApply": false
     }
    ],
@@ -8571,9 +8547,9 @@
      "type": "割引券",
      "expiry": null,
      "isPrimary": true,
-     "applyMode": "unknown",
-     "applyModeVerified": false,
-     "noApply": false
+     "applyMode": "none",
+     "applyModeVerified": true,
+     "noApply": true
     }
    ],
    "amountTable": {
@@ -12272,11 +12248,10 @@
         "min": 100
        }
       ],
-      "source": "https://advance.quote.nomura.co.jp/meigara/nomura2/users/kabunushi/yutai_d.asp?RCODE=9882",
+      "source": "https://contents.xj-storage.jp/xcontents/98820/91f96f90/6e8a/429c/abe0/4a04933d32ee/140120250130557931.pdf",
       "unit": "枚",
-      "status": "partial",
-      "verifiedAt": null,
-      "unverifiedReason": "公式株主優待ページ（yellowhat.jp/corp/ir/benefit.html）で制度の存在は確認できたが区分表がテキスト取得できず、金額・枚数区分は二次情報（野村證券・松井証券）によるためpartial。"
+      "status": "verified",
+      "verifiedAt": "2026-12-27"
      }
     }
    ],
@@ -12346,7 +12321,7 @@
       "min": 5000
      }
     ],
-    "source": "https://advance.quote.nomura.co.jp/meigara/nomura2/users/kabunushi/yutai_d.asp?RCODE=9882",
+    "source": "https://contents.xj-storage.jp/xcontents/98820/91f96f90/6e8a/429c/abe0/4a04933d32ee/140120250130557931.pdf",
     "unit": "円分",
     "status": "verified",
     "verifiedAt": "2026-12-26"
@@ -12718,12 +12693,12 @@
   {
    "code": "8725",
    "name": "MS&AD",
-   "systemStatus": "unverified",
-   "source": "https://disclosure2dl.edinet-fsa.go.jp/searchdocument/pdf/S100YNCJ.pdf",
+   "systemStatus": "no-system",
+   "source": "https://www.ms-ad-hd.com/ja/ir/stock/dividend.html",
    "lastRecord": null,
-   "note": "最新有報（第18期・2026年6月30日提出）の特典欄は空欄／「－」相当で「なし」等の明文を抽出できなかった。提出日以降の新設開示は検索範囲で確認できず二次情報も制度なしで一致するが、明文根拠がないため未確認のまま。",
+   "note": "公式IR配当情報ページに「現在株主優待は実施しておりません」の明文を確認（2026年12月27日確認時点）。有報特典欄は空欄で明文根拠にはしていない。議決権行使のお礼は公式優待制度とは別として扱う。",
    "checkedAt": "2026-12-27",
-   "classificationBasis": "yuukasyouken-report-no-explicit-statement"
+   "classificationBasis": "official-ir-no-benefit-statement"
   },
   {
    "code": "1605",
@@ -14041,7 +14016,7 @@
    "systemStatus": "unverified",
    "source": "https://www.aeon-jreit.co.jp/file/news-b9d1eadab3da328e43a3e9d50765a30059903cf2.pdf",
    "lastRecord": null,
-   "note": "投資法人の有報様式に「株主に対する特典」欄がなく、投資主優待の記載も確認できなかった。新設開示は検索範囲で確認できず二次情報も制度なしで一致するが、明文根拠がないため未確認のまま。",
+   "note": "公式FAQ・第27期有報・資産運用報告・投資主総会招集通知・規約・運用体制報告書・IRライブラリのいずれにも投資主優待の記載・不実施の明文がなく、新設開示も検索範囲で確認できなかった。二次情報は制度なしで一致するが、公式明文がないため推測で埋めず未確認のまま（2026年12月27日再確認）。",
    "checkedAt": "2026-12-27",
    "classificationBasis": "yuukasyouken-report-no-explicit-statement"
   },
@@ -15121,11 +15096,10 @@
         "min": 1000
        }
       ],
-      "source": "https://www.abist.co.jp/ir/timely_disclosure/",
+      "source": "https://www2.jpx.co.jp/disc/60870/140120261111573022.pdf",
       "unit": "円",
-      "status": "partial",
-      "verifiedAt": null,
-      "unverifiedReason": "公式適時開示一覧で2026年11月11日付「2027年9月期の株主優待制度（予定）に関するお知らせ」の掲載は確認できたが、公式PDF本文を取得できず（取得時に429）、株数区分の詳細は野村證券等二次情報によるためpartial。"
+      "status": "verified",
+      "verifiedAt": "2026-12-27"
      }
     },
     {
@@ -15206,11 +15180,10 @@
         "min": 10000
        }
       ],
-      "source": "https://www.abist.co.jp/ir/timely_disclosure/",
+      "source": "https://www2.jpx.co.jp/disc/60870/140120261111573022.pdf",
       "unit": "円",
-      "status": "partial",
-      "verifiedAt": null,
-      "unverifiedReason": "公式適時開示一覧で2026年11月11日付「2027年9月期の株主優待制度（予定）に関するお知らせ」の掲載は確認できたが、公式PDF本文を取得できず（取得時に429）、株数区分の詳細は野村證券等二次情報によるためpartial。"
+      "status": "verified",
+      "verifiedAt": "2026-12-27"
      }
     }
    ],
@@ -15355,7 +15328,7 @@
       "min": 10000
      }
     ],
-    "source": "https://www.abist.co.jp/ir/timely_disclosure/",
+    "source": "https://www2.jpx.co.jp/disc/60870/140120261111573022.pdf",
     "unit": "円",
     "status": "verified",
     "verifiedAt": "2026-12-26"
@@ -20596,19 +20569,8 @@
      "type": "その他（自社商品・選択制等）",
      "expiry": null,
      "isPrimary": true,
-     "applyMode": {
-      "byRecord": [
-       [
-        "2026-03",
-        "required"
-       ],
-       [
-        "2027-03",
-        "unknown"
-       ]
-      ]
-     },
-     "applyModeVerified": false,
+     "applyMode": "required",
+     "applyModeVerified": true,
      "noApply": false
     }
    ],
@@ -21536,19 +21498,8 @@
      "type": "自社グループ製品",
      "expiry": null,
      "isPrimary": true,
-     "applyMode": {
-      "byShares": [
-       [
-        100,
-        "unknown"
-       ],
-       [
-        1000,
-        "required"
-       ]
-      ]
-     },
-     "applyModeVerified": false,
+     "applyMode": "required",
+     "applyModeVerified": true,
      "noApply": false
     }
    ],
@@ -24659,11 +24610,10 @@
         "min": 100
        }
       ],
-      "source": "https://advance.quote.nomura.co.jp/meigara/nomura2/users/kabunushi/yutai_d.asp?RCODE=9882",
+      "source": "https://contents.xj-storage.jp/xcontents/98820/91f96f90/6e8a/429c/abe0/4a04933d32ee/140120250130557931.pdf",
       "unit": "枚",
-      "status": "partial",
-      "verifiedAt": null,
-      "unverifiedReason": "公式株主優待ページ（yellowhat.jp/corp/ir/benefit.html）で制度の存在は確認できたが区分表がテキスト取得できず、金額・枚数区分は二次情報（野村證券・松井証券）によるためpartial。"
+      "status": "verified",
+      "verifiedAt": "2026-12-27"
      }
     }
    ],
@@ -24733,7 +24683,7 @@
       "min": 5000
      }
     ],
-    "source": "https://advance.quote.nomura.co.jp/meigara/nomura2/users/kabunushi/yutai_d.asp?RCODE=9882",
+    "source": "https://contents.xj-storage.jp/xcontents/98820/91f96f90/6e8a/429c/abe0/4a04933d32ee/140120250130557931.pdf",
     "unit": "円分",
     "status": "verified",
     "verifiedAt": "2026-12-26"
@@ -24768,9 +24718,9 @@
      "type": "割引券",
      "expiry": null,
      "isPrimary": true,
-     "applyMode": "unknown",
-     "applyModeVerified": false,
-     "noApply": false
+     "applyMode": "none",
+     "applyModeVerified": true,
+     "noApply": true
     }
    ],
    "amountTable": {
