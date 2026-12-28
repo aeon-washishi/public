@@ -2356,6 +2356,27 @@ function nextBtn(x){
   if(ph==='used')return btn('arrived','戻す',true);
   return''; // 対象外等は操作ボタンを出さない（詳細の手動修正で直せる）
 }
+// カード右側の操作ボタン。複数品目のグループ（例：イオン九州2026年2月末分＝
+// 株主様ご優待券＋イオンラウンジ会員証）でも品目ごとに表示する。
+// 従来は品目が1件のときだけ表示していたため、複数品目では残高の入力有無に
+// かかわらず「使った」等が出なかった。対象外等の品目は nextBtn が空を返すので
+// そのまま出さない（既存仕様を維持）。
+function groupBtns(g){
+  if(g.items.length===1)return nextBtn(g.items[0]);
+  const parts=g.items.map(it=>{
+    const b=nextBtn(it);
+    if(!b)return'';
+    return`<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">`
+      +`<div style="font-size:11px;color:#5a6b84;text-align:right;max-width:190px;line-height:1.35">${esc(it.item.label||g.name)}</div>`
+      +b+'</div>';
+  }).filter(Boolean);
+  if(!parts.length)return'';
+  return`<span style="display:flex;flex-direction:column;gap:10px;align-items:flex-end">${parts.join('')}</span>`;
+}
+// カード下の残高入力欄も複数品目では品目ごとに表示する（quickBar側の表示条件は不変）。
+function groupQuickBars(g){
+  return g.items.map(it=>quickBar(it)).join('');
+}
 function choiceOpts(x){
   // 選択肢は品目定義の choice.options のみ。benefit文の分割は使わない（P0-4）
   return choiceOptionsOf(x)||[];
@@ -2536,8 +2557,8 @@ function renderInner(){
      <div class="ben">${esc(benefitFor(x))}</div>
      <div class="meta">${[...new Set(g.items.map(it=>badge(it)))].join(' ')}${(()=>{const j=longJudge(x);return j?` <span class="badge ${j.cls}">${esc(j.label)}</span>`:''})()}</div>
      ${itemLines}</div>
-     <div onclick="event.stopPropagation()">${g.items.length===1?nextBtn(x):''}</div></div>
-     ${g.items.length===1?quickBar(x):''}${expanded===g.groupKey?detail(g):''}</div>`;
+     <div onclick="event.stopPropagation()">${groupBtns(g)}</div></div>
+     ${groupQuickBars(g)}${expanded===g.groupKey?detail(g):''}</div>`;
   }).join(''):'<div class="empty">該当する優待はありません</div>';
 }
 function renderNoStart(){
@@ -3467,7 +3488,7 @@ globalThis.__yutaiTest={
   setToday(d){today=new Date(d+'T00:00:00');entriesCache=null},
   entries,groups,phaseOf,soonReason,delayed,unappliedReason,legacyTarget,arrivalMonthFor,
   expiryOf,procOf,longJudge,reqJudge,reqExcluded,typeGroup,benefitFor,FILTERS,groupCount,balOf,cntOf,amountFor,categoryOf,shareInsufficient,dailyExcluded,masterRows,holdingYearsAt,reqUnknown,longJudge,badge,days,usedHidden,noStartRows,completedDateOf,
-  sharesForCycle,sharesLabel,eligibilityFor,amountTableFor,urgencyOf,rowClass,arrivalDateFor,guideMonthOf,guideDateOf,arrivalKey,needsApply,isChoice,nttReceived,procOverdue,detail,choiceOf,isUsmhFood,isChoiceFlow,flowText,quickBar,nextBtn,notArriving,
+  sharesForCycle,sharesLabel,eligibilityFor,amountTableFor,urgencyOf,rowClass,arrivalDateFor,guideMonthOf,guideDateOf,arrivalKey,needsApply,isChoice,nttReceived,procOverdue,detail,choiceOf,isUsmhFood,isChoiceFlow,flowText,quickBar,nextBtn,groupBtns,groupQuickBars,notArriving,
   ownersFor,storedKeyCoverage,minSinceFor,unitOf,typeTotalsHtml,hasReceivedRecord,expiredConfirmed,holdFlag,applyModeOf,applyCheckNeeded,choiceOptionsOf,procUnknown,softbankAnchor,softbankDeadline,nttYears,grantCycles,cycleOf,arrivalMonthForItem,
   archiveStored,unarchiveStored,resolveStoredDuplicate,migrateLegacy,setStatus,disposeItem,
   undoNum,setNum,adjust,saveJudge,saveEdit,txUpdate,stateOf,entryByKey,
