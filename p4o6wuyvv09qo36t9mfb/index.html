@@ -2531,6 +2531,7 @@ function manualSort(a,b){
 
 // 店舗名の抽出: 【LINEギフト・知希】等の接頭辞と持ち主を除き、店名でまとめる（持ち主は分けない）
 function manualStoreName(t){
+  if(t&&t.store)return String(t.store).trim();
   let n=String((t&&t.name)||'').replace(/^【[^】]*】\s*/,'').trim();
   const known=['コメダ珈琲店','コメダ','スシロー','サーティワン','ケンタッキー','サンマルクカフェ','サンマルク','ディッパーダン','オンデーズ','ミスタードーナツ','ミスド','ビアードパパ','ディズニーストア','FLO'];
   for(const k of known)if(n.startsWith(k))return k==='コメダ'?'コメダ珈琲店':k;
@@ -2542,6 +2543,7 @@ function manualStoreTotals(list){
   const map=new Map();
   for(const t of list){
     if(t.status==='used')continue;
+    const ed=manualExpiryDays(t);if(ed!==null&&ed<0)continue; // 期限切れは利用可能合計に入れない
     const store=manualStoreName(t),unit=t.unit||'円';
     const key=store+'|'+unit;
     if(!map.has(key))map.set(key,{store,unit,total:0,count:0});
@@ -2551,8 +2553,13 @@ function manualStoreTotals(list){
     .sort((a,b)=>a.store.localeCompare(b.store,'ja')||a.unit.localeCompare(b.unit,'ja'));
 }
 function manualSortByStore(list){
-  return[...list].sort((a,b)=>manualStoreName(a).localeCompare(manualStoreName(b),'ja')
-    ||manualSort(a,b));
+  const nearest={};
+  for(const t of list){const st=manualStoreName(t);const d=manualExpiryDays(t);
+    const v=d===null?Infinity:d;if(nearest[st]===undefined||v<nearest[st])nearest[st]=v;}
+  return[...list].sort((a,b)=>{
+    const sa=manualStoreName(a),sb=manualStoreName(b);
+    if(sa!==sb)return (nearest[sa]-nearest[sb])||sa.localeCompare(sb,'ja');
+    return manualSort(a,b);});
 }
 function setManualSortMode(m){manualSortMode=m==='store'?'store':'expiry';render()}
 function manualActiveTickets(){
@@ -2582,7 +2589,10 @@ function validateManualInput(input,allowZero){
     expiry=ex;
   }
   const note=String((input&&input.note)||'').trim().slice(0,500);
-  return{ok:true,data:{name,balance:amount,unit,expiry,note}};
+  const store=String((input&&input.store)||'').trim().slice(0,40)
+    ||manualStoreName({name});
+  const owner=['知希','美樹','共通'].includes(input&&input.owner)?input.owner:null;
+  return{ok:true,data:{name,balance:amount,unit,expiry,note,store,owner}};
 }
 function newManualKey(){
   return MANUAL_PREFIX+Date.now().toString(36)+'-'
@@ -2611,12 +2621,12 @@ async function updateManualTicket(key,input,expectedRevision){
     conflict=false;
     if(!cur||cur.kind!=='manualTicket'||cur.deletedAt){conflict=true;return null}
     const undoFields={};
-    for(const f of['name','balance','unit','expiry','note'])
+    for(const f of['name','balance','unit','expiry','note','store','owner'])
       if(JSON.stringify(cur[f]??null)!==JSON.stringify(v.data[f]??null))
         undoFields[f]={from:cur[f]??null,to:v.data[f]};
     return{...v.data,__undoFields:undoFields,__result:{conflict:false}};
   },null,{expectedRevision,
-    allowIf:cur=>['name','balance','unit','expiry','note']
+    allowIf:cur=>['name','balance','unit','expiry','note','store','owner']
       .every(f=>JSON.stringify(cur[f]??null)===JSON.stringify(v.data[f]??null))});
   if(conflict)notifyConflict('この券は削除済みか、他の端末で変更されています。最新の状態を確認してください');
   return{...(result||{}),conflict:conflict||!!(result&&result.conflict)};
@@ -2732,6 +2742,11 @@ function manualFormHtml(){
   return`<div class="row mt-form"><div class="name">${manualEditingKey?'手持ち券を変更':'手持ち券を登録'}</div>
    <label>名称（店名・券の名前）</label>
    <input id="mt-name" placeholder="例：○○百貨店 商品券" value="${esc(t.name||'')}">
+   <label>店舗名（空欄なら名称から自動）</label>
+   <input id="mt-store" list="mt-stores" placeholder="例：コメダ珈琲店" value="${esc(t.store||'')}">
+   <datalist id="mt-stores">${[...new Set(manualTickets().map(x=>manualStoreName(x)))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+   <label>持ち主</label>
+   <select id="mt-owner">${['','知希','美樹','共通'].map(o=>`<option value="${o}"${(t.owner||'')===o?' selected':''}>${o||'未設定'}</option>`).join('')}</select>
    <label>金額・枚数</label>
    <div class="mt-amt"><input id="mt-amount" inputmode="numeric" pattern="[0-9]*" placeholder="例：5000" value="${t.balance??''}">
    <select id="mt-unit">${MANUAL_UNITS.map(u=>`<option value="${u}"${(t.unit||'円')===u?' selected':''}>${u}</option>`).join('')}</select></div>
@@ -2750,18 +2765,30 @@ function openManualForm(key){
   const el=$('mt-name');if(el)el.focus();
 }
 function closeManualForm(){manualFormOpen=false;manualEditingKey=null;render()}
+let manualSaving=false;
 async function saveManualForm(){
+  if(manualSaving)return; // 連打による二重登録防止
   const input={name:$('mt-name').value,amount:$('mt-amount').value,
     unit:$('mt-unit').value,
     expiry:$('mt-noexpiry').checked?'':$('mt-expiry').value,
-    note:$('mt-note').value};
+    note:$('mt-note').value,store:$('mt-store').value,owner:$('mt-owner').value};
   const v=validateManualInput(input,!!manualEditingKey);
   if(!v.ok){notifyConflict(v.error);alert(v.error);return}
+  if(!manualEditingKey&&typeof confirm==='function'){
+    const ed=v.data.expiry?manualExpiryDays(v.data):null;
+    if(ed!==null&&ed<0&&!confirm('有効期限が既に切れています。このまま登録しますか？'))return;
+    const dup=manualActiveTickets().some(t=>manualStoreName(t)===v.data.store
+      &&t.balance===v.data.balance&&(t.unit||'円')===v.data.unit
+      &&(t.expiry||null)===(v.data.expiry||null)&&(t.owner||null)===(v.data.owner||null));
+    if(dup&&!confirm('同じ店舗・金額・期限・持ち主の券が既にあります。重複登録しますか？'))return;
+  }
+  manualSaving=true;
   let r;
   if(manualEditingKey){
     const rev=(state[manualEditingKey]||{}).revision||0;
     r=await updateManualTicket(manualEditingKey,input,rev);
   }else r=await addManualTicket(input);
+  manualSaving=false;
   if(r&&r.error){alert(r.error);return}
   if(r&&r.conflict)return; // 競合メッセージは notifyConflict 済み。フォームは開いたまま
   manualFormOpen=false;manualEditingKey=null;render();
@@ -2774,7 +2801,7 @@ async function confirmDeleteManual(key){
   if(r&&!r.conflict){expanded=null;render()}
 }
 function renderManual(){
-  const match=t=>!query||((t.name||'')+' '+(t.note||'')+' '+(t.unit||''))
+  const match=t=>!query||((t.name||'')+' '+(t.note||'')+' '+(t.unit||'')+' '+(t.store||'')+' '+(t.owner||''))
     .toLowerCase().includes(query);
   let active=manualActiveTickets().filter(match);
   if(manualSortMode==='store')active=manualSortByStore(active);
@@ -2785,8 +2812,9 @@ function renderManual(){
   let h='';
   if(manualFormOpen)h+=manualFormHtml();
   else h+='<div style="margin:6px 12px"><button class="act" style="width:100%;padding:12px" onclick="openManualForm()">＋ 手持ち券を登録する</button></div>';
-  const totals=manualStoreTotals(manualActiveTickets());
+  const totals=manualStoreTotals(active); // 検索中は検索結果の範囲で集計
   if(totals.length)h+='<div style="margin:6px 12px;display:flex;flex-wrap:wrap;gap:6px">'
+    +(query?'<span class="badge" style="font-size:13px;padding:6px 10px">検索結果の合計</span>':'')
     +totals.map(g=>`<span class="badge" style="font-size:13px;padding:6px 10px">${esc(g.store)} 合計 ${yen(g.total)}${esc(g.unit)}（${g.count}件）</span>`).join('')+'</div>';
   h+='<div style="margin:6px 12px;display:flex;gap:6px">'
     +`<button class="act${manualSortMode==='expiry'?'':' sub'}" onclick="setManualSortMode('expiry')">期限順</button>`
@@ -2845,7 +2873,7 @@ function renderInner(){
     (groupCount('hold')?`<button class="chip" onclick="go('hold')">保留中（${groupCount('hold')}件）</button>`:'')+
     (groupCount('reviewSoon')?`<button class="chip warn" onclick="go('reviewSoon')">判定不能・期限接近（${groupCount('reviewSoon')}件）</button>`:'')+
     (groupCount('nostart')?`<button class="chip" onclick="view='all';nostartOnly=true;render()">保有開始日未入力（${groupCount('nostart')}件）</button>`:'');
-  const manualUrgent=manualActiveTickets().some(t=>manualUrgency(t)==='red');
+  const manualUrgent=manualActiveTickets().some(t=>{const d=manualExpiryDays(t);return d!==null&&d>=0&&d<=30});
   $('tabs').innerHTML=['soon','unapplied','unused','manual','used','all'].map(k=>
     `<button class="${view===k?'on':''}"${k==='manual'&&manualUrgent&&view!==k?' style="background:#fdecec;color:#d92d20;font-weight:700"':''} onclick="go('${k}')">${FILTERS[k].label}（${k==='master'?masterRows().length+'銘柄':groupCount(k)+'件'}）</button>`).join('');
   if(view==='master'){renderMaster();return}
