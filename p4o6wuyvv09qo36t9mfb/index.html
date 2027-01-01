@@ -2562,6 +2562,8 @@ function manualSortByStore(list){
     return manualSort(a,b);});
 }
 function setManualSortMode(m){manualSortMode=m==='store'?'store':'expiry';render()}
+let manualStoreFilter=null;
+function setManualStoreFilter(store){manualStoreFilter=manualStoreFilter===store?null:store;render()}
 function manualActiveTickets(){
   return manualTickets().filter(t=>t.status!=='used').sort(manualSort);
 }
@@ -2803,23 +2805,27 @@ async function confirmDeleteManual(key){
 function renderManual(){
   const match=t=>!query||((t.name||'')+' '+(t.note||'')+' '+(t.unit||'')+' '+(t.store||'')+' '+(t.owner||''))
     .toLowerCase().includes(query);
-  let active=manualActiveTickets().filter(match);
+  const searched=manualActiveTickets().filter(match);
+  let active=manualStoreFilter?searched.filter(t=>manualStoreName(t)===manualStoreFilter):searched;
   if(manualSortMode==='store')active=manualSortByStore(active);
-  const used=manualUsedTickets().filter(match);
+  const used=manualUsedTickets().filter(match)
+    .filter(t=>!manualStoreFilter||manualStoreName(t)===manualStoreFilter);
   $('head').textContent=`手持ち券（${manualActiveTickets().length}件）`
     +(query?`／検索結果 ${active.length+used.length}件`:'');
   $('typeTotals').innerHTML='';
   let h='';
   if(manualFormOpen)h+=manualFormHtml();
   else h+='<div style="margin:6px 12px"><button class="act" style="width:100%;padding:12px" onclick="openManualForm()">＋ 手持ち券を登録する</button></div>';
-  const totals=manualStoreTotals(active); // 検索中は検索結果の範囲で集計
+  const totals=manualStoreTotals(searched); // 店舗フィルターでは合計バッジを消さない
   if(totals.length)h+='<div style="margin:6px 12px;display:flex;flex-wrap:wrap;gap:6px">'
     +(query?'<span class="badge" style="font-size:13px;padding:6px 10px">検索結果の合計</span>':'')
-    +totals.map(g=>`<span class="badge" style="font-size:13px;padding:6px 10px">${esc(g.store)} 合計 ${yen(g.total)}${esc(g.unit)}（${g.count}件）</span>`).join('')+'</div>';
+    +totals.map(g=>`<button class="badge" style="font-size:13px;padding:6px 10px;border:none;cursor:pointer;${manualStoreFilter===g.store?'background:#1b2a4a;color:#fff':''}" onclick="setManualStoreFilter('${esc(g.store).replace(/'/g,"\'")}')">${esc(g.store)} 合計 ${yen(g.total)}${esc(g.unit)}（${g.count}件）</button>`).join('')
+    +(manualStoreFilter?`<button class="badge" style="font-size:13px;padding:6px 10px;border:none;cursor:pointer" onclick="setManualStoreFilter('${esc(manualStoreFilter).replace(/'/g,"\'")}')">× ${esc(manualStoreFilter)}だけ表示中</button>`:'')
+    +'</div>';
   h+='<div style="margin:6px 12px;display:flex;gap:6px">'
     +`<button class="act${manualSortMode==='expiry'?'':' sub'}" onclick="setManualSortMode('expiry')">期限順</button>`
     +`<button class="act${manualSortMode==='store'?'':' sub'}" onclick="setManualSortMode('store')">店舗別</button></div>`;
-  if(!active.length)h+='<div class="empty">手持ち券はまだありません。福袋の商品券などを登録できます。</div>';
+  if(!active.length)h+='<div class="empty">'+(manualStoreFilter?esc(manualStoreFilter)+'の手持ち券はありません。':'手持ち券はまだありません。福袋の商品券などを登録できます。')+'</div>';
   else if(manualSortMode==='store'){
     let curStore=null;
     for(const t of active){
