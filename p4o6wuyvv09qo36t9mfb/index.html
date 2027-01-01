@@ -86,7 +86,7 @@ const CFG={"apiKey": "AIzaSyByelMKXlBERLyD35nMppiyYt5NCLjHi1U", "projectId": "pr
 let MASTER={stocks:[],allHoldings:[],expAuto:{},req:{},long:{},cont:{},longSpecial:{}};
 let DATA=[],ALL_HOLDINGS=[],EXP_AUTO={},REQ={},LONG={},CONT={},LONG_SPECIAL={},SYSTEM_REGISTRY=[],PAST_STOCKS=[];
 let state={},stateLoaded=false,entriesCache=null,view='soon',query='',expanded=null,nostartOnly=false,pendingRender=false,migrating=false,renderedOnce=false;
-let manualFormOpen=false,manualEditingKey=null; // 手持ち券フォームの開閉・編集中キー
+let manualFormOpen=false,manualEditingKey=null,manualSortMode='expiry'; // 手持ち券の並び順（既定は期限順） // 手持ち券フォームの開閉・編集中キー
 let today=new Date();today.setHours(0,0,0,0);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -2528,6 +2528,33 @@ function manualSort(a,b){
   return ka-kb||String(a.name||'').localeCompare(String(b.name||''),'ja')
     ||String(a.key).localeCompare(String(b.key));
 }
+
+// 店舗名の抽出: 【LINEギフト・知希】等の接頭辞と持ち主を除き、店名でまとめる（持ち主は分けない）
+function manualStoreName(t){
+  let n=String((t&&t.name)||'').replace(/^【[^】]*】\s*/,'').trim();
+  const known=['コメダ珈琲店','コメダ','スシロー','サーティワン','ケンタッキー','サンマルクカフェ','サンマルク','ディッパーダン','オンデーズ','ミスタードーナツ','ミスド','ビアードパパ','ディズニーストア','FLO'];
+  for(const k of known)if(n.startsWith(k))return k==='コメダ'?'コメダ珈琲店':k;
+  n=n.split(/\s|福袋|のギフト|eギフト|ギフト券|ギフトカード|商品券|クーポン/)[0];
+  return n||'その他';
+}
+// 同じ店舗（持ち主を分けず合算）で2件以上あるものだけ、単位別に合計を出す
+function manualStoreTotals(list){
+  const map=new Map();
+  for(const t of list){
+    if(t.status==='used')continue;
+    const store=manualStoreName(t),unit=t.unit||'円';
+    const key=store+'|'+unit;
+    if(!map.has(key))map.set(key,{store,unit,total:0,count:0});
+    const g=map.get(key);g.total+=typeof t.balance==='number'?t.balance:0;g.count++;
+  }
+  return[...map.values()].filter(g=>g.count>=2)
+    .sort((a,b)=>a.store.localeCompare(b.store,'ja')||a.unit.localeCompare(b.unit,'ja'));
+}
+function manualSortByStore(list){
+  return[...list].sort((a,b)=>manualStoreName(a).localeCompare(manualStoreName(b),'ja')
+    ||manualSort(a,b));
+}
+function setManualSortMode(m){manualSortMode=m==='store'?'store':'expiry';render()}
 function manualActiveTickets(){
   return manualTickets().filter(t=>t.status!=='used').sort(manualSort);
 }
@@ -2749,7 +2776,8 @@ async function confirmDeleteManual(key){
 function renderManual(){
   const match=t=>!query||((t.name||'')+' '+(t.note||'')+' '+(t.unit||''))
     .toLowerCase().includes(query);
-  const active=manualActiveTickets().filter(match);
+  let active=manualActiveTickets().filter(match);
+  if(manualSortMode==='store')active=manualSortByStore(active);
   const used=manualUsedTickets().filter(match);
   $('head').textContent=`手持ち券（${manualActiveTickets().length}件）`
     +(query?`／検索結果 ${active.length+used.length}件`:'');
@@ -2757,8 +2785,23 @@ function renderManual(){
   let h='';
   if(manualFormOpen)h+=manualFormHtml();
   else h+='<div style="margin:6px 12px"><button class="act" style="width:100%;padding:12px" onclick="openManualForm()">＋ 手持ち券を登録する</button></div>';
-  h+=active.length?active.map(manualRow).join('')
-    :'<div class="empty">手持ち券はまだありません。福袋の商品券などを登録できます。</div>';
+  const totals=manualStoreTotals(manualActiveTickets());
+  if(totals.length)h+='<div style="margin:6px 12px;display:flex;flex-wrap:wrap;gap:6px">'
+    +totals.map(g=>`<span class="badge" style="font-size:13px;padding:6px 10px">${esc(g.store)} 合計 ${yen(g.total)}${esc(g.unit)}（${g.count}件）</span>`).join('')+'</div>';
+  h+='<div style="margin:6px 12px;display:flex;gap:6px">'
+    +`<button class="act${manualSortMode==='expiry'?'':' sub'}" onclick="setManualSortMode('expiry')">期限順</button>`
+    +`<button class="act${manualSortMode==='store'?'':' sub'}" onclick="setManualSortMode('store')">店舗別</button></div>`;
+  if(!active.length)h+='<div class="empty">手持ち券はまだありません。福袋の商品券などを登録できます。</div>';
+  else if(manualSortMode==='store'){
+    let curStore=null;
+    for(const t of active){
+      const store=manualStoreName(t);
+      if(store!==curStore){curStore=store;
+        const g=totals.filter(x=>x.store===store);
+        h+=`<h2>${esc(store)}${g.length?' 合計 '+g.map(x=>yen(x.total)+esc(x.unit)).join('・'):''}</h2>`;}
+      h+=manualRow(t);
+    }
+  }else h+=active.map(manualRow).join('');
   if(used.length)
     h+=`<h2>使用済み（${used.length}件）</h2>`+used.map(manualRow).join('');
   $('list').innerHTML=h;
@@ -3783,7 +3826,7 @@ globalThis.__yutaiTest={
   refundMethodOf,refundMethodInfo,refundMethodsOf,grantPairFor,undoableOp,undoCasOk,revOf,
   displayedRevision,registryStartOf,hasActiveUserData,explicitFieldsConflict,
   setDeviceId(v){DEVICE_ID=v},getDeviceId(){return DEVICE_ID},swipeTabTarget,TAB_ORDER,
-  isManualKey,manualTickets,manualActiveTickets,manualUsedTickets,manualUrgency,
+  isManualKey,manualTickets,manualActiveTickets,manualUsedTickets,manualUrgency,manualStoreName,manualStoreTotals,manualSortByStore,
   manualExpiryDays,validateManualInput,addManualTicket,updateManualTicket,
   deleteManualTicket,setManualAmount,adjustManual,setManualUsed,renderManual,
   manualRow,manualFormHtml,storedKeyCoverage,render,go,openManualForm,closeManualForm,
